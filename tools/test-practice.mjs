@@ -124,6 +124,21 @@ writeFileSync(join(dir, 'clip.py'), clip.replace('result = ...', PYB.tasks.find(
 // прогресс уроков не изменился
 ok('Прогресс уроков не изменён', (await p.evaluate(() => localStorage.getItem('da-progress-v1'))) === before);
 
+/* ===================== остальные банки SQL: каждое решение и каждая ошибка в браузере ===================== */
+const { BANKS } = await import('../src/data/practice/index.ts');
+for (const bank of BANKS.filter((x) => x.kind === 'sql' && x.lesson !== '3.10')) {
+  await p.goto(`${BASE}/practice/${bank.lesson.replace('.', '-')}/`); await p.waitForSelector('.pr-item');
+  ok(`SQL ${bank.lesson}: в списке все задачи`, (await p.$$('.pr-item')).length === bank.tasks.length);
+  let solved = 0, caught = 0, mist = 0;
+  for (const [i, t] of order(bank).entries()) {
+    await pick(i);
+    for (const m of [...(t.mistakes ?? []), ...(t.start ? [{ code: t.start, msg: '' }] : [])]) { mist++; await type(m.code); const out = await run(); if (!/Решено/.test(out) && (!m.msg || out.includes(m.msg.slice(0, 25)) || /PostgreSQL это ошибка/.test(out))) caught++; else ok(`SQL ${bank.lesson}/${t.id}: ошибка распознана`, false, out); }
+    await type(t.alt ? t.alt.code : t.solution); const out = await run();
+    if (/Решено/.test(out)) solved++; else ok(`SQL ${bank.lesson}/${t.id}: решение засчитано`, false, out);
+  }
+  ok(`SQL ${bank.lesson}: решения засчитаны ${solved} из ${bank.tasks.length}, ошибки распознаны ${caught} из ${mist}`, solved === bank.tasks.length && caught === mist);
+}
+
 /* ===================== мобильный экран ===================== */
 const m = await b.newPage({ viewport: { width: 375, height: 760 }, isMobile: true, hasTouch: true });
 for (const path of ['/practice/3-10/', '/practice/7-4/']) {
