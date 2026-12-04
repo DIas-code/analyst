@@ -57,6 +57,7 @@ ok('SQL: подсказка показана', (await txt('.pr-hints')).includes
 await type(sqlTasks[1].solution); await run();
 ok('SQL: решено с подсказкой (лучший статус остаётся «самостоятельно»)', (await txt('.att')).includes('Решено самостоятельно') && (await txt('.pr-task .out')).includes('Решено с подсказкой'), await txt('.att'));
 // новая задача: неверная попытка → эталон открыт → статус «решение просмотрено»
+await p.waitForTimeout(500); // дождаться отложенного сохранения черновика
 await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('da-practice-v1')); delete s.t['3.10/w-units']; localStorage.setItem('da-practice-v1', JSON.stringify(s)); });
 await p.reload(); await p.waitForSelector('.pr-item');
 const iu = sqlTasks.findIndex((t) => t.id === 'w-units'); await pick(iu);

@@ -22,6 +22,9 @@ export function mountPractice(root: HTMLElement, bank: Bank<Task>, o: Opts) {
   const K = (t: Task) => `${bank.lesson}/${t.id}`;
   const tasks = TIERS.flatMap((tr) => bank.tasks.filter((t) => t.tier === tr.k));
   let cur = 0;
+  /** Сохранить черновик текущей задачи немедленно (при переключении задачи и уходе со страницы). */
+  let flush = () => {};
+  window.addEventListener('pagehide', () => flush());
   const narrow = () => matchMedia('(max-width: 900px)').matches;
 
   root.innerHTML = `
@@ -46,6 +49,7 @@ export function mountPractice(root: HTMLElement, bank: Bank<Task>, o: Opts) {
 
   /* ---------- одна задача ---------- */
   function draw(i: number, focus = false) {
+    flush(); flush = () => {};
     cur = i; const t = tasks[i], k = K(t), st = S.get(k), tier = TIERS.find((x) => x.k === t.tier)!;
     history.replaceState(null, '', `#${t.id}`);
     const dataHtml = t.data.map((d) => `<li><code>${esc(d.name)}</code>${!isSql ? ` · <a href="/files/${esc(d.name)}" download>скачать</a>` : ''} — ${esc(d.cols)}</li>`).join('');
@@ -135,6 +139,7 @@ export function mountPractice(root: HTMLElement, bank: Bank<Task>, o: Opts) {
     const ta = $<HTMLTextAreaElement>('textarea'), pre = $('.edw pre'), ed = $('.ed'), k = K(t);
     const paint = () => { pre.innerHTML = sqlHi(ta.value) + '\n '; pre.scrollTop = ta.scrollTop; };
     let timer = 0;
+    flush = () => { clearTimeout(timer); S.patch(k, { code: ta.value }); };
     ta.addEventListener('input', () => { paint(); clearTimeout(timer); timer = window.setTimeout(() => { S.patch(k, { code: ta.value }); drawList(); }, 300); });
     ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; });
     ta.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runSqlTask(); } });
@@ -169,6 +174,7 @@ export function mountPractice(root: HTMLElement, bank: Bank<Task>, o: Opts) {
   function setupPy(t: PyPTask) {
     const k = K(t), draft = $<HTMLTextAreaElement>('#prDraft'), sub = $<HTMLTextAreaElement>('#prSub');
     let timer = 0;
+    flush = () => { clearTimeout(timer); S.patch(k, { code: draft.value, sub: sub.value }); };
     const saveLater = (p: Partial<S.TaskState>) => { clearTimeout(timer); timer = window.setTimeout(() => { S.patch(k, p); drawActs(); drawList(); }, 300); };
     draft.addEventListener('input', () => saveLater({ code: draft.value }));
     sub.addEventListener('input', () => saveLater({ sub: sub.value }));
@@ -222,7 +228,7 @@ export function mountPractice(root: HTMLElement, bank: Bank<Task>, o: Opts) {
     const a = el.closest<HTMLElement>('[data-a]')?.dataset.a; const t = tasks[cur], k = K(t);
     if (a === 'hint') { const n = S.get(k).hints ?? 0; if (n < t.hints.length) { S.patch(k, { hints: n + 1 }); drawHints(); drawActs(); drawList(); $('.pr-st').textContent = S.STATUS[S.status(k)].t; } }
     if (a === 'sol' && canView()) showSolution();
-    if (a === 'again') { S.restart(k, t.start ?? ''); draw(cur, true); }
+    if (a === 'again') { flush = () => {}; S.restart(k, t.start ?? ''); draw(cur, true); }
   });
   $('.pr-items').addEventListener('keydown', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('.pr-item'); if (!b || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;

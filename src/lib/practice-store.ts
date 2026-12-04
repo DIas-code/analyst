@@ -29,7 +29,8 @@ export const canPersist = () => { load(); return ok; };
 function save() { try { localStorage.setItem(KEY, JSON.stringify(cache)); ok = true; } catch { ok = false; } }
 
 export const get = (key: string): TaskState => load().t[key] ?? {};
-export function patch(key: string, p: Partial<TaskState>) { const s = load(); s.t[key] = { ...(s.t[key] ?? {}), ...p }; save(); }
+/** Изменить одну задачу. Хранилище перечитывается перед записью — вторая вкладка с практикой не затрёт чужие задачи. */
+export function patch(key: string, p: Partial<TaskState>) { cache = null; const s = load(); s.t[key] = { ...(s.t[key] ?? {}), ...p }; save(); }
 
 const RANK: Record<Best, number> = { solo: 3, hint: 2, seen: 1 };
 /** Засчитать решение: статус зависит от подсказок и просмотра эталона в этом подходе; хранится лучший. */

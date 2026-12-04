@@ -6,9 +6,11 @@ import { BANK as SQL_3_4 } from './sql-3-4';
 import { BANK as SQL_3_5 } from './sql-3-5';
 import { BANK as SQL_3_6 } from './sql-3-6';
 import { BANK as SQL_3_7 } from './sql-3-7';
+import { BANK as SQL_3_8 } from './sql-3-8';
+import { BANK as SQL_3_9 } from './sql-3-9';
 import { BANK as SQL_3_10 } from './sql-3-10';
 import { BANK as PY_7_4 } from './py-7-4';
 
-export const BANKS: (SqlBank | PyBank)[] = [SQL_3_1, SQL_3_3, SQL_3_4, SQL_3_5, SQL_3_6, SQL_3_7, SQL_3_10, PY_7_4];
+export const BANKS: (SqlBank | PyBank)[] = [SQL_3_1, SQL_3_3, SQL_3_4, SQL_3_5, SQL_3_6, SQL_3_7, SQL_3_8, SQL_3_9, SQL_3_10, PY_7_4];
 export const bankByLesson = new Map(BANKS.map((b) => [b.lesson, b]));
 export const practiceHref = (lesson: string) => `/practice/${lesson.replace('.', '-')}/`;
