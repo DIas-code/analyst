@@ -16,7 +16,7 @@ export const TIERS: { k: Tier; t: string; d: string }[] = [
 ];
 
 /** Таблица или файл, нужные для задачи, — с описанием столбцов. */
-export interface DataRef { name: string; cols: string; /** для pandas: имя переменной, в которую заготовка загружает файл */ var?: string }
+export interface DataRef { name: string; cols: string; /** для Python: имя переменной, в которую заготовка загружает файл */ var?: string; /** 'records' — список словарей (для уроков Python без pandas) */ as?: 'records' }
 
 /** Типичная ошибка: если запрос/код похож на неё — показать объяснение. */
 export interface Mistake { code: string; msg: string }
@@ -33,6 +33,7 @@ interface TaskBase {
   explain: string;       // HTML: разбор эталона
   alt?: { code: string; note: string };  // альтернативное верное решение
   start?: string;        // только для задач «найдите ошибку»: код с ошибкой
+  given?: string;        // Python: исходные данные прямо в коде (показываются как «Дано» и копируются в заготовку)
   mistakes?: Mistake[];  // типичные неверные решения (проверяются скриптом и дают точный разбор)
   skills?: string[];     // какие навыки задача тренирует (для подсчёта)
 }
@@ -40,7 +41,7 @@ interface TaskBase {
 export interface SqlPTask extends TaskBase { ordered?: boolean }
 
 export interface PyPTask extends TaskBase {
-  answer: 'table' | 'number';
+  answer: 'table' | 'number' | 'text';
   ordered?: boolean;
   /** Точность сравнения чисел (абсолютная). */
   tol?: number;

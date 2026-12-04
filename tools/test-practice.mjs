@@ -140,6 +140,19 @@ for (const bank of BANKS.filter((x) => x.kind === 'sql' && x.lesson !== '3.10'))
   ok(`SQL ${bank.lesson}: решения засчитаны ${solved} из ${bank.tasks.length}, ошибки распознаны ${caught} из ${mist}`, solved === bank.tasks.length && caught === mist);
 }
 
+/* ===================== остальные банки Python: верный вывод засчитан, вывод ошибки — нет ===================== */
+for (const bank of BANKS.filter((x) => x.kind === 'py' && x.lesson !== '7.4')) {
+  await p.goto(`${BASE}/practice/${bank.lesson.replace('.', '-')}/`); await p.waitForSelector('.pr-item');
+  let solved = 0, caught = 0, mist = 0;
+  for (const [i, t] of order(bank).entries()) {
+    await pick(i); const a = ANS[`${bank.lesson}/${t.id}`];
+    if (t.given) ok(`PY ${bank.lesson}/${t.id}: блок «Дано» показан`, (await txt('.pr-given')).includes(t.given.split('\n')[0].slice(0, 20)));
+    for (const m of a.mistakes) { mist++; const out = await check(m.out); if (!/Решено/.test(out) && out.includes(m.msg.slice(0, 25))) caught++; else ok(`PY ${bank.lesson}/${t.id}: ошибка распознана`, false, out); }
+    const out = await check(a.out); if (/Решено/.test(out)) solved++; else ok(`PY ${bank.lesson}/${t.id}: верный вывод засчитан`, false, out);
+  }
+  ok(`PY ${bank.lesson}: решения засчитаны ${solved} из ${bank.tasks.length}, ошибки распознаны ${caught} из ${mist}`, solved === bank.tasks.length && caught === mist);
+}
+
 /* ===================== мобильный экран ===================== */
 const m = await b.newPage({ viewport: { width: 375, height: 760 }, isMobile: true, hasTouch: true });
 for (const path of ['/practice/3-10/', '/practice/7-4/']) {

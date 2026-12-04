@@ -17,7 +17,7 @@ warnings.filterwarnings('ignore')
 def run(data, code):
     """Выполнить код задачи; вернуть (вывод show(result), ошибка)."""
     ns = {}
-    setup = 'import pandas as pd\nBASE = ""\n' + SHOW + '\n' + '\n'.join(f'{v} = pd.read_csv(BASE + "{f}")' for v, f in data)
+    setup = 'import pandas as pd\nBASE = ""\n' + SHOW + '\n' + '\n'.join(f'{d[0]} = pd.read_csv(BASE + "{d[1]}")' + ('.to_dict("records")' if len(d) > 2 and d[2] == 'records' else '') for d in data)
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf):
@@ -40,17 +40,18 @@ def main():
     out = {}
     try:
         for j in jobs:
-            res, err = run(j['data'], j['solution'])
+            g = (j.get('given') or '') + '\n'
+            res, err = run(j['data'], g + j['solution'])
             r = {'error': err, 'out': res}
             if j.get('alt'):
-                a, aerr = run(j['data'], j['alt'])
+                a, aerr = run(j['data'], g + j['alt'])
                 r['alt_out'], r['alt_error'] = a, aerr
             r['mistakes'] = []
             for m in j.get('mistakes', []):
-                mo, merr = run(j['data'], m)
+                mo, merr = run(j['data'], g + m)
                 r['mistakes'].append({'out': mo, 'error': merr})
             if j.get('start'):
-                so, serr = run(j['data'], j['start'])
+                so, serr = run(j['data'], g + j['start'])
                 r['start_out'], r['start_error'] = so, serr
             out[j['key']] = r
     finally:

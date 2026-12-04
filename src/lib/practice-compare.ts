@@ -5,7 +5,7 @@
  */
 
 export interface Table { columns: string[]; rows: (string | number | null)[][] }
-export type Parsed = { kind: 'number'; value: number } | { kind: 'table'; table: Table } | { kind: 'error'; message: string };
+export type Parsed = { kind: 'number'; value: number } | { kind: 'text'; value: string } | { kind: 'table'; table: Table } | { kind: 'error'; message: string };
 
 const num = (s: string): number | null => {
   const t = s.trim().replace(/ | | /g, '').replace(',', '.');
@@ -36,7 +36,7 @@ export function parseSubmission(text: string): Parsed {
       if (j && typeof j === 'object' && !Array.isArray(j)) { const cols = Object.keys(j); const vals = cols.map((c) => (Array.isArray(j[c]) ? j[c] : Object.values(j[c]))); return { kind: 'table', table: { columns: cols, rows: vals[0].map((_: unknown, i: number) => vals.map((v) => (typeof v[i] === 'number' ? v[i] : v[i] === null ? null : cell(String(v[i]))))) } }; }
     } catch { return { kind: 'error', message: 'Похоже на JSON, но он не разбирается. Проверьте, что скопирован целиком.' }; }
   }
-  if (!t.includes('\n')) return { kind: 'error', message: 'Это не число и не таблица. Для таблицы вставьте вывод show(result) целиком, вместе со строкой заголовков.' };
+  if (!t.includes('\n')) return { kind: 'text', value: t };
   const tb = parseCsv(t);
   if (tb.columns.length < 1 || !tb.rows.length) return { kind: 'error', message: 'Не удалось прочитать таблицу: нужна строка заголовков и хотя бы одна строка данных.' };
   if (tb.columns.length === 1 && tb.rows.every((r) => r.length === 1) && /\s{2,}/.test(t)) return { kind: 'error', message: 'Похоже на print(result) без show(): столбцы разделены пробелами. Напечатайте show(result) — тогда получится CSV.' };
@@ -52,11 +52,16 @@ export function compare(got: Parsed, want: Parsed, opts: { ordered?: boolean; to
   const tol = opts.tol ?? 0.01;
   if (got.kind === 'error') return { ok: false, why: got.message };
   if (want.kind === 'number') {
-    if (got.kind !== 'number') return { ok: false, why: 'Ожидается одно число, а прислана таблица.' };
+    if (got.kind !== 'number') return { ok: false, why: got.kind === 'text' ? 'Ожидается число, а прислан текст.' : 'Ожидается одно число, а прислана таблица.' };
     return near(got.value, want.value, tol) ? { ok: true } : { ok: false, why: 'Число не совпадает с эталоном.' };
   }
+  if (want.kind === 'text') {
+    if (got.kind !== 'text' && got.kind !== 'number') return { ok: false, why: 'Ожидается одно значение (текст), а прислана таблица.' };
+    const g = got.kind === 'text' ? got.value : String(got.value);
+    return g.trim() === want.value.trim() ? { ok: true } : { ok: false, why: 'Значение не совпадает с эталоном.' };
+  }
   if (want.kind !== 'table') return { ok: false, why: 'Эталон не загружен.' };
-  if (got.kind !== 'table') return { ok: false, why: 'Ожидается таблица, а прислано одно число.' };
+  if (got.kind !== 'table') return { ok: false, why: 'Ожидается таблица: вставьте вывод show(result) целиком, вместе со строкой заголовков.' };
   const a = got.table, b = want.table;
   if (a.columns.length !== b.columns.length) return { ok: false, why: `Столбцов ${a.columns.length}, а нужно ${b.columns.length}: ${b.columns.join(', ')}.` };
   if (a.rows.length !== b.rows.length) return { ok: false, why: `Строк ${a.rows.length}, а нужно ${b.rows.length}.` };

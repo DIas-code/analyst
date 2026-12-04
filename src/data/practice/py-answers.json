@@ -1,4 +1,142 @@
 {
+ "6.4/w-len": {
+  "out": "8",
+  "mistakes": []
+ },
+ "6.4/w-sum": {
+  "out": "203900",
+  "mistakes": []
+ },
+ "6.4/w-get": {
+  "out": "48900",
+  "mistakes": []
+ },
+ "6.4/w-index": {
+  "out": "Шымкент",
+  "mistakes": [
+   {
+    "out": "Алматы",
+    "msg": "Индекс 4 — это пятый элемент: счёт с нуля."
+   }
+  ]
+ },
+ "6.4/f-top3": {
+  "out": "value\n119000\n39900\n14900",
+  "mistakes": []
+ },
+ "6.4/f-avg": {
+  "out": "25488",
+  "mistakes": []
+ },
+ "6.4/f-unique": {
+  "out": "4",
+  "mistakes": []
+ },
+ "6.4/f-count": {
+  "out": "3",
+  "mistakes": []
+ },
+ "6.4/f-last": {
+  "out": "value\n119000\n4000\n14900",
+  "mistakes": []
+ },
+ "6.4/f-stock": {
+  "out": "33",
+  "mistakes": []
+ },
+ "6.4/a-maxcity": {
+  "out": "Алматы",
+  "mistakes": []
+ },
+ "6.4/a-discount": {
+  "out": "44010",
+  "mistakes": []
+ },
+ "6.4/a-range": {
+  "out": "115900",
+  "mistakes": []
+ },
+ "6.4/a-bug": {
+  "out": "7",
+  "mistakes": []
+ },
+ "6.4/m-newcity": {
+  "out": "39",
+  "mistakes": []
+ },
+ "6.4/m-share": {
+  "out": "42.9",
+  "mistakes": []
+ },
+ "6.6/w-sum": {
+  "out": "423000",
+  "mistakes": []
+ },
+ "6.6/w-count": {
+  "out": "7",
+  "mistakes": []
+ },
+ "6.6/w-comp": {
+  "out": "value\n48900\n6200\n18500\n132000\n24700\n9800\n31400\n12300\n76500\n15900\n8500\n19800\n9500\n9000",
+  "mistakes": []
+ },
+ "6.6/w-filter": {
+  "out": "value\n1002\n1004\n1007\n1010\n1012",
+  "mistakes": []
+ },
+ "6.6/f-paid": {
+  "out": "278700",
+  "mistakes": [
+   {
+    "out": "423000",
+    "msg": "В сумму попали отменённые заказы."
+   }
+  ]
+ },
+ "6.6/f-bycity": {
+  "out": "key,value\nАлматы,6\nАстана,5\nШымкент,2\nКараганда,1",
+  "mistakes": []
+ },
+ "6.6/f-revcity": {
+  "out": "key,value\nАлматы,100600\nАстана,73300\nШымкент,95000\nКараганда,9800",
+  "mistakes": []
+ },
+ "6.6/f-max": {
+  "out": "76500",
+  "mistakes": []
+ },
+ "6.6/f-users": {
+  "out": "key,value\norganic,121\ninstagram,186\nreferral,77\ngoogle,135",
+  "mistakes": []
+ },
+ "6.6/a-repeat": {
+  "out": "2",
+  "mistakes": []
+ },
+ "6.6/a-avgcat": {
+  "out": "key,value\nЭлектроника,44800\nКниги,8167\nОдежда,19800\nДом,20133",
+  "mistakes": []
+ },
+ "6.6/a-bug-reset": {
+  "out": "216000",
+  "mistakes": []
+ },
+ "6.6/a-bug-indent": {
+  "out": "5",
+  "mistakes": []
+ },
+ "6.6/m-share": {
+  "out": "key,value\nАлматы,16.7\nАстана,20.0\nШымкент,0.0\nКараганда,0.0",
+  "mistakes": []
+ },
+ "6.6/m-big": {
+  "out": "value\n1009\n1001\n1007\n1005",
+  "mistakes": []
+ },
+ "6.6/r-list": {
+  "out": "30214",
+  "mistakes": []
+ },
  "7.4/w-city": {
   "out": "city,0\nАлматы,41\nАстана,45\nКараганда,12\nШымкент,22",
   "mistakes": []

@@ -59,6 +59,7 @@ export function mountPractice(root: HTMLElement, bank: Bank<Task>, o: Opts) {
       <h2 id="prT" tabindex="-1">${esc(t.title)}</h2>
       <div class="pr-brief"><p>${t.brief}</p></div>
       <div class="pr-data"><p class="ph">${isSql ? 'Таблицы' : 'Файлы'}</p><ul>${dataHtml}</ul></div>
+      ${!isSql && (t as PyPTask).given ? `<div class="pr-given"><p class="ph">Дано — скопируется вместе с заготовкой</p><pre class="sql py">${pyHi((t as PyPTask).given!)}</pre></div>` : ''}
       <p class="pr-need"><b>Нужно получить:</b> ${t.need}</p>
       ${isSql ? sqlBlock(t, st, bugNote) : pyBlock(t as PyPTask, st, bugNote)}
       <div class="acts pr-acts">
@@ -86,13 +87,13 @@ export function mountPractice(root: HTMLElement, bank: Bank<Task>, o: Opts) {
       <ol class="pr-steps">
         <li><b>Скопируйте задачу</b> в Colab или VS Code: вместе с условием скопируется заготовка, которая загружает данные с сайта и подключает функцию <code>show</code>.
           <div class="acts"><button class="btn" type="button" data-a="copy">Скопировать задачу и заготовку</button></div></li>
-        <li><b>Напишите и запустите код</b>. Ответ положите в переменную <code>result</code>${t.answer === 'number' ? ' — это одно число' : ' — таблицу (DataFrame) или Series'}. В конце — <code>show(result)</code>.
+        <li><b>Напишите и запустите код</b>. Ответ положите в переменную <code>result</code>${t.answer === 'number' ? ' — это одно число' : t.answer === 'text' ? ' — это одно значение (текст)' : ' — таблицу, список или словарь'}. В конце — <code>show(result)</code>.
           ${bugNote}
           <label class="pr-lbl" for="prDraft">Ваш код — черновик. Сайт его не запускает, а только сохраняет в этом браузере.</label>
           <textarea id="prDraft" class="pr-draft" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">${esc(st.code ?? t.start ?? '')}</textarea></li>
         <li><b>Вставьте вывод</b> <code>show(result)</code> или загрузите файл с результатом (CSV или JSON) — сайт сверит его с эталоном.
           <label class="pr-lbl" for="prSub">Результат</label>
-          <textarea id="prSub" class="pr-draft pr-sub" spellcheck="false" rows="5" placeholder="${t.answer === 'number' ? 'Одно число, например 123' : 'Вывод show(result): строка заголовков и строки таблицы через запятую'}">${esc(st.sub ?? '')}</textarea>
+          <textarea id="prSub" class="pr-draft pr-sub" spellcheck="false" rows="5" placeholder="${t.answer === 'number' ? 'Одно число, например 123' : t.answer === 'text' ? 'Одно значение' : 'Вывод show(result): строка заголовков и строки таблицы через запятую'}">${esc(st.sub ?? '')}</textarea>
           <div class="acts"><button class="btn" type="button" data-a="check">Проверить результат <kbd>Ctrl ↵</kbd></button><label class="ghost pr-file">Загрузить файл<input type="file" accept=".csv,.json,.txt,text/csv,application/json" data-a="file"></label></div></li>
       </ol>
       <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> присланный результат — значения, число строк${t.ordered ? ' и их порядок' : ''}; совпадение с типичными ошибками.</li><li><span class="no">Не проверяется:</span> ваш код — сайт его не запускает. Верный результат говорит, что расчёт, скорее всего, верен; сам код сравните с эталоном.</li></ul></div>`;
@@ -212,7 +213,8 @@ export function mountPractice(root: HTMLElement, bank: Bank<Task>, o: Opts) {
     'import pandas as pd',
     `BASE = "${o.site}/files/"`,
     o.show.trim(),
-    ...t.data.map((d) => `${d.var} = pd.read_csv(BASE + "${d.name}")`),
+    ...t.data.map((d) => `${d.var} = pd.read_csv(BASE + "${d.name}")${d.as === 'records' ? '.to_dict("records")  # список словарей' : ''}`),
+    ...(t.given ? ['', '# Дано', t.given] : []),
     '',
     t.start ? t.start : '# ваш код: ответ положите в переменную result\nresult = ...',
     '',

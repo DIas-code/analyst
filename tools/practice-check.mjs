@@ -43,7 +43,7 @@ for (const b of banks.filter((x) => x.kind === 'sql')) {
 
 const py = banks.filter((x) => x.kind === 'py');
 if (py.length) {
-  const jobs = py.flatMap((b) => b.tasks.map((t) => ({ key: `${b.lesson}/${t.id}`, data: t.data.map((d) => [d.var, d.name]), solution: t.solution, alt: t.alt?.code ?? null, mistakes: (t.mistakes ?? []).map((m) => m.code), start: t.start ?? null })));
+  const jobs = py.flatMap((b) => b.tasks.map((t) => ({ key: `${b.lesson}/${t.id}`, data: t.data.map((d) => [d.var, d.name, d.as ?? '']), solution: t.solution, alt: t.alt?.code ?? null, mistakes: (t.mistakes ?? []).map((m) => m.code), start: t.start ?? null, given: t.given ?? null })));
   writeFileSync('tools/.practice-jobs.json', JSON.stringify(jobs));
   const out = JSON.parse(execFileSync('python', ['tools/practice-py.py', 'tools/.practice-jobs.json'], { encoding: 'utf8', maxBuffer: 64e6, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } }));
   const answers = {};
@@ -56,7 +56,7 @@ if (py.length) {
       log(!r.error, `${key} эталон выполняется${r.error ? ': ' + r.error : ''}`);
       if (r.error) continue;
       const want = parseSubmission(r.out);
-      log(want.kind === (t.answer === 'number' ? 'number' : 'table'), `${key} эталон даёт ${t.answer === 'number' ? 'число' : 'таблицу'} (${want.kind})`);
+      log(want.kind === t.answer, `${key} эталон даёт ответ вида «${t.answer}» (${want.kind})`);
       log(compare(want, want, { ordered: t.ordered, tol: t.tol }).ok, `${key} эталон принимается проверкой сайта`);
       const cmp = (o) => compare(parseSubmission(o ?? ''), want, { ordered: t.ordered, tol: t.tol });
       if (t.alt) log(!r.alt_error && cmp(r.alt_out).ok, `${key} альтернатива засчитывается${r.alt_error ? ': ' + r.alt_error : ''}`);
