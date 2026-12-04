@@ -18,11 +18,11 @@ await p.focus(cell('grid1')); await T('=COUNTIF($A$2:$A$13;A2)'); await K('Enter
 ok('2.9 ш1: число вместо TRUE', (await check('ex1')).includes('число'), await txt('#ex1 .out'));
 await p.focus(cell('grid1')); await K('ArrowUp'); await K('F2'); await T('>1'); await K('Enter'); await K('ArrowUp'); await sel(11); await p.keyboard.press('Control+d');
 ok('2.9 ш1 верно', (await check('ex1')).includes('конфликт'), await txt('#ex1 .out'));
-await p.focus('#tools2 [data-t=dedup]'); await K('Enter');
+await p.focus('#tools2 [data-t=dedup]'); await K('Enter'); await p.waitForTimeout(800); // пояснение появляется с анимацией
 const early = await txt('#out2');
 await p.focus('#tools2 [data-t=undo]'); await K('Enter');
 for (const t of ['trim', 'replace', 'dedup']) { await p.focus(`#tools2 [data-t=${t}]`); await K('Enter'); }
-ok('2.9 ш2 инструменты', early.includes('после чистки текста') && (await txt('#out2')).includes('Три инструмента') && (await txt('#stat2')).includes('383 850'), (await txt('#stat2')));
+ok('2.9 ш2 инструменты', early.includes('после чистки текста') && (await txt('#out2')).includes('Три инструмента') && /383\s850/.test(await txt('#stat2')), (await txt('#stat2')));
 // ш3: Playwright набирает кириллицу без keydown — правим через F2
 await p.focus(cell('grid3')); await K('F2'); await T('Доставленно'); await K('Enter');
 const bad3 = await txt('#out3');

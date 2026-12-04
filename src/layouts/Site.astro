@@ -13,13 +13,14 @@ import '@fontsource/jetbrains-mono/cyrillic-400.css';
 import '@fontsource/jetbrains-mono/cyrillic-700.css';
 import '../styles/base.css';
 
-interface Props { title: string; nav?: 'home' | 'course' | 'progress' | 'data' | null; compact?: boolean }
+interface Props { title: string; nav?: 'home' | 'course' | 'progress' | 'data' | 'metrics' | null; compact?: boolean }
 const { title, nav = null, compact = false } = Astro.props;
 const links = [
   { k: 'home', href: '/', t: 'Главная' },
   { k: 'course', href: '/course/', t: 'Карта курса' },
   { k: 'progress', href: '/progress/', t: 'Прогресс' },
   { k: 'data', href: '/data/', t: 'Учебные данные' },
+  { k: 'metrics', href: '/metrics/', t: 'Словарь метрик' },
 ];
 ---
 <!doctype html>

@@ -27,6 +27,15 @@ for (const id of process.argv.slice(2)) {
     await p.click(`#${host} [data-a="check"]`); ok(`${id} порядок #${host}`, (await txt(`#${host} .out`)).includes('Верно'), await txt(`#${host} .out`));
   }
   if (s.pre) await s.pre(p, K);
+  // explore: нажать каждую кнопку, вкладку и вариант внутри блока (виджеты «посмотрите все варианты»)
+  for (const host of s.explore ?? []) {
+    const sel = `#${host} button:not([disabled]), #${host} [role="tab"], #${host} [role="radio"], #${host} .chip`;
+    const n = (await p.$$(sel)).length;
+    for (let i = 0; i < n; i++) { const el = (await p.$$(sel))[i]; if (el) { await el.click().catch(() => {}); await p.waitForTimeout(60); } }
+    for (const sl of await p.$$(`#${host} select`)) { const vals = await sl.$$eval('option', (o) => o.map((x) => x.value)); for (const v of vals) await sl.selectOption(v).catch(() => {}); }
+    for (const c of await p.$$(`#${host} input[type="checkbox"]`)) await c.check().catch(() => {});
+    for (const r of await p.$$(`#${host} input[type="range"]`)) { await r.focus(); await K('Home'); for (let i = 0; i < 80; i++) await K('ArrowRight'); }
+  }
   for (const c of s.clicks ?? []) await p.click(`#${c}`);
   if (s.rubric) { for (const c of await p.$$('#rub input')) await c.check(); await p.click('#showEx'); ok(`${id} разбор открыт`, (await txt('#example')).length > 100); }
   for (const [outer, inner] of s.nested ?? []) {
@@ -53,6 +62,7 @@ for (const id of process.argv.slice(2)) {
   }
   if (s.solBtn) { await p.click(`#${s.solBtn}`); ok(`${id} решение открыто`, (await txt('#sol')).length > 50, (await txt('#sol')).slice(0, 80)); }
   for (const a of s.quiz) { await p.focus('#quiz .opt[tabindex="0"]'); if (a === 0) await K('Space'); else await K('ArrowDown', a); await K('Tab'); await K('Enter'); await K('Enter'); }
+  if (s.debug) console.log(id, 'цели:', await p.$$eval('.goal', (g) => g.map((x) => (x.classList.contains('ok') ? '✓' : '·') + x.id).join(' ')));
   ok(`${id} урок пройден`, (await txt('#finishHead')) === 'Урок пройден', `целей ${await p.$$eval('.goal.ok', (x) => x.length)} из ${await p.$$eval('.goal', (x) => x.length)}`);
   if (errs.length) ok(`${id} ошибки страницы`, false, errs.join(' | '));
   await p.close();

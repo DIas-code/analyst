@@ -29,7 +29,7 @@ const T = steps.length;
  </Step>
 
  <Step n={4} total={T} kicker="Практика" title="Подтвердите разбор запросами" goal="решите два задания" next="проверка">
-  <p slot="intro" class="intro">Месяц — substr(дата, 1, 7).</p>
+  <p slot="intro" class="intro">Месяц — <code class="i">substr(дата, 1, 7)</code>: это приём учебной SQLite, где даты хранятся текстом. В PostgreSQL то же самое — <code class="i">to_char(дата, 'YYYY-MM')</code> или <code class="i">DATE_TRUNC('month', дата)</code>; результат обоих вариантов сверен на тех же данных.</p>
   <div id="tasks"></div>
  </Step>
 
