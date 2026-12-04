@@ -17,7 +17,8 @@ warnings.filterwarnings('ignore')
 def run(data, code):
     """Выполнить код задачи; вернуть (вывод show(result), ошибка)."""
     ns = {}
-    setup = 'import pandas as pd\nBASE = ""\n' + SHOW + '\n' + '\n'.join(f'{d[0]} = pd.read_csv(BASE + "{d[1]}")' + ('.to_dict("records")' if len(d) > 2 and d[2] == 'records' else '') for d in data)
+    # BASE — адрес папки с файлами, как у ученика (там https://…/files/); здесь file:///…/ — работают и read_csv, и urlopen
+    setup = 'import pandas as pd\nBASE = "' + Path.cwd().as_uri() + '/"\n' + SHOW + '\n' + '\n'.join(f'{d[0]} = pd.read_csv(BASE + "{d[1]}")' + ('.to_dict("records")' if len(d) > 2 and d[2] == 'records' else '') for d in data)
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf):
