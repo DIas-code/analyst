@@ -8,6 +8,7 @@ import { readdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { runLite, runPg, same } from './db-node.mjs';
 import { parseSubmission, compare } from '../src/lib/practice-compare.ts';
+import { pgLint } from '../src/lib/sql.ts';
 
 const show = process.argv.includes('--show');
 const banks = [];
@@ -27,8 +28,9 @@ for (const b of banks.filter((x) => x.kind === 'sql')) {
     try { const p = await runPg(t.solution); log(same(want, p, t.ordered), `${tag} эталон: PostgreSQL = SQLite`); } catch (e) { log(false, `${tag} эталон в PostgreSQL: ${e.message.split('\n')[0]}`); }
     if (t.alt) { try { log(same(want, runLite(t.alt.code), t.ordered), `${tag} альтернатива совпадает с эталоном`); } catch (e) { log(false, `${tag} альтернатива: ${e.message}`); } }
     for (const m of [...(t.mistakes ?? []), ...(t.start ? [{ code: t.start, msg: 'стартовый код с ошибкой' }] : [])]) {
-      let pgFails = false; try { await runPg(m.code); } catch { pgFails = true; }
-      try { log(!same(want, runLite(m.code), t.ordered) || pgFails, `${tag} ошибка отличается от эталона${pgFails ? ' (ошибка в PostgreSQL — сайт показывает её проверкой диалекта)' : ''}: ${m.msg.slice(0, 50)}`); } catch { log(true, `${tag} ошибка падает в SQLite: ${m.msg.slice(0, 50)}`); }
+      // сайт ловит ошибку, только если результат другой или её распознаёт проверка диалекта (pgLint) — PostgreSQL на сайте не запускается
+      const linted = !!pgLint(m.code);
+      try { log(!same(want, runLite(m.code), t.ordered) || linted, `${tag} ошибка распознаётся сайтом${linted ? ' (проверкой диалекта)' : ''}: ${m.msg.slice(0, 50)}`); } catch { log(true, `${tag} ошибка падает в SQLite: ${m.msg.slice(0, 50)}`); }
     }
     const lim = t.solution.match(/LIMIT\s+(\d+)/i);
     if (lim && t.ordered) {
