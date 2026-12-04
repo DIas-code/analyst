@@ -1,0 +1,169 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Три «центра»', 'Один крупный заказ', 'Что выбрать', 'Посчитайте сами', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="5.2" steps={steps} minutes={25}
+  lead="«Средний чек — 37 620 ₸». Звучит как типичный заказ, но 7 заказов из 10 дешевле этой суммы. Среднее, медиана и мода — три разных ответа на вопрос «какое значение типичное». На скошенных данных они расходятся, и от выбора зависит, что услышит руководитель.">
+ <Fragment slot="card">
+  <div class="l52-hc">
+   <div><span>среднее</span><b>37 620 ₸</b></div>
+   <div><span>медиана</span><b>21 600 ₸</b></div>
+   <p>10 заказов из урока WHERE. Один заказ на 132 000 ₸ тянет среднее вверх.</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Три «центра»" title="Среднее, медиана и мода" goal="посмотрите три меры" next="один крупный заказ">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Среднее</b> (арифметическое) — сумма, делённая на количество. <code class="i">AVERAGE</code> в таблицах, <code class="i">AVG</code> в SQL.</li>
+    <li><b>Медиана</b> — значение посередине упорядоченного списка: половина значений меньше, половина больше. Если значений чётное число — среднее двух средних. <code class="i">MEDIAN</code> в таблицах; в PostgreSQL — <code class="i">percentile_cont(0.5) WITHIN GROUP (ORDER BY amount)</code>.</li>
+    <li><b>Мода</b> — самое частое значение. Полезна для категорий и небольшого числа вариантов: размер одежды, число товаров в заказе.</li>
+   </ul>
+   <p>Нажмите на меру — на упорядоченных 10 заказах подсветится, как она получается.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Мера центра" id="mc"></div>
+   <div class="l52-row" id="row"></div>
+   <p class="say" id="say1" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Один крупный заказ" title="Что двигает среднее" goal="добавьте крупный заказ и сравните меры" next="что выбрать">
+  <div slot="intro" class="prose"><p>500 заказов декабря из урока 5.1. Добавьте один корпоративный заказ и посмотрите, как сдвинутся среднее и медиана.</p></div>
+  <div class="panel" style="margin-top:18px">
+   <label for="big" class="l52-lbl">Сумма дополнительного заказа: <b id="bigV">0 ₸</b> (0 — заказа нет)</label>
+   <input type="range" id="big" min="0" max="5000000" step="100000" value="0" aria-describedby="sim">
+   <div class="l52-kpi" id="sim" aria-live="polite"></div>
+   <div id="h2" style="margin-top:8px"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Что выбрать" title="Какой «центр» для какой задачи" goal="подберите меру для пяти задач" next="посчитайте сами">
+  <div slot="intro" class="prose">
+   <p>Правило: на скошенных данных «типичное значение» лучше описывает медиана. Но среднее незаменимо, когда нужен <b>итог</b>: среднее × количество = сумма. Выручку по плану считают через средний чек, а не через медиану.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте сами" title="Медиана вручную" goal="посчитайте медиану и среднее" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Те же 10 заказов из урока WHERE, по возрастанию:</p>
+   <p class="l52-list">6 200 · 9 800 · 12 300 · 15 900 · 18 500 · 24 700 · 31 400 · 48 900 · 76 500 · 132 000</p>
+   <p>Посчитайте на бумаге или в таблице (<code class="i">MEDIAN</code>, <code class="i">AVERAGE</code>).</p>
+  </div>
+  <div class="l52-grid">
+   <div class="panel"><p class="ph">Медиана</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">Медиана без заказа 1004 (132 000 ₸)</p><div id="q2"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { histSVG, mean, median } from '../../lib/stats';
+  import { DEC_AMOUNTS } from '../../data/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const TEN = [6200, 9800, 12300, 15900, 18500, 24700, 31400, 48900, 76500, 132000];
+  // штук в заказе (сумма qty по order_items), в том же порядке, что суммы
+  const QTY = [2, 2, 5, 2, 3, 3, 1, 2, 1, 3];
+  const M = [
+    { l: 'Среднее', hl: () => TEN.map(() => 'm'), say: `Сумма 376 200 / 10 = ${nf(mean(TEN))} ₸. Выше среднего только 3 заказа из 10: его тянет вверх заказ на 132 000.` },
+    { l: 'Медиана', hl: () => TEN.map((_, i) => (i === 4 || i === 5 ? 'on' : '')), say: 'Значений 10 — чётное число, посередине два: 18 500 и 24 700. Медиана — их среднее: 21 600 ₸. Половина заказов дешевле, половина дороже.' },
+    { l: 'Мода (штук в заказе)', hl: () => QTY.map((q) => (q === 2 ? 'on' : '')), say: 'У сумм моды нет — все разные. Мода полезна для дискретных значений: штук в заказе. Чаще всего в заказе 2 штуки — 4 заказа из 10. Это и есть мода.' },
+  ];
+  let mi = -1; const seen = new Set<number>();
+  const drawM = (f = false) => {
+    $('mc').innerHTML = M.map((m, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === mi}" tabindex="${i === Math.max(mi, 0) ? 0 : -1}" data-i="${i}">${m.l}</button>`).join('');
+    if (mi < 0) { $('row').innerHTML = TEN.map((v) => `<span>${nf(v)}</span>`).join(''); return; }
+    const h = M[mi].hl(); const vals = mi === 2 ? QTY.map((q) => `${q} шт.`) : TEN.map(nf);
+    $('row').innerHTML = vals.map((v, i) => `<span class="${h[i]}">${v}</span>`).join('');
+    $('say1').textContent = M[mi].say;
+    if (f) $('mc').querySelector<HTMLElement>(`[data-i="${mi}"]`)!.focus();
+  };
+  const pickM = (i: number, f = false) => { mi = i; seen.add(i); drawM(f); L.goal(1, seen.size, 3); };
+  $('mc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pickM(+b.dataset.i!); });
+  $('mc').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pickM((Math.max(mi, 0) + 1) % 3, true); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pickM((Math.max(mi, 0) + 2) % 3, true); } });
+  drawM(); L.goal(1, 0, 3);
+
+  const tg = (v: number) => (v >= 1000 ? `${nf(v / 1000)}k` : nf(v));
+  const m0 = mean(DEC_AMOUNTS), md0 = median(DEC_AMOUNTS);
+  let maxBig = 0;
+  const sim = () => {
+    const big = +($('big') as HTMLInputElement).value;
+    const a = big > 0 ? [...DEC_AMOUNTS, big] : DEC_AMOUNTS;
+    const m = mean(a), md = median(a);
+    $('bigV').textContent = `${nf(big)} ₸`;
+    $('sim').innerHTML = `<div><span>среднее</span><b>${nf(Math.round(m))} ₸</b><em>${big ? `${m > m0 ? '+' : ''}${nf(Math.round(m - m0))} ₸` : 'исходное'}</em></div><div><span>медиана</span><b>${nf(Math.round(md))} ₸</b><em>${big ? `${md > md0 ? '+' : ''}${nf(Math.round(md - md0))} ₸` : 'исходное'}</em></div><div><span>заказов дороже среднего</span><b>${a.filter((x) => x > m).length} из ${a.length}</b><em>${Math.round((100 * a.filter((x) => x > m).length) / a.length)}%</em></div>`;
+    $('h2').innerHTML = histSVG({ values: DEC_AMOUNTS, width: 5000, from: 0, xmax: 85000, unit: 'сумма заказа, ₸ (дополнительный заказ — за правым краем)', fmt: tg, marks: [{ x: md, label: `медиана ${nf(Math.round(md))}`, color: 'var(--ok)' }, { x: Math.min(m, 85000), label: `среднее ${nf(Math.round(m))}`, color: 'var(--bad)', dash: true }] });
+    maxBig = Math.max(maxBig, big); L.goal(2, maxBig >= 1000000 ? 1 : 0, 1);
+  };
+  $('big').addEventListener('input', sim); sim();
+
+  const O = [{ v: 'mean', l: 'Среднее' }, { v: 'median', l: 'Медиана' }, { v: 'mode', l: 'Мода' }];
+  const W = { mean: 'Среднее здесь исказят крупные значения или оно не даст нужного ответа.', median: 'Медиана не поможет посчитать итог или выбрать самый частый вариант.', mode: 'Мода нужна для самого частого варианта, а здесь вопрос другой.' };
+  const it = (q: string, a: string, ok: string) => ({ q, a, why: W, ok });
+  classify($('cls'), {
+    lessonId: '5.2', exId: 'which', label: 'Мера', options: O,
+    items: [
+      it('«Типичная сумма заказа» — для текста рекламы', 'median', 'Половина заказов дешевле, половина дороже — честное «типичное» на скошенных данных.'),
+      it('План выручки на январь: ожидаемое число заказов × …', 'mean', 'Только среднее × количество даёт сумму. Медиана × количество недооценит выручку.'),
+      it('Какой размер худи заказывать больше всего', 'mode', 'Самый частый вариант — мода.'),
+      it('Типичная зарплата аналитика в Алматы по вакансиям', 'median', 'Зарплаты скошены вправо: несколько высоких тянут среднее вверх.'),
+      it('Сколько в среднем товаров в заказе — для расчёта склада на 1 000 заказов', 'mean', 'Нужен итог на 1 000 заказов: среднее × 1 000.'),
+    ],
+    success: 'Вопрос «типичное значение?» — чаще медиана. Вопрос «сколько всего?» — среднее. Вопрос «какой вариант чаще?» — мода.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  let g4 = 0; const d4 = () => L.goal(4, ++g4, 2);
+  numberAnswer($('q1'), { lessonId: '5.2', exId: 'med10', label: 'Медиана:', unit: '₸', answer: 21600,
+    wrong: [{ v: 18500, msg: 'Это пятое значение. При чётном числе значений посередине два — 18 500 и 24 700. Медиана — их среднее.' }, { v: 24700, msg: 'Это шестое значение. Посередине два — возьмите их среднее.' }, { v: 37620, msg: 'Это среднее, а не медиана.' }],
+    success: '21 600 ₸ — среднее пятого и шестого значений.', onSolved: d4 });
+  numberAnswer($('q2'), { lessonId: '5.2', exId: 'med9', label: 'Медиана:', unit: '₸', answer: 18500,
+    wrong: [{ v: 21600, msg: 'Заказов теперь 9 — нечётное число. Медиана — ровно пятое значение.' }, { v: 27133, msg: 'Это среднее без заказа 1004. Медиана — значение посередине.', tol: 1 }],
+    success: '18 500 ₸. Убрали самый большой заказ — медиана сдвинулась на один шаг, а среднее упало бы с 37 620 до 27 133. Медиана устойчива к крайним значениям.', onSolved: d4 });
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему на скошенных вправо данных среднее больше медианы?', o: ['Это ошибка округления', 'Редкие очень большие значения тянут среднее вверх, а на медиану почти не влияют', 'Медиана всегда меньше', 'Из-за NULL'], a: 1,
+      e: 'Среднее учитывает величину каждого значения, медиана — только порядок.' },
+    { q: 'Как найти медиану чисел 4, 8, 10, 30?', o: ['10', '8', '9', '13'], a: 2,
+      e: 'Чётное число значений: среднее двух средних, (8 + 10) / 2 = 9.' },
+    { q: 'Нужно спрогнозировать выручку: 2 000 заказов в месяц. Какая мера чека?', o: ['Медиана', 'Среднее', 'Мода', 'Максимум'], a: 1,
+      e: 'Среднее × количество = сумма. Для итогов нужен именно средний чек.' },
+    { q: 'Руководитель говорит: «Средний клиент тратит 37 620 ₸». Что стоит уточнить?', o: ['Ничего', 'Что 7 из 10 заказов дешевле, а типичный заказ — около 21 600 ₸ (медиана)', 'Что среднее посчитано неверно', 'Что нужно убрать все крупные заказы'], a: 1,
+      e: 'Обе цифры верны, но отвечают на разные вопросы. Хороший отчёт даёт обе.' },
+  ], {
+    lessonId: '5.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Среднее</b>Для итогов: среднее × количество = сумма.</div><div><b>Медиана</b>Типичное значение; устойчива к крайним.</div><div><b>Мода</b>Самый частый вариант.</div><div><b>Скос</b>Вправо → среднее &gt; медиана.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l52-hc{display:grid;grid-template-columns:1fr 1fr;gap:10px;color:#dfe6ff}
+ .l52-hc div{padding:12px;border-radius:12px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px}
+ .l52-hc span{font-size:13px;color:#98a6d6}.l52-hc b{font-size:24px;color:#fff}
+ .l52-hc p{grid-column:1/3;font-size:14px;color:#c6d3ff;margin:0}
+ .l52-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+ .l52-row span{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);font:600 14px "JetBrains Mono",monospace;background:var(--card)}
+ .l52-row span.on{background:var(--co);border-color:var(--co);color:#fff}
+ .l52-row span.m{background:var(--zone)}
+ .l52-lbl{display:block;font-size:15px;margin-bottom:4px}
+ .l52-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+ .l52-kpi div{padding:12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column;gap:2px}
+ .l52-kpi span{font-size:13px;color:var(--mute)}.l52-kpi b{font-size:20px}.l52-kpi em{font-style:normal;font-size:13px;color:var(--mute)}
+ .l52-list{font:600 15px "JetBrains Mono",monospace;margin:8px 0}
+ .l52-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:18px}
+</style>

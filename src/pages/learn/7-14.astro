@@ -1,0 +1,171 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Задание', 'Ноутбук и данные', 'Шесть чисел', 'Отчёт и разбор', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.14" steps={steps} minutes={150}
+  lead="Финал раздела pandas и второй проект для портфолио: разведочный анализ продаж за ноябрь. Руководитель хочет понять, на чём держится выручка и где проблемы. Вы проходите EDA по чек-листу из урока 7.11 в Colab, сайт сверяет шесть ключевых чисел, а ноутбук с выводами становится проектом на GitHub.">
+ <Fragment slot="card">
+  <div class="l714-hc">
+   <p class="from">Руководитель · 1 декабря</p>
+   <p>«Посмотрите продажи ноября целиком: какие недели сильные, где отменяют, держимся ли мы на постоянных клиентах и не зависим ли от пары крупных заказов. Нужен ноутбук с выводами».</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Задание" title="Вопросы и определения" goal="сопоставьте вопросы с расчётами" next="ноутбук и данные">
+  <div slot="intro" class="prose">
+   <p>Определения для всего проекта: <b>выручка</b> — без отменённых заказов; <b>повторный клиент</b> — 2 и более неотменённых заказа; <b>полная неделя</b> — с понедельника по воскресенье целиком внутри ноября (2–29 ноября); сегменты клиентов — из справочника, заказы при соединении не теряются.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Ноутбук и данные" title="Создайте ноутбук проекта" goal="подготовьте ноутбук" next="шесть чисел">
+  <div slot="intro" class="prose">
+   <ol>
+    <li>Новый ноутбук в Colab, назовите его <code class="i">eda_sales_november.ipynb</code>.</li>
+    <li>Первая ячейка — текст: задача, источник данных, определения (шаг 1).</li>
+    <li>Вторая — загрузка двух файлов и паспорт данных (урок 7.11).</li>
+    <li>Дальше — по ячейке на вопрос, после каждой — короткий вывод текстом.</li>
+   </ol>
+  </div>
+  <div class="pyblk"><p class="pycap">Начало ноутбука</p><div id="startCode"></div></div>
+  <div class="actions" style="margin-top:14px"><button class="primary" type="button" id="ready">Ноутбук создан, данные загружены</button></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Шесть чисел" title="Посчитайте и сверьте" goal="сверьте шесть чисел" next="отчёт и разбор">
+  <div slot="intro" class="prose"><p>Каждое число — ответ на вопрос руководителя. Если не сходится, разбор подскажет типичную причину.</p></div>
+  <div class="l714-grid">
+   <div class="panel"><p class="ph">1. Выручка сильнейшей полной недели, ₸</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">2. Доля отменённых заказов в Астане, %</p><div id="n2"></div></div>
+   <div class="panel"><p class="ph">3. Доля выручки от повторных клиентов, %</p><div id="n3"></div></div>
+   <div class="panel"><p class="ph">4. Выручка сегмента «постоянный», ₸</p><div id="n4"></div></div>
+   <div class="panel"><p class="ph">5. Медиана заказа в Электронике, ₸</p><div id="n5"></div></div>
+   <div class="panel"><p class="ph">6. Доля выручки 10 крупнейших заказов, %</p><div id="n6"></div></div>
+  </div>
+  <div class="extool">
+   <h4>Что проверяет сайт</h4>
+   <ul>
+    <li><span class="yes">Проверяется:</span> шесть чисел совпадают с правильным расчётом по определениям шага 1.</li>
+    <li><span class="no">Не проверяется:</span> ваш ноутбук, код и выводы — сайт их не видит. Качество отчёта оцените по критериям в шаге 4.</li>
+   </ul>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Отчёт и разбор" title="Ноутбук для портфолио" goal="пройдите самопроверку и откройте разбор" next="проверка">
+  <div slot="intro" class="prose"><p><b>Самопроверка: сайт ваш ноутбук не видит.</b> Отмечайте только то, что действительно сделано.</p></div>
+  <fieldset class="panel l714-rub" id="rub">
+   <legend class="ph">Критерии ноутбука</legend>
+   <label class="sw"><input type="checkbox"> Вверху — задача, источник данных и определения</label>
+   <label class="sw"><input type="checkbox"> Есть паспорт данных: размер, период, пропуски, повторы, ключи</label>
+   <label class="sw"><input type="checkbox"> Каждая ячейка с расчётом сопровождается выводом текстом</label>
+   <label class="sw"><input type="checkbox"> Неполные недели не сравниваются с полными</label>
+   <label class="sw"><input type="checkbox"> merge проверен: строк до и после, validate, заказы без сегмента указаны</label>
+   <label class="sw"><input type="checkbox"> 2–3 графика для главных находок, с заголовками-выводами</label>
+   <label class="sw"><input type="checkbox"> Итог: 3–5 находок в формате «факт → гипотеза → шаг»</label>
+   <label class="sw"><input type="checkbox"> Ограничения: один месяц, малые группы (Караганда), неполный справочник</label>
+   <label class="sw"><input type="checkbox"> Ноутбук перезапущен целиком и выполняется без ошибок</label>
+   <label class="sw"><input type="checkbox"> В ноутбуке нет паролей и персональных данных</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+  <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать пример разбора</button></div>
+  <div id="example" hidden>
+   <div class="panel">
+    <p class="ph">Эталонный расчёт — вывод получен настоящим запуском</p>
+    <div id="sol"></div>
+    <h4 style="margin-top:16px">Находки</h4>
+    <ol class="l714-ol">
+     <li><b>Выручка держится на постоянных клиентах.</b> 32 повторных клиента дают 77,6% выручки. Гипотеза: программа лояльности окупится. Шаг: посчитать долю повторных в прошлых месяцах.</li>
+     <li><b>Сильная зависимость от крупных заказов.</b> 10 заказов из 106 — 39,2% выручки, все — электроника (медиана 58 150 ₸ против 5 350–11 600 в других категориях). Шаг: понять, кто эти покупатели.</li>
+     <li><b>Астана теряет каждый пятый заказ.</b> 20% отмен против 4,9% в Алматы. Гипотеза: доставка или наличие электроники. Шаг: разобрать причины отмен.</li>
+    </ol>
+    <p class="mute">Ограничения: один месяц данных; в Караганде всего 12 заказов; у 8 заказов нет сегмента клиента.</p>
+   </div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { pyShow, pyCodeBlock, SITE } from '../../lib/pycode';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'week', l: 'Выручка по полным неделям' }, { v: 'cancel', l: 'Доля отмен по городам' }, { v: 'repeat', l: 'Доля выручки повторных клиентов' }, { v: 'big', l: 'Доля крупнейших заказов' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Этот расчёт отвечает на другой вопрос.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '7.14', exId: 'q', label: 'Расчёт', options: O,
+    items: [
+      { q: '«Какие недели сильные?»', a: 'week', why: W, ok: 'Только полные недели — иначе сравнение нечестное.' },
+      { q: '«Где отменяют?»', a: 'cancel', why: W, ok: 'Доля, а не число: города разного размера.' },
+      { q: '«Держимся ли на постоянных клиентах?»', a: 'repeat', why: W, ok: 'Доля выручки, а не только число клиентов.' },
+      { q: '«Не зависим ли от пары крупных заказов?»', a: 'big', why: W, ok: 'Например, доля 10 крупнейших.' },
+    ],
+    success: 'Четыре вопроса — четыре расчёта. Определения записаны в первой ячейке.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  $('startCode').innerHTML = pyCodeBlock(`import pandas as pd\n\nBASE = "${SITE}/files"\norders = pd.read_csv(f"{BASE}/orders_month.csv", parse_dates=["order_date"])\ncustomers = pd.read_csv(f"{BASE}/customers_month.csv")\n\nprint(orders.shape, customers.shape)\norders.info()`);
+  const markReady = () => { L.goal(2, 1, 1); $('ready').textContent = 'Отмечено'; P.setEx('7.14', 'ready', { solved: true, attempts: 1 }); };
+  $('ready').addEventListener('click', markReady);
+  if (P.ex('7.14', 'ready').solved) markReady(); else L.goal(2, 0, 1);
+
+  let got = 0; const g3 = () => L.goal(3, ++got, 6);
+  const base = { lessonId: '7.14', checkLabel: 'Сверить число', winTitle: 'Число совпало', onSolved: g3 };
+  numberAnswer($('n1'), { ...base, exId: 'week', label: 'Выручка:', unit: '₸', answer: 818400,
+    wrong: [{ v: 64200, msg: 'Это неделя 26 октября — 1 ноября: в ноябре от неё один день.' }, { v: 25600, msg: 'Это неделя 30 ноября: в ноябре от неё один день. Сравнивайте только полные недели.' }],
+    success: 'Неделя 2–8 ноября — 818 400 ₸, но неделя 16–22 почти не отстаёт (812 700). Явного тренда нет.' });
+  numberAnswer($('n2'), { ...base, exId: 'cancel', label: 'Доля:', unit: '%', answer: 20, tol: 0.05,
+    wrong: [{ v: 9, msg: 'Это число отмен. Нужна доля от всех заказов Астаны (45).' }, { v: 64.3, msg: 'Это доля Астаны среди всех отмен месяца (9 из 14). Нужна доля отмен среди заказов Астаны.', tol: 0.05 }],
+    success: '9 отмен из 45 заказов — 20%.' });
+  numberAnswer($('n3'), { ...base, exId: 'repeat', label: 'Доля:', unit: '%', answer: 77.6, tol: 0.05,
+    wrong: [{ v: 58.2, msg: 'Это доля повторных клиентов по числу (32 из 55). Нужна доля их выручки.', tol: 0.05 }],
+    success: '77,6% выручки — от клиентов с двумя и более заказами.' });
+  numberAnswer($('n4'), { ...base, exId: 'segment', label: 'Выручка:', unit: '₸', answer: 1720700,
+    wrong: [{ v: 2082400, msg: 'Это выручка подписчиков рассылки из урока 7.5 с отменами — другой столбец.' }],
+    fallback: 'Соедините valid с customers через how="left" и сложите amount там, где segment == "постоянный".',
+    success: '1 720 700 ₸ — больше половины выручки.' });
+  numberAnswer($('n5'), { ...base, exId: 'median', label: 'Медиана:', unit: '₸', answer: 58150,
+    wrong: [{ v: 69044, msg: 'Это средний чек электроники (урок 7.4). Нужна медиана.', tol: 1 }],
+    success: '58 150 ₸ — дороже самого крупного заказа любой другой категории.' });
+  numberAnswer($('n6'), { ...base, exId: 'top10', label: 'Доля:', unit: '%', answer: 39.2, tol: 0.05,
+    wrong: [{ v: 37.1, msg: 'Похоже, считали по всем заказам с отменами. Выручка и крупнейшие заказы — без отмен.', tol: 0.1 }],
+    success: '39,2% выручки — у 10 заказов из 106.' });
+  L.goal(3, 0, 6);
+
+  let opened = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = n === all.length ? 'Все критерии отмечены вами. Сравните с примером разбора.' : `Отмечено ${n} из ${all.length}. Неотмеченные пункты — что стоит доделать.`; L.goal(4, (n === all.length ? 1 : 0) + (opened ? 1 : 0), 2); P.setEx('7.14', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; if (!$('sol').innerHTML) $('sol').innerHTML = pyShow('7.14-solution'); opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); $('showEx').textContent = ex.hidden ? 'Показать пример разбора' : 'Скрыть пример разбора'; rub(); });
+  rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему крайние недели ноября не сравнивают с остальными?', o: ['Так принято', 'Они неполные: в ноябре от них по одному дню', 'В них нет заказов', 'Они в другом году'], a: 1,
+      e: 'Неполный период нельзя сравнивать с полным.' },
+    { q: 'Какой how у merge с сегментами, чтобы не потерять выручку?', o: ['inner', 'left', 'outer', 'cross'], a: 1,
+      e: 'И указать, сколько заказов остались без сегмента.' },
+    { q: 'Как записать главную находку?', o: ['«Повторные — важно»', '«77,6% выручки — от 32 повторных клиентов; гипотеза: лояльность окупится; шаг: сравнить с прошлыми месяцами»', '«Клиентов много»', 'Таблицей без текста'], a: 1,
+      e: 'Факт с цифрой → гипотеза → шаг.' },
+    { q: 'Что сделать перед публикацией ноутбука на GitHub?', o: ['Ничего', 'Перезапустить и выполнить всё, убрать пароли и персональные данные', 'Удалить выводы', 'Зашифровать'], a: 1,
+      e: 'Ноутбук должен выполняться с нуля и быть безопасным для публикации.' },
+  ], {
+    lessonId: '7.14', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>EDA</b>Паспорт → качество → группы → время → находки.</div><div><b>Честность</b>Полные недели, left merge с отчётом о потерях.</div><div><b>Находки</b>Факт → гипотеза → шаг.</div><div><b>Портфолио</b>Ноутбук выполняется с нуля, без секретов.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l714-hc{color:#dfe6ff;font-size:14px}.l714-hc .from{font-size:12px;color:#98a6d6;margin-bottom:6px}
+ .l714-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:18px}
+ .l714-rub{margin-top:18px;display:grid;gap:2px}
+ .l714-ol{padding-left:20px;display:grid;gap:8px}
+</style>

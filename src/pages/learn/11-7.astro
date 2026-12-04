@@ -1,0 +1,114 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Пять проверок', 'Контрольная сумма', 'Тревожные признаки', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="11.7" steps={steps} minutes={35}
+  lead="Запрос выполнился без ошибок — это не значит, что цифра верна. Самые опасные ошибки тихие: JOIN размножил строки, фильтр съел половину данных, период сдвинулся на день. Перед отправкой результат проверяют: сходится ли с итогом, правдоподобен ли порядок, совпадает ли с источником и прошлым отчётом. Пять минут проверки дешевле, чем извинения за неверную цифру на совещании.">
+ <Fragment slot="card">
+  <div class="l117-hc"><div><span>сумма по городам</span><b>?</b></div><div class="eq">=</div><div><span>общий итог</span><b>?</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Пять проверок" title="Что проверить перед отправкой" goal="сопоставьте проверки" next="контрольная сумма">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Контрольная сумма" title="Сумма частей равна целому" goal="посмотрите четыре запроса" next="тревожные признаки">
+  <div slot="intro" class="prose"><p>Аналитик хотел выручку по городам и заодно присоединил позиции заказов (order_items), чтобы посчитать товары. Сравним с общим итогом.</p></div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Тревожные признаки" title="Что должно насторожить" goal="отметьте тревожные признаки" next="практика">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Исправьте и проверьте" goal="решите два задания" next="проверка">
+  <p slot="intro" class="intro">В первом задании редактор уже содержит запрос с ошибкой.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'sum', l: 'Контрольная сумма' }, { v: 'rows', l: 'Число строк' }, { v: 'range', l: 'Диапазоны' }, { v: 'src', l: 'Сверка с источником' }, { v: 'mag', l: 'Порядок величины' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Это другая проверка.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '11.7', exId: 'checks', label: 'Проверка', options: O,
+    items: [
+      { q: 'Сумма выручки по городам равна общей выручке', a: 'sum', why: W, ok: 'Части сходятся с целым.' },
+      { q: 'После JOIN строк столько же, сколько заказов', a: 'rows', why: W, ok: 'JOIN не размножил строки (урок 4.10).' },
+      { q: 'Нет отрицательных сумм и дат вне ноября', a: 'range', why: W, ok: 'MIN и MAX по ключевым столбцам.' },
+      { q: 'Выручка совпадает с цифрой финансов или прошлого отчёта', a: 'src', why: W, ok: 'Независимый источник.' },
+      { q: 'Средний чек 15 000 ₸, а не 15 млн', a: 'mag', why: W, ok: 'Правдоподобие: не ошиблись ли в 1 000 раз.' },
+    ],
+    success: 'Пять проверок — пять минут перед отправкой.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  demo($('d2'), [
+    { k: 'total', l: '1. Общий итог', q: 'SELECT SUM(amount) AS total\nFROM orders;', say: () => 'Эталон: сумма всех заказов 1–15 ноября.' },
+    { k: 'bad', l: '2. По городам через JOIN', q: 'SELECT o.city, SUM(o.amount) AS revenue, SUM(i.qty) AS items\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id\nGROUP BY o.city\nORDER BY revenue DESC;', say: () => 'Выглядит правдоподобно. Но сумма заказа повторяется столько раз, сколько в нём позиций.' },
+    { k: 'check', l: '3. Контрольная сумма', q: 'SELECT SUM(revenue) AS sum_by_city\nFROM (\n  SELECT o.city, SUM(o.amount) AS revenue\n  FROM orders AS o\n  JOIN order_items AS i ON i.order_id = o.order_id\n  GROUP BY o.city\n) AS t;', say: () => 'Сумма по городам больше общего итога: JOIN размножил заказы с несколькими позициями. Без проверки эта цифра ушла бы руководителю.' },
+    { k: 'good', l: '4. Исправлено', q: 'SELECT city, SUM(amount) AS revenue\nFROM orders\nGROUP BY city\nORDER BY revenue DESC;', say: () => 'Без лишнего JOIN. Сумма по городам равна общему итогу. Товары, если нужны, — отдельным запросом или через подзапрос с агрегацией до JOIN.' },
+  ], (k) => L.goal(2, k, 4));
+  L.goal(2, 0, 4);
+
+  pickMany($('pick'), {
+    lessonId: '11.7', exId: 'flags', seed: 2,
+    items: [
+      { q: 'После JOIN строк стало больше, чем заказов', correct: true, why: 'Связь «один ко многим» размножает строки.' },
+      { q: 'Выручка за месяц выросла втрое, а ничего не запускали', correct: true, why: 'Скорее ошибка, чем бизнес.' },
+      { q: 'Цифра совпала с прошлым отчётом финансов', correct: false, why: 'Это хороший знак.' },
+      { q: 'Доля больше 100% или конверсия 0,0%', correct: true, why: 'Невозможные значения.' },
+      { q: 'Результат идеально круглый: ровно 1 000 000', correct: true, why: 'Подозрительно: тестовые данные, заглушка или лимит выгрузки.' },
+    ],
+    success: 'Неправдоподобная цифра — сначала ошибка, потом открытие.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '11.7', [
+    { id: 'fix', title: 'Исправьте выручку по городам', brief: 'Запрос размножает суммы. Исправьте: столбцы <code class="i">city</code> и <code class="i">revenue</code>; сумма по городам должна равняться общему итогу.', need: 'Ожидается: столбцы city, revenue — по строке на город',
+      start: 'SELECT o.city, SUM(o.amount) AS revenue\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id\nGROUP BY o.city;',
+      solution: 'SELECT city, SUM(amount) AS revenue FROM orders GROUP BY city', hints: ['Позиции заказов для выручки не нужны — уберите JOIN.'],
+      why: (q, r) => col('revenue')(q, r) ?? (/order_items/i.test(q) ? 'В запросе всё ещё есть order_items — суммы размножаются.' : null), ok: 'Теперь части сходятся с целым.' },
+    { id: 'rows', title: 'Проверка числа строк', brief: 'Сколько строк даёт JOIN orders с order_items (<code class="i">joined_rows</code>) и сколько заказов в orders (<code class="i">orders_rows</code>) — одним запросом из двух подзапросов.', need: 'Ожидается: 1 строка × 2 столбца: joined_rows, orders_rows',
+      solution: 'SELECT (SELECT COUNT(*) FROM orders AS o JOIN order_items AS i ON i.order_id = o.order_id) AS joined_rows, (SELECT COUNT(*) FROM orders) AS orders_rows',
+      hints: ['SELECT (SELECT COUNT(*) …) AS joined_rows, (SELECT COUNT(*) FROM orders) AS orders_rows — урок 4.5.'], why: col('joined_rows'), ok: 'Строк после JOIN больше, чем заказов: вот откуда размножение.' },
+  ], ['SELECT', 'FROM', 'orders', 'order_items', 'JOIN', 'ON', 'GROUP BY', 'SUM', 'COUNT', '(', ')', '*', 'AS', '=', 'city', 'amount', ',', ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Запрос выполнился без ошибок. Цифра верна?', o: ['Да', 'Не обязательно: тихие ошибки — JOIN, фильтр, период', 'Да, если быстро', 'Нет никогда'], a: 1,
+      e: 'Проверяют результат, а не отсутствие ошибок.' },
+    { q: 'Сумма по городам больше общего итога. Вероятная причина?', o: ['Округление', 'JOIN с таблицей «один ко многим» размножил строки', 'Отменённые заказы', 'Так бывает'], a: 1,
+      e: 'Сравните число строк до и после JOIN.' },
+    { q: 'Выручка втрое больше прошлого месяца. Первое действие?', o: ['Отправить с восклицательным знаком', 'Искать ошибку: проверки суммы, строк, периода', 'Удалить запрос', 'Поделить на три'], a: 1,
+      e: 'Неправдоподобная цифра — сначала ошибка.' },
+    { q: 'Лучшая проверка — это…', o: ['Повторить тот же запрос', 'Сверка с независимым источником или другим способом расчёта', 'Спросить коллегу, нравится ли цифра', 'Посмотреть на график'], a: 1,
+      e: 'Как SQL и pandas в проекте 9.9.' },
+  ], {
+    lessonId: '11.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Сумма</b>Части = целое.</div><div><b>Строки</b>До и после JOIN.</div><div><b>Диапазоны</b>MIN, MAX, невозможные значения.</div><div><b>Источник</b>Прошлый отчёт, финансы, другой способ.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l117-hc{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;color:#dfe6ff}
+ .l117-hc div:not(.eq){padding:12px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+ .l117-hc span{font-size:12px;color:#98a6d6}.l117-hc b{font-size:24px;color:#fff}.l117-hc .eq{font-size:24px;color:#ffcf6e}
+</style>

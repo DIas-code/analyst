@@ -1,0 +1,111 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Решать вслух', 'Вопросы-проверки', 'Три классические задачи', 'Разбор ответа', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.7" steps={steps} minutes={40}
+  lead="На SQL-собеседовании проверяют не только запрос, но и ход мысли: уточняете ли вы условие, думаете ли о NULL и дублях, проверяете ли результат. Молча написанный верный запрос ценится меньше, чем рассказанное вслух решение с одной исправленной ошибкой. В уроке — порядок ответа, частые вопросы и три задачи, которые встречаются на собеседованиях почти всегда.">
+ <Fragment slot="card">
+  <div class="l127-hc"><span>уточнить</span><span>пример</span><span>написать</span><span>проверить</span><span>обсудить</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Решать вслух" title="Порядок ответа" goal="расставьте шаги" next="вопросы-проверки">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Вопросы-проверки" title="Что спрашивают устно" goal="отметьте верные утверждения" next="три классические задачи">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Три классические задачи" title="Решите как на собеседовании" goal="решите три задачи" next="разбор ответа">
+  <p slot="intro" class="intro">Перед запуском проговорите себе: что вернёт запрос, какие края (NULL, равные значения). Таблицы — как в уроках раздела 4.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Разбор ответа" title="Как звучит хороший ответ" goal="оцените четыре реплики" next="проверка">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems, pickMany } from '../../lib/exercises';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  orderItems($('ord'), {
+    lessonId: '12.7', exId: 'flow',
+    items: ['Уточнить условие: что считать, есть ли NULL и дубли', 'Проговорить план на маленьком примере', 'Написать запрос, объясняя шаги', 'Проверить: края, число строк, правдоподобие', 'Обсудить альтернативы и что будет на больших данных'],
+    why: ['«Отменённые считать?» — интервьюер оценит.', 'Показывает понимание до кода.', 'Молчание — потерянные баллы.', 'Урок 11.7.', 'Например, индекс по дате (урок 4.11).'],
+    success: 'Уточнить → план → код → проверка → обсуждение.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  pickMany($('pick'), {
+    lessonId: '12.7', exId: 'theory', seed: 8,
+    items: [
+      { q: 'WHERE фильтрует строки до группировки, HAVING — группы после', correct: true, why: 'Урок 3.12.' },
+      { q: 'COUNT(*) и COUNT(столбец) всегда равны', correct: false, why: 'COUNT(столбец) не считает NULL.' },
+      { q: 'LEFT JOIN сохраняет все строки левой таблицы', correct: true, why: 'Справа — NULL, если пары нет.' },
+      { q: 'ROW_NUMBER, RANK и DENSE_RANK по-разному обрабатывают равные значения', correct: true, why: 'Урок 4.12.' },
+      { q: 'UNION и UNION ALL дают одинаковое число строк', correct: false, why: 'UNION убирает дубли.' },
+    ],
+    success: 'Пять вопросов, которые задают почти всегда.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '12.7', [
+    { id: 'second', title: 'Вторая по величине сумма заказа', brief: 'В таблице orders найдите вторую по величине сумму заказа — <code class="i">second_max</code>. Классика: «а если две одинаковые максимальные?» — ответ должен быть вторым <b>различным</b> значением.', need: 'Ожидается: 1 строка × 1 столбец: second_max',
+      solution: 'SELECT MAX(amount) AS second_max FROM orders WHERE amount < (SELECT MAX(amount) FROM orders)',
+      hints: ['Максимум среди тех, что меньше максимума. Или DISTINCT + ORDER BY + LIMIT 1 OFFSET 1.'], why: (q, r) => col('second_max')(q, r) ?? (r.rows[0]?.[0] === 132000 ? 'Это максимум. Нужна следующая сумма.' : null), ok: 'Оба способа верны; вслух скажите, как ведёт себя каждый при равных максимумах.' },
+    { id: 'none', title: 'Заказы без позиций', brief: 'Заказы ноября (orders и orders_late) без единой строки в order_items: <code class="i">order_id</code>, <code class="i">amount</code>. На собеседовании так проверяют анти-соединение, а на работе — качество данных.', need: 'Ожидается: столбцы order_id, amount',
+      solution: 'SELECT o.order_id, o.amount FROM (SELECT order_id, amount FROM orders UNION ALL SELECT order_id, amount FROM orders_late) AS o LEFT JOIN order_items AS i ON i.order_id = o.order_id WHERE i.order_id IS NULL',
+      hints: ['LEFT JOIN order_items … WHERE i.order_id IS NULL (анти-соединение) или NOT EXISTS.'], why: (q, r) => col('amount')(q, r) ?? (r.rows.length > 4 ? 'Строк слишком много — похоже, вернулись и заказы с позициями. Условие IS NULL — на столбец правой таблицы.' : null), ok: 'Четыре заказа из 14 без позиций — в отчёте о данных это стоит отметить.' },
+    { id: 'top', title: 'Самый крупный заказ в каждом городе', brief: 'Для каждого города из orders — <code class="i">city</code>, <code class="i">order_id</code>, <code class="i">amount</code> самого крупного заказа.', need: 'Ожидается: столбцы city, order_id, amount — по строке на город',
+      solution: 'SELECT city, order_id, amount FROM (SELECT city, order_id, amount, ROW_NUMBER() OVER (PARTITION BY city ORDER BY amount DESC) AS rn FROM orders) AS t WHERE rn = 1',
+      hints: ['ROW_NUMBER() OVER (PARTITION BY city ORDER BY amount DESC) в подзапросе, снаружи rn = 1 (урок 4.12).'], why: col('order_id'), ok: 'Вслух: «при равных суммах ROW_NUMBER выберет одну строку произвольно; если нужны все — RANK».' },
+  ], ['SELECT', 'FROM', 'orders', 'orders_late', 'order_items', 'LEFT JOIN', 'ON', 'WHERE', 'IS NULL', 'MAX', 'UNION ALL', 'ROW_NUMBER()', 'OVER', 'PARTITION BY', 'ORDER BY', 'DESC', '(', ')', 'AS', '=', '<', ',', ';'], (k) => L.goal(3, k, 3));
+  L.goal(3, 0, 3);
+
+  const O = [{ v: 'good', l: 'Хорошая реплика' }, { v: 'bad', l: 'Слабая' }];
+  classify($('cls'), {
+    lessonId: '12.7', exId: 'lines', label: 'Оценка', options: O,
+    items: [
+      { q: '«Уточню: отменённые заказы включать?»', a: 'good', why: { bad: 'Уточнение условия — плюс.' }, ok: 'Показывает внимание к определениям.' },
+      { q: '(молча пишет запрос 5 минут)', a: 'bad', why: { good: 'Интервьюер не видит хода мысли.' }, ok: 'Говорите, что делаете.' },
+      { q: '«Здесь JOIN может размножить строки — проверю COUNT до и после»', a: 'good', why: { bad: 'Проверка — признак опыта.' }, ok: 'Урок 11.7.' },
+      { q: '«Не помню синтаксис оконных функций — значит, не решу»', a: 'bad', why: { good: 'Лучше: «Я бы использовал ROW_NUMBER с PARTITION BY — синтаксис уточню, логика такая…»' }, ok: 'Объясните логику, даже если забыли синтаксис.' },
+    ],
+    success: 'Говорить вслух, уточнять, проверять.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что важнее на SQL-собеседовании?', o: ['Скорость', 'Верный запрос и понятный ход мысли', 'Знание всех функций наизусть', 'Короткий код'], a: 1,
+      e: 'Интервьюер оценивает, как вы будете работать.' },
+    { q: 'Забыли синтаксис. Что делать?', o: ['Сдаться', 'Объяснить логику и предложить, как бы проверили синтаксис', 'Придумать', 'Молчать'], a: 1,
+      e: 'Логика важнее памяти.' },
+    { q: 'Как найти записи без пары в другой таблице?', o: ['INNER JOIN', 'LEFT JOIN … WHERE правый ключ IS NULL', 'UNION', 'GROUP BY'], a: 1,
+      e: 'Анти-соединение; ещё — NOT EXISTS.' },
+  ], {
+    lessonId: '12.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Порядок</b>Уточнить → план → код → проверка.</div><div><b>Классика</b>Второе значение, анти-соединение, топ в группе.</div><div><b>Вслух</b>Каждый шаг и края.</div><div><b>Забыл</b>Логика вместо синтаксиса.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l127-hc{display:flex;flex-wrap:wrap;gap:6px}
+ .l127-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}
+</style>

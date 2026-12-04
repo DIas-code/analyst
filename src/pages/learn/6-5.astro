@@ -1,0 +1,121 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['if, elif, else', 'Сравнения и логика', 'Синтаксис', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.5" steps={steps} minutes={20}
+  lead="IFS в таблицах (урок 2.4) и CASE в SQL (урок 3.8) — одна и та же идея: «если — то — иначе». В Python это if, elif, else. И ловушка та же: условия проверяются сверху вниз, побеждает первое выполненное. Новое — отступы: в Python они часть синтаксиса.">
+ <Fragment slot="card">
+  <pre class="l65-q"><span class="kw">if</span> amount &gt;= 30000:
+    size = <span class="s">"крупный"</span>
+<span class="kw">elif</span> amount &gt;= 10000:
+    size = <span class="s">"средний"</span>
+<span class="kw">else</span>:
+    size = <span class="s">"малый"</span></pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="if, elif, else" title="Ветвление" goal="посмотрите два примера" next="сравнения и логика">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">if условие:</code> — двоеточие в конце, строки внутри — с отступом 4 пробела;</li>
+    <li><code class="i">elif</code> — «иначе если», сколько угодно раз;</li>
+    <li><code class="i">else</code> — всё остальное, необязательно.</li>
+   </ul>
+   <p>Порядок условий важен так же, как в уроках 2.4 и 3.8.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Сравнения и логика" title="==, !=, and, or, in" goal="посмотрите два примера" next="синтаксис">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">==</code> — равно (два знака!), <code class="i">!=</code> — не равно, <code class="i">&gt;</code>, <code class="i">&gt;=</code>, <code class="i">&lt;</code>, <code class="i">&lt;=</code>;</li>
+    <li><code class="i">and</code>, <code class="i">or</code>, <code class="i">not</code> — как AND, OR, NOT в SQL; <code class="i">and</code> выполняется раньше <code class="i">or</code> — скобки снимают сомнения (урок 3.4);</li>
+    <li><code class="i">x in [...]</code> — как IN в SQL.</li>
+   </ul>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Синтаксис" title="Две ошибки, которые встречаются у всех" goal="посмотрите ошибки и ответьте на вопрос" next="посчитайте в Colab">
+  <div slot="intro" class="prose"><p>Обе ошибки находит сам Python ещё до выполнения — это <code class="i">SyntaxError</code>. Сообщение показывает строку и часто подсказывает исправление.</p></div>
+  <div id="d3" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Стоимость доставки" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Правила магазина: заказ от 20 000 ₸ — доставка бесплатная; иначе в Алматы — 990 ₸, в других городах — 1 490 ₸. Заказ: <b>18 500 ₸, Шымкент</b>. Сколько клиент заплатит вместе с доставкой?</p>
+  </div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SNIPS } from '../../lib/pycode';
+  import { $, esc } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'if', l: 'Три ветки', id: '6.5-if', say: '24 700 не прошло первое условие, прошло второе — «средний».' },
+    { k: 'order', l: 'Общее условие первым', id: '6.5-order', say: '132 000 — «средний»: первое условие ≥ 10 000 уже выполнилось. Та же ловушка, что в уроках 2.4 и 3.8.' },
+  ], (n) => L.goal(1, n, 2));
+  L.goal(1, 0, 2);
+  pyDemo($('d2'), [
+    { k: 'cmp', l: 'Сравнения', id: '6.5-compare', say: 'Каждое сравнение даёт True или False. and требует оба, or — хотя бы одно.' },
+    { k: 'in', l: 'in [...]', id: '6.5-in', say: 'Проверка «входит ли в список» короче, чем три сравнения через or.' },
+  ], (n) => L.goal(2, n, 2));
+  L.goal(2, 0, 2);
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, s3 + (c3 ? 1 : 0), 3);
+  pyDemo($('d3'), [
+    { k: 'eq', l: '= вместо ==', id: '6.5-eq', say: 'Один знак = — присваивание, сравнение — ==. Python даже подсказывает это в сообщении.' },
+    { k: 'indent', l: 'Нет отступа', id: '6.5-indent', say: 'После двоеточия нужен блок с отступом. Colab ставит его сам после Enter.' },
+  ], (n) => { s3 = n; g3(); });
+  const q = SNIPS['6.5-delivery'];
+  classify($('cls'), {
+    lessonId: '6.5', exId: 'predict', label: 'Доставка', options: [{ v: '0', l: '0 ₸' }, { v: '990', l: '990 ₸' }, { v: '1490', l: '1 490 ₸' }],
+    items: [{ q: `Какая доставка получится?<pre class="sql py" style="margin-top:8px">${esc(q.code.split('\n').slice(0, 8).join('\n'))}</pre>`, a: '990', why: { '0': '18 500 меньше 20 000 — бесплатная доставка не положена.', '1490': 'Город — Алматы, сработала вторая ветка.', ok: `Вывод: ${q.out}` }, ok: '990 ₸.' }],
+    success: 'Сначала порог суммы, потом город — порядок веток повторяет правила магазина.',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  colabTask($('colab'), {
+    lessonId: '6.5', exId: 'delivery', title: 'Задание: сумма к оплате', label: 'К оплате:', unit: '₸', answer: 19990,
+    starter: 'amount = 18500\ncity = "Шымкент"\n\nif ...:          # бесплатная доставка от 20 000\n    delivery = 0\nelif ...:        # Алматы\n    delivery = 990\nelse:\n    delivery = 1490\n\nprint(amount + delivery)',
+    wrong: [{ v: 19490, msg: 'Это доставка по Алматы. Город — Шымкент: сработать должна ветка else.' }, { v: 18500, msg: 'Доставка не прибавилась или оказалась бесплатной. 18 500 меньше 20 000.' }],
+    fallback: 'Условия: amount >= 20000 и city == "Алматы".',
+    success: '18 500 + 1 490 = 19 990 ₸.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Чем отличаются <code class="i">=</code> и <code class="i">==</code>?', o: ['Ничем', '= присваивает, == сравнивает', '== присваивает, = сравнивает', '== только для чисел'], a: 1,
+      e: 'В условии if нужен ==.' },
+    { q: 'Сколько веток выполнится в цепочке if / elif / elif / else?', o: ['Все подходящие', 'Только первая подходящая', 'Только else', 'Последняя подходящая'], a: 1,
+      e: 'Как в CASE и IFS: первое выполненное условие побеждает.' },
+    { q: 'Что означает ошибка IndentationError?', o: ['Неверный тип', 'Проблема с отступами блока', 'Деление на ноль', 'Нет переменной'], a: 1,
+      e: 'После строки с двоеточием нужен блок с отступом.' },
+    { q: 'Что вернёт <code class="i">5 &gt; 3 and 2 &gt; 4</code>?', o: ['True', 'False', '5', 'Ошибку'], a: 1,
+      e: 'and требует, чтобы оба условия были истинны; 2 > 4 — ложь.' },
+  ], {
+    lessonId: '6.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>if / elif / else</b>Двоеточие и отступ 4 пробела.</div><div><b>Порядок</b>Первое выполненное условие.</div><div><b>Сравнения</b>==, !=, and, or, not, in.</div><div><b>Ошибки</b>= вместо ==; нет отступа.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l65-q{margin:0;font:15px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l65-q .kw{color:#8fb0ff;font-weight:700}.l65-q .s{color:#7fe3b0}
+</style>

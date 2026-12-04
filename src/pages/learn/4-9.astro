@@ -1,0 +1,108 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['LAG и LEAD', 'Изменение к прошлому периоду', 'По клиентам', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.9" steps={steps} minutes={25}
+  lead="«Выручка выросла на 36% к прошлой неделе» — почти каждый отчёт сравнивает период с предыдущим. Для этого строке нужно «увидеть» соседнюю. LAG берёт значение из предыдущей строки окна, LEAD — из следующей. С PARTITION BY то же самое работает внутри клиента: когда была его прошлая покупка?">
+ <Fragment slot="card">
+  <div class="l49-hc">
+   <div><span>неделя 2 ноября</span><b>98 300</b></div>
+   <div class="up"><span>неделя 9 ноября</span><b>133 600</b><em>+35,9%</em></div>
+   <div class="dn"><span>неделя 16 ноября</span><b>28 300</b><em>−78,8%</em></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="LAG и LEAD" title="Значение из соседней строки" goal="посмотрите три варианта" next="изменение к прошлому периоду">
+  <div slot="intro" class="prose">
+   <p><code class="i">LAG(amount) OVER (ORDER BY order_date)</code> — сумма предыдущего заказа. <code class="i">LEAD</code> — следующего. Второй аргумент — на сколько строк назад: <code class="i">LAG(amount, 2)</code>. У первой строки предыдущей нет — результат NULL.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Изменение к прошлому периоду" title="Неделя к неделе" goal="посмотрите три варианта" next="по клиентам">
+  <div slot="intro" class="prose">
+   <p>Сначала строят ряд периодов — выручку по неделям (DATE_TRUNC, урок 3.12), потом к каждому периоду подтягивают предыдущий через LAG и считают разницу и процент.</p>
+   <p>Деление на ноль: если прошлое значение 0, процент не определён. <code class="i">NULLIF(prev, 0)</code> превращает 0 в NULL, и вместо ошибки получается пустое значение.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="По клиентам" title="Прошлая покупка клиента" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>С <code class="i">PARTITION BY customer_id</code> LAG смотрит только на заказы того же клиента. Так находят повторные покупки, интервалы между ними и «что купил после первого заказа». В PostgreSQL разность дат даст число дней между покупками (практикум 3.13); в учебной базе покажем сами даты.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Сравните с прошлым" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Порядок строк результата не проверяется.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'lag', l: 'LAG', q: 'SELECT order_id, order_date, amount,\n  LAG(amount) OVER (ORDER BY order_date) AS prev_amount\nFROM orders;', say: () => 'У первого заказа prev_amount — NULL: предыдущего нет.' },
+    { k: 'lead', l: 'LEAD', q: 'SELECT order_id, order_date,\n  LEAD(order_date) OVER (ORDER BY order_date) AS next_date\nFROM orders;', say: () => 'Дата следующего заказа. У последнего — NULL.' },
+    { k: 'diff', l: 'Разница с прошлым', q: 'SELECT order_id, order_date, amount,\n  amount - LAG(amount) OVER (ORDER BY order_date) AS diff\nFROM orders;', say: () => 'Арифметика с NULL даёт NULL (урок 3.5) — у первой строки разницы нет, и это честно.' },
+  ], (k) => L.goal(1, k, 3));
+  const W = "WITH month AS (\n  SELECT order_date, amount FROM orders WHERE status <> 'Отменён'\n  UNION ALL\n  SELECT order_date, amount FROM orders_late WHERE status <> 'Отменён'\n),\nweekly AS (\n  SELECT DATE_TRUNC('week', order_date) AS week, SUM(amount) AS revenue\n  FROM month\n  GROUP BY week\n)\n";
+  demo($('d2'), [
+    { k: 'weekly', l: 'Ряд недель', q: W + 'SELECT * FROM weekly ORDER BY week;', say: () => 'Четыре недели ноября, начиная с понедельников 2, 9, 16 и 23 ноября. Последний заказ месяца — 27 ноября.' },
+    { k: 'prev', l: '+ прошлая неделя', q: W + 'SELECT week, revenue,\n  LAG(revenue) OVER (ORDER BY week) AS prev_revenue,\n  revenue - LAG(revenue) OVER (ORDER BY week) AS change\nFROM weekly\nORDER BY week;', say: () => 'Рост на 35 300 ₸ во второй неделе, затем падение на 105 300.' },
+    { k: 'pct', l: '+ процент', q: W + 'SELECT week, revenue,\n  ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY week))\n    / NULLIF(LAG(revenue) OVER (ORDER BY week), 0), 1) AS change_pct\nFROM weekly\nORDER BY week;', say: () => '+35,9%, −78,8%, −34,6%. Падение на 79% выглядит страшно, но во второй половине месяца всего 4 заказа — сначала проверьте, полные ли данные (урок 4.10).' },
+  ], (k) => L.goal(2, k, 3));
+  const MC = 'WITH month AS (\n  SELECT customer_id, order_id, order_date, amount FROM orders\n  UNION ALL\n  SELECT customer_id, order_id, order_date, amount FROM orders_late\n)\n';
+  demo($('d3'), [
+    { k: 'prev', l: 'Прошлая покупка', q: MC + 'SELECT customer_id, order_date,\n  LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) AS prev_date\nFROM month\nORDER BY customer_id, order_date;', say: () => 'У C001 вторая покупка — через 16 дней после первой, третья — через 7. У разовых клиентов prev_date — NULL.' },
+    { k: 'repeat', l: 'Только повторные', q: MC + ', x AS (\n  SELECT customer_id, order_date, amount,\n    LAG(amount) OVER (PARTITION BY customer_id ORDER BY order_date) AS prev_amount\n  FROM month\n)\nSELECT * FROM x WHERE prev_amount IS NOT NULL;', say: () => 'Три повторные покупки. Все дешевле первой: 8 500 и 9 500 после 48 900, 19 800 после 31 400.' },
+    { k: 'first', l: 'Номер покупки', q: MC + 'SELECT customer_id, order_date, amount,\n  ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date) AS purchase_n\nFROM month\nWHERE customer_id IN (\'C001\', \'C007\');', say: () => 'ROW_NUMBER из урока 4.7 и LAG дополняют друг друга: номер покупки и предыдущая покупка.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.9', [
+    { id: 'prev', title: 'Предыдущий заказ', brief: 'По таблице orders: дата <code class="i">order_date</code>, сумма <code class="i">amount</code> и сумма предыдущего по дате заказа <code class="i">prev_amount</code>.', need: 'Ожидается: 10 строк × 3 столбца: order_date, amount, prev_amount', solution: 'SELECT order_date, amount, LAG(amount) OVER (ORDER BY order_date) AS prev_amount FROM orders',
+      hints: ['<code>LAG(amount) OVER (ORDER BY order_date)</code>'], why: (q, r) => col('prev_amount')(q, r) ?? (/\blead\b/i.test(q) ? 'LEAD берёт следующую строку, а нужна предыдущая — LAG.' : null), ok: 'У первого заказа prev_amount пустой — так и должно быть.' },
+    { id: 'wow', title: 'Неделя к неделе', brief: 'Неотменённые заказы месяца (orders и orders_late). По неделям: <code class="i">week</code> (DATE_TRUNC), выручка <code class="i">revenue</code>, выручка прошлой недели <code class="i">prev_revenue</code> и разница <code class="i">change</code>.', need: 'Ожидается: 4 строки × 4 столбца: week, revenue, prev_revenue, change', solution: "WITH month AS (SELECT order_date, amount FROM orders WHERE status <> 'Отменён' UNION ALL SELECT order_date, amount FROM orders_late WHERE status <> 'Отменён'), weekly AS (SELECT DATE_TRUNC('week', order_date) AS week, SUM(amount) AS revenue FROM month GROUP BY week) SELECT week, revenue, LAG(revenue) OVER (ORDER BY week) AS prev_revenue, revenue - LAG(revenue) OVER (ORDER BY week) AS change FROM weekly",
+      hints: ['Три шага: month → weekly → LAG. Пример — во втором шаге урока.', 'change = revenue − LAG(revenue) OVER (ORDER BY week).'], why: (q, r) => col('prev_revenue')(q, r) ?? col('change')(q, r) ?? (r.rows.some((x) => x[1] === 230300) ? 'Выручка первой недели 230 300 — с отменённым заказом. Исключите отмены в обеих частях month.' : null), ok: 'Ряд «неделя к неделе» готов. В разделе 6 такой ряд станет графиком.' },
+    { id: 'rep', title: 'Повторные покупки', brief: 'Все заказы месяца (orders и orders_late, включая отменённые). Только повторные покупки: клиент <code class="i">customer_id</code>, дата <code class="i">order_date</code> и дата его предыдущей покупки <code class="i">prev_date</code>.', need: 'Ожидается: 3 строки × 3 столбца: customer_id, order_date, prev_date', solution: 'WITH month AS (SELECT customer_id, order_date FROM orders UNION ALL SELECT customer_id, order_date FROM orders_late), x AS (SELECT customer_id, order_date, LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) AS prev_date FROM month) SELECT customer_id, order_date, prev_date FROM x WHERE prev_date IS NOT NULL',
+      hints: ['LAG с PARTITION BY customer_id.', 'Фильтр по результату окна — во внешнем запросе: <code>WHERE prev_date IS NOT NULL</code> (урок 4.7).'], why: (q, r) => col('prev_date')(q, r) ?? (r.rows.length > 3 && !/partition/i.test(q) ? 'Без PARTITION BY предыдущая строка — заказ другого клиента. Добавьте PARTITION BY customer_id.' : r.rows.length === 14 ? 'Оставьте только строки, где предыдущая покупка есть.' : null), ok: 'C001 — 18 и 25 ноября, C007 — 21 ноября.' },
+  ], ['WITH', 'AS', 'SELECT', 'FROM', 'WHERE', 'UNION ALL', 'LAG', 'LEAD', 'OVER', 'PARTITION BY', 'ORDER BY', 'DATE_TRUNC', 'SUM', 'GROUP BY', 'IS NOT NULL', '(', ')', '-', '<>', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт LAG(amount) для первой строки окна?', o: ['0', 'NULL', 'Сумму последней строки', 'Ошибку'], a: 1,
+      e: 'Предыдущей строки нет — значение неизвестно. Можно задать значение по умолчанию третьим аргументом, но 0 часто искажает смысл.' },
+    { q: 'Чем LEAD отличается от LAG?', o: ['LEAD берёт следующую строку, LAG — предыдущую', 'LEAD быстрее', 'LEAD работает без ORDER BY', 'Ничем'], a: 0,
+      e: 'Направление: LAG — назад, LEAD — вперёд.' },
+    { q: 'Зачем NULLIF(prev, 0) в расчёте процента изменения?', o: ['Для округления', 'Чтобы при нулевом прошлом значении не было деления на ноль', 'Чтобы убрать NULL', 'Для сортировки'], a: 1,
+      e: 'NULLIF(x, 0) возвращает NULL, если x = 0. Деление на NULL даёт NULL, а не ошибку.' },
+    { q: 'Как найти дату прошлой покупки того же клиента?', o: ['LAG(order_date) OVER (ORDER BY order_date)', 'LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date)', 'MAX(order_date) GROUP BY customer_id', 'LEAD(order_date)'], a: 1, code: true,
+      e: 'Без PARTITION BY «предыдущая строка» будет заказом другого клиента.' },
+  ], {
+    lessonId: '4.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>LAG / LEAD</b>Значение из предыдущей / следующей строки окна.</div><div><b>Период к периоду</b>Ряд периодов → LAG → разница и %.</div><div><b>NULLIF</b>Защита от деления на ноль.</div><div><b>По клиенту</b>PARTITION BY customer_id.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l49-hc{display:grid;gap:8px}
+ .l49-hc div{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);color:#dfe6ff}
+ .l49-hc span{font-size:13px;color:#c6d3ff}.l49-hc b{font-size:20px;color:#fff;grid-row:span 2;align-self:center}
+ .l49-hc em{font-style:normal;font-size:13px;font-weight:700}
+ .l49-hc .up em{color:#7fe3b0}.l49-hc .dn em{color:#ffb4b4}
+</style>

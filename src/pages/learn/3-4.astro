@@ -1,0 +1,107 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['IN', 'BETWEEN', 'LIKE', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.4" steps={steps} minutes={20}
+  lead="Условия вида «город — один из трёх», «сумма от 10 до 30 тысяч», «имя начинается на А» встречаются постоянно. Их можно записать через AND и OR, но короче и надёжнее — специальными словами IN, BETWEEN и LIKE.">
+ <Fragment slot="card">
+  <pre class="l34-q"><span class="kw">WHERE</span> city <span class="kw">IN</span> (<span class="s">'Астана'</span>, <span class="s">'Алматы'</span>)
+  <span class="kw">AND</span> amount <span class="kw">BETWEEN</span> 10000 <span class="kw">AND</span> 30000
+  <span class="kw">AND</span> customer <span class="kw">LIKE</span> <span class="s">'А%'</span></pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="IN" title="Одно из значений списка" goal="посмотрите три варианта" next="BETWEEN">
+  <div slot="intro" class="prose">
+   <p><code class="i">city IN ('Астана', 'Алматы')</code> — то же самое, что <code class="i">city = 'Астана' OR city = 'Алматы'</code>, но короче и без риска забыть скобки рядом с AND. <code class="i">NOT IN</code> — «ни одно из значений списка»; это и есть правильное «кроме» из урока 3.3.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="BETWEEN" title="Значение в диапазоне" goal="посмотрите три варианта" next="LIKE">
+  <div slot="intro" class="prose">
+   <p><code class="i">amount BETWEEN 10000 AND 30000</code> — от 10 000 до 30 000 <b>включительно с обеих сторон</b>. То же, что <code class="i">amount &gt;= 10000 AND amount &lt;= 30000</code>.</p>
+   <p>Работает и с датами. Даты в базе хранятся как <code class="i">'2026-11-05'</code> — год, месяц, день. Такие строки правильно сравниваются и сортируются (вспомните ключ месяца из урока 2.5).</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="LIKE" title="Поиск по шаблону" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p><code class="i">LIKE</code> сравнивает текст с шаблоном. В шаблоне два специальных знака:</p>
+   <ul>
+    <li><code class="i">%</code> — любое число любых знаков, в том числе ноль: <code class="i">'А%'</code> — «начинается на А»;</li>
+    <li><code class="i">_</code> — ровно один любой знак.</li>
+   </ul>
+   <p>В PostgreSQL LIKE различает заглавные и строчные буквы; для поиска без учёта регистра там есть <code class="i">ILIKE</code>. В учебной базе SQLite слова ILIKE нет, а для русских букв LIKE тоже различает регистр — как в PostgreSQL.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Напишите запросы сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Запросы выполняет настоящая база.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $, plural } from '../../lib/dom';
+
+  const L = createLesson();
+  const n = (r: { rows: unknown[] }) => r.rows.length;
+  const zk = (r: { rows: unknown[] }) => `${n(r)} ${plural(n(r), 'заказ', 'заказа', 'заказов')}`;
+  demo($('d1'), [
+    { k: 'in', l: 'IN', q: "SELECT order_id, city\nFROM orders\nWHERE city IN ('Астана', 'Алматы');", say: (r) => `<b>${zk(r)}</b> из двух городов.` },
+    { k: 'or', l: 'То же через OR', q: "SELECT order_id, city\nFROM orders\nWHERE city = 'Астана' OR city = 'Алматы';", say: (r) => `Те же <b>${n(r)} строк</b>. IN — короче, особенно когда значений пять или десять.` },
+    { k: 'notin', l: 'NOT IN', q: "SELECT order_id, category\nFROM orders\nWHERE category NOT IN ('Электроника', 'Книги');", say: (r) => `<b>${zk(r)}</b>: всё, кроме двух категорий. Сравните с ловушкой «&lt;&gt; через OR» из урока 3.3.` },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'num', l: 'Сумма от 10 до 30 тыс.', q: 'SELECT order_id, amount\nFROM orders\nWHERE amount BETWEEN 10000 AND 30000;', say: (r) => `<b>${zk(r)}</b> с суммой от 10 000 до 30 000 ₸.` },
+    { k: 'edge', l: 'Границы включаются', q: 'SELECT order_id, amount\nFROM orders\nWHERE amount BETWEEN 9800 AND 18500;', say: (r) => `<b>${zk(r)}</b> — включая заказы ровно на 9 800 и ровно на 18 500 ₸. BETWEEN всегда включает обе границы.` },
+    { k: 'date', l: 'Даты: неделя', q: "SELECT order_id, order_date\nFROM orders\nWHERE order_date BETWEEN '2026-11-05' AND '2026-11-11';", say: (r) => `<b>${zk(r)}</b> с 5 по 11 ноября включительно. Даты пишут в формате 'ГГГГ-ММ-ДД'.` },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'start', l: "Начинается на «А»", q: "SELECT customer\nFROM orders\nWHERE customer LIKE 'А%';", say: (r) => `<b>${n(r)} ${plural(n(r), 'клиент', 'клиента', 'клиентов')}</b>: имя начинается на «А».` },
+    { k: 'has', l: 'Содержит «ан»', q: "SELECT customer\nFROM orders\nWHERE customer LIKE '%ан%';", say: (r) => `<b>${n(r)}</b> — «ан» в любом месте имени. % с обеих сторон — «содержит».` },
+    { k: 'case', l: 'Регистр важен', q: "SELECT customer\nFROM orders\nWHERE customer LIKE 'а%';", say: (r) => `<b>${n(r)} ${plural(n(r), 'строка', 'строки', 'строк')}</b>: строчная «а» не совпадает с заглавной. В PostgreSQL здесь помог бы ILIKE.` },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  sqlTasks($('tasks'), '3.4', [
+    { id: 'in', title: 'Два города', brief: 'Номер и город заказов из <b>Шымкента и Караганды</b>. Используйте IN.', need: 'Ожидается: 3 строки × 2 столбца: order_id, city', solution: "SELECT order_id, city FROM orders WHERE city IN ('Шымкент', 'Караганда')",
+      hints: ["<code>WHERE city IN ('Шымкент', 'Караганда')</code>"], ok: 'Три заказа: 1003, 1006, 1009.' },
+    { id: 'between', title: 'Средние заказы', brief: 'Номер и сумма заказов на сумму <b>от 10 000 до 30 000 ₸ включительно</b>.', need: 'Ожидается: 4 строки × 2 столбца: order_id, amount', solution: 'SELECT order_id, amount FROM orders WHERE amount BETWEEN 10000 AND 30000',
+      hints: ['<code>WHERE amount BETWEEN 10000 AND 30000</code>'], why: (q, r) => (r.rows.length === 0 && /between\s+30000/i.test(q) ? 'В BETWEEN сначала меньшая граница, потом большая. BETWEEN 30000 AND 10000 не вернёт ничего.' : null), ok: 'Четыре заказа. Границы 10 000 и 30 000 включены бы, если бы такие заказы были.' },
+    { id: 'like', title: 'Имя на «Д»', brief: 'Имена клиентов (столбец <code class="i">customer</code> таблицы orders), которые <b>начинаются на «Д»</b>.', need: 'Ожидается: 2 строки × 1 столбец: customer', solution: "SELECT customer FROM orders WHERE customer LIKE 'Д%'",
+      hints: ["Шаблон: «Д» и затем что угодно — <code>'Д%'</code>."], why: (q, r) => (r.rows.length === 0 && /like\s+'д'/i.test(q) ? "Без % шаблон 'Д' совпадает только с текстом ровно из одной буквы «Д». Добавьте %: 'Д%'." : r.rows.length === 0 && /like\s+'д%'/.test(q) ? 'Строчная «д» не совпадает с заглавной. Имена начинаются с заглавной буквы.' : null), ok: 'Даниил К. и Дана М.' },
+  ], ['SELECT', 'FROM', 'orders', 'WHERE', 'IN', 'BETWEEN', 'AND', 'LIKE', '(', ')', ',', "'…'", '%', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: "Что равносильно <code class=\"i\">city IN ('Астана', 'Алматы')</code>?", o: ["city = 'Астана' AND city = 'Алматы'", "city = 'Астана' OR city = 'Алматы'", "city LIKE 'А%'", "city BETWEEN 'Астана' AND 'Алматы'"], a: 1, code: true,
+      e: 'IN — «одно из значений списка», то есть OR по каждому значению.' },
+    { q: 'Попадёт ли заказ на 30 000 ₸ в <code class="i">amount BETWEEN 10000 AND 30000</code>?', o: ['Да, границы включаются', 'Нет, верхняя граница не включается', 'Только в PostgreSQL', 'Зависит от базы'], a: 0,
+      e: 'BETWEEN включает обе границы во всех основных базах.' },
+    { q: "Что найдёт <code class=\"i\">LIKE '%ов'</code>?", o: ['Текст, начинающийся на «ов»', 'Текст, заканчивающийся на «ов»', 'Текст ровно «ов»', 'Текст из трёх букв'], a: 1,
+      e: '% перед «ов» — любые знаки до, ничего после. Значит, текст заканчивается на «ов».' },
+    { q: 'Как в PostgreSQL искать по шаблону без учёта регистра?', o: ['LIKE', 'ILIKE', 'IN', 'BETWEEN'], a: 1,
+      e: 'ILIKE — LIKE без учёта регистра. Это особенность PostgreSQL; в других базах для этого приводят текст к одному регистру через LOWER.' },
+  ], {
+    lessonId: '3.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>IN</b>Одно из значений списка. NOT IN — ни одно.</div><div><b>BETWEEN</b>Диапазон, обе границы включены. Даты — 'ГГГГ-ММ-ДД'.</div><div><b>LIKE</b>% — сколько угодно знаков, _ — один знак.</div><div><b>Регистр</b>LIKE различает регистр; ILIKE в PostgreSQL — нет.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l34-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre-wrap}
+ .l34-q .kw{color:#8fb0ff;font-weight:700}.l34-q .s{color:#7fe3b0}
+</style>

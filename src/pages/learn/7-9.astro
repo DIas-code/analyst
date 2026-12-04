@@ -1,0 +1,122 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Повторы и конфликты', 'Числа из текста', 'Одно значение — много написаний', 'Конвейер в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.9" steps={steps} minutes={40}
+  lead="В проекте 2.11 вы чистили выгрузку руками в таблице: повторы, «24 700 ₸», «АСТАНА» и «Нур-Султан», конфликт двух сумм. Теперь то же самое — кодом pandas. Главное преимущество: в следующем месяце придёт новая выгрузка с теми же болезнями, и очистка повторится одним запуском ячейки. А число в конце должно совпасть с ответом 2.11.">
+ <Fragment slot="card">
+  <div class="l79-hc">
+   <div><span>сырая выгрузка</span><b>125 строк</b></div>
+   <div><span>после очистки</span><b>120 заказов</b></div>
+   <div><span>выручка, как в 2.11</span><b>3 035 200 ₸</b></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Повторы и конфликты" title="drop_duplicates и duplicated" goal="посмотрите два примера и ответьте на вопрос" next="числа из текста">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">df.duplicated().sum()</code> — сколько строк полностью повторяют предыдущие; <code class="i">drop_duplicates()</code> — удалить их.</li>
+    <li><code class="i">df["order_id"].duplicated(keep=False)</code> — все строки с повторяющимся <b>ключом</b>. Если после удаления полных повторов ключ всё ещё повторяется — это <b>конфликт</b>: одна сущность, разные данные. Его решают по смыслу, а не автоматически.</li>
+   </ul>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Числа из текста" title="str.replace и astype" goal="посмотрите пример" next="одно значение — много написаний">
+  <div slot="intro" class="prose">
+   <p>Столбец amount — текст (урок 7.1). Сначала найдите «нечисловые» значения: <code class="i">~df["amount"].str.isdigit()</code>. Потом уберите лишнее и смените тип: <code class="i">.str.replace("₸", "").str.strip().astype(int)</code>. Если после этого astype выдаст ошибку — значит, вы нашли не всё.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Одно значение — много написаний" title="Нормализация текста" goal="посмотрите пример" next="конвейер в Colab">
+  <div slot="intro" class="prose">
+   <p><code class="i">value_counts()</code> выдаёт все варианты написания — включая невидимые пробелы: «Астана» встречается дважды, потому что у одного варианта пробел в конце. Порядок чистки: <code class="i">.str.strip()</code> → <code class="i">.str.title()</code> → <code class="i">.replace(&#123;"Нур-Султан": "Астана"&#125;)</code> для переименований. Сверка: городов должно стать 4.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Конвейер в Colab" title="Вся очистка одной ячейкой" goal="соберите конвейер в Colab и сверьте выручку" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Соберите шаги в одну ячейку: повторы → суммы → города → даты → конфликт. Посчитайте выручку по правилам проекта 2.11: статусы «Доставлен» и «В пути»; неизвестный статус в выручку не входит. Эталонный конвейер можно открыть после сверки.</p>
+  </div>
+  <div id="colab" style="margin-top:14px"></div>
+  <div class="acts" style="margin-top:12px"><button class="btn" type="button" id="showSol" aria-expanded="false" aria-controls="sol">Показать эталонный конвейер</button></div>
+  <div id="sol" hidden></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, pyShow, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  let s1 = 0, c1 = false; const g1 = () => L.goal(1, s1 + (c1 ? 1 : 0), 3);
+  pyDemo($('d1'), [
+    { k: 'dups', l: 'Полные повторы', id: '7.9-dups', say: '4 полных повтора удалены. Осталось 121 строка, но заказов — 120: один номер встречается дважды.' },
+    { k: 'conf', l: 'Конфликт', id: '7.9-conflict', say: 'Заказ 2094: 311 000 и 31 100 — лишний ноль. Как и в 2.11, верна меньшая сумма — её подтверждают позиции заказа.' },
+  ], (n) => { s1 = n; g1(); });
+  classify($('cls'), {
+    lessonId: '7.9', exId: 'dup', label: 'Что это', options: [{ v: 'full', l: 'Полный повтор — удалить' }, { v: 'conflict', l: 'Конфликт — решать по смыслу' }],
+    items: [
+      { q: 'Две строки заказа 2016, все поля одинаковые', a: 'full', why: { conflict: 'Данные не противоречат друг другу — это просто дубль выгрузки.' }, ok: 'drop_duplicates().' },
+      { q: 'Две строки заказа 2094 с суммами 311 000 и 31 100', a: 'conflict', why: { full: 'Строки не одинаковые — drop_duplicates их не тронет, а выбрать «первую» наугад нельзя.' }, ok: 'Проверить источник, выбрать верную, записать решение.' },
+    ],
+    success: 'Повтор удаляют автоматически, конфликт — разбирают.',
+    onSolved: () => { c1 = true; g1(); },
+  });
+  g1();
+  pyDemo($('d2'), [{ k: 'amt', l: 'Суммы с ₸', id: '7.9-amount', say: 'Три суммы со знаком тенге — те же, что в 2.11. После очистки тип — int64.' }], (n) => L.goal(2, n, 1));
+  L.goal(2, 0, 1);
+  pyDemo($('d3'), [{ k: 'city', l: 'Города', id: '7.9-city', say: '11 вариантов → 4 города. Строки «Астана» и «Алматы» встречаются дважды — у одной из каждой пары невидимый пробел.' }], (n) => L.goal(3, n, 1));
+  L.goal(3, 0, 1);
+
+  let solved4 = false, opened = false; const g4 = () => L.goal(4, (solved4 ? 1 : 0) + (opened ? 1 : 0), 2);
+  colabTask($('colab'), {
+    lessonId: '7.9', exId: 'pipeline', title: 'Задание: выручка после очистки', label: 'Выручка:', unit: '₸', answer: 3035200,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_dirty.csv", sep=";")\nprint(len(df))\n\ndf = df.drop_duplicates()\ndf["amount"] = ...\ndf["city"] = ...\n# конфликт: найдите повторяющийся order_id и удалите строку с ошибочной суммой\n...\n\nrevenue = df.loc[df["status"].isin(["Доставлен", "В пути"]), "amount"].sum()\nprint(len(df), revenue)`,
+    wrong: [{ v: 3346200, msg: 'В выручке осталась ошибочная строка заказа 2094 на 311 000 ₸. Найдите конфликт по order_id.' }],
+    fallback: 'Сверьте: после очистки должно остаться 120 строк. Если больше — повторы или конфликт; если ошибка в astype — не все суммы очищены.',
+    success: '3 035 200 ₸ — ровно как в проекте 2.11 в таблице. Тот же ответ, но теперь очистка повторяется одним запуском.', onSolved: () => { solved4 = true; g4(); },
+  });
+  $('showSol').addEventListener('click', () => {
+    const el = $('sol'); el.hidden = !el.hidden;
+    if (!el.innerHTML) el.innerHTML = pyShow('7.9-pipeline', { label: 'Эталонный конвейер — вывод получен настоящим запуском' });
+    $('showSol').setAttribute('aria-expanded', String(!el.hidden)); $('showSol').textContent = el.hidden ? 'Показать эталонный конвейер' : 'Скрыть';
+    opened = true; g4();
+  });
+  g4();
+
+  mountQuiz($('quiz'), [
+    { q: 'Чем полный повтор отличается от конфликта?', o: ['Ничем', 'Повтор — одинаковые строки; конфликт — один ключ с разными данными', 'Конфликт — это пропуск', 'Повтор нельзя удалять'], a: 1,
+      e: 'Повтор удаляют, конфликт разбирают.' },
+    { q: 'Как найти все строки с повторяющимся order_id?', o: ['df.duplicated()', 'df[df["order_id"].duplicated(keep=False)]', 'df.drop_duplicates()', 'df["order_id"].unique()'], a: 1, code: true,
+      e: 'keep=False отмечает все копии, а не только вторые.' },
+    { q: 'value_counts показывает «Астана» дважды. Вероятная причина?', o: ['Ошибка pandas', 'Невидимые пробелы в одном из вариантов', 'Разные города', 'Регистр'], a: 1,
+      e: 'Поэтому первый шаг — str.strip().' },
+    { q: 'Главное преимущество очистки кодом перед ручной?', o: ['Красивее', 'Её можно повторить на следующей выгрузке одним запуском и проверить по шагам', 'Она всегда без ошибок', 'Не нужно думать'], a: 1,
+      e: 'Код — это записанная процедура очистки.' },
+  ], {
+    lessonId: '7.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Повторы</b>duplicated(), drop_duplicates().</div><div><b>Конфликты</b>duplicated(subset/keep=False) — решать по смыслу.</div><div><b>Числа</b>.str.replace(…).astype(int).</div><div><b>Текст</b>strip → title → replace; сверить число групп.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l79-hc{display:grid;gap:8px}
+ .l79-hc div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);color:#dfe6ff}
+ .l79-hc span{font-size:13px;color:#98a6d6}.l79-hc b{font-size:18px;color:#fff}
+</style>

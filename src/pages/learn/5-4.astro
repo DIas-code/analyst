@@ -1,0 +1,151 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Правило IQR', 'Кандидат, а не приговор', 'Разбор случаев', 'Цена одной строки', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="5.4" steps={steps} minutes={25}
+  lead="Выброс — значение, которое заметно отличается от остальных. Иногда это ошибка: лишний ноль, тестовый заказ, возврат со знаком минус. Иногда — самое интересное в данных: крупный корпоративный клиент. Правило IQR помогает найти кандидатов, а решение, что с ними делать, принимает аналитик — и записывает его в отчёт.">
+ <Fragment slot="card">
+  <div id="cardBox" class="l54-card"></div>
+  <p class="l54-cap">Точки за усами — кандидаты в выбросы. Проверить нужно каждую группу.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Правило IQR" title="Границы «необычного»" goal="сравните два множителя" next="кандидат, а не приговор">
+  <div slot="intro" class="prose">
+   <p>Правило Тьюки: значение подозрительно, если оно дальше чем на k × IQR от ящика.</p>
+   <ul>
+    <li>верхняя граница = Q3 + k × IQR;</li>
+    <li>нижняя граница = Q1 − k × IQR.</li>
+   </ul>
+   <p>Обычно k = 1,5. Для «крайних» выбросов берут k = 3. В таблице это две формулы с <code class="i">QUARTILE.INC</code>, в SQL — <code class="i">percentile_cont</code> в CTE и фильтр снаружи.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Множитель k" id="kc"></div>
+   <div class="l54-kpi" id="kOut" aria-live="polite"></div>
+   <div id="h1"></div>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Кандидат, а не приговор" title="На скошенных данных «выбросов» много" goal="отметьте верные утверждения" next="разбор случаев">
+  <div slot="intro" class="prose">
+   <p>Суммы заказов скошены вправо (урок 5.1), поэтому правило 1,5 × IQR отмечает два-три десятка крупных, но вполне реальных заказов. Удалить их — значит выбросить большую долю выручки и исказить отчёт. Выброс по правилу — это повод <b>проверить строку</b>, а не удалить её.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Разбор случаев" title="Ошибка, не заказ или реальный случай" goal="решите судьбу пяти строк" next="цена одной строки">
+  <div slot="intro" class="prose">
+   <p>В выгрузке заказов декабря правило IQR отметило пять строк. По каждой вы проверили контекст — позиции заказа, клиента, комментарий. Что делать с каждой?</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+  <p class="note">Каждое решение записывают в отчёт: «исключён тестовый заказ 5012 (0 ₸)», «сумма заказа 5031 уточнена у финансов». Так отчёт можно проверить и повторить (урок 2.9).</p>
+ </Step>
+
+ <Step n={4} total={T} kicker="Цена одной строки" title="Насколько ошибка меняет итог" goal="посчитайте два значения" next="проверка">
+  <div slot="intro" class="prose">
+   <p>10 заказов из урока WHERE (сумма 376 200 ₸) и одна ошибочная строка на <b>1 890 000 ₸</b> — лишний ноль в заказе на 189 000.</p>
+  </div>
+  <div class="l54-grid">
+   <div class="panel"><p class="ph">Среднее 11 значений, ₸ (округлите до тенге)</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">Медиана 11 значений, ₸</p><div id="q2"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { histSVG, boxSVG, boxStats, sum } from '../../lib/stats';
+  import { DEC_AMOUNTS } from '../../data/stats';
+  import { $, nf, plural } from '../../lib/dom';
+
+  const L = createLesson();
+  const tg = (v: number) => (v >= 1000 ? `${nf(Math.round(v / 100) / 10)}k` : nf(v));
+  $('cardBox').innerHTML = boxSVG({ values: DEC_AMOUNTS, xmin: 0, xmax: 85000, fmt: tg });
+
+  const B = boxStats(DEC_AMOUNTS), total = sum(DEC_AMOUNTS);
+  const K = [1.5, 3]; let ki = 0; const seen = new Set<number>();
+  const drawK = (f = false) => {
+    $('kc').innerHTML = K.map((k, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === ki}" tabindex="${i === ki ? 0 : -1}" data-i="${i}">k = ${String(k).replace('.', ',')}</button>`).join('');
+    const k = K[ki], hi = B.q3 + k * B.iqr, out = DEC_AMOUNTS.filter((x) => x > hi);
+    $('kOut').innerHTML = `<div><span>Q1 / Q3</span><b>${nf(Math.round(B.q1))} / ${nf(Math.round(B.q3))} ₸</b></div><div><span>верхняя граница</span><b>${nf(Math.round(hi))} ₸</b></div><div><span>выше границы</span><b>${out.length} ${plural(out.length, 'заказ', 'заказа', 'заказов')}</b></div><div><span>их доля выручки</span><b>${Math.round((100 * sum(out)) / total)}%</b></div>`;
+    $('h1').innerHTML = histSVG({ values: DEC_AMOUNTS, width: 5000, from: 0, xmax: 85000, fmt: tg, highlight: (b) => b.from >= hi - 4999, marks: [{ x: hi, label: `граница ${nf(Math.round(hi))}`, color: 'var(--bad)', dash: true }] });
+    if (f) $('kc').querySelector<HTMLElement>(`[data-i="${ki}"]`)!.focus();
+    seen.add(ki); L.goal(1, seen.size - 1, 1);
+  };
+  $('kc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) { ki = +b.dataset.i!; drawK(); } });
+  $('kc').addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); ki = 1 - ki; drawK(true); } });
+  drawK(); L.goal(1, 0, 1);
+
+  const out15 = DEC_AMOUNTS.filter((x) => x > B.hi);
+  pickMany($('pick'), {
+    lessonId: '5.4', exId: 'candidates', seed: 8,
+    items: [
+      { q: `Правило 1,5 × IQR отметило ${out15.length} заказов — это ошибки, их нужно удалить`, correct: false, why: 'Это крупные, но обычные для скошенных данных заказы. Удаление занизит выручку.' },
+      { q: 'Выброс по правилу — повод проверить строку: позиции, клиента, источник', correct: true, why: 'Правило находит кандидатов, решение — за аналитиком.' },
+      { q: 'Для сумм заказов разумно смотреть на выбросы отдельно по категориям: дорогая электроника и книги — разные «нормы»', correct: true, why: 'Заказ на 80 000 обычен для электроники и необычен для книг.' },
+      { q: 'Медиана и квартили почти не меняются, если удалить или оставить крупные заказы', correct: true, why: 'Они зависят от порядка, а не от величины крайних значений.' },
+      { q: 'Если выбросов много, нужно увеличить k, пока они не исчезнут', correct: false, why: 'Подгонка правила под желаемый результат — самообман. Разберитесь, почему значения большие.' },
+    ],
+    success: 'Правило IQR — фонарик, а не нож. Решение принимается по контексту и записывается.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  const O = [{ v: 'err', l: 'Ошибка — уточнить или исправить' }, { v: 'not', l: 'Не заказ — исключить' }, { v: 'real', l: 'Реальный — оставить' }];
+  const W = { err: 'Признаков ошибки ввода здесь нет.', not: 'Это настоящая покупка клиента.', real: 'Это не обычная покупка — оставлять как есть нельзя.' };
+  const it = (q: string, a: string, ok: string) => ({ q, a, why: W, ok });
+  classify($('cls'), {
+    lessonId: '5.4', exId: 'cases', label: 'Решение', options: O,
+    items: [
+      it('5031 · 1 890 000 ₸ · в позициях один ноутбук за 189 000 ₸', 'err', 'Сумма позиций в 10 раз меньше — лишний ноль. Исправляют по позициям и сообщают владельцу данных.'),
+      it('5012 · 0 ₸ · клиент «TEST», комментарий «проверка кассы»', 'not', 'Тестовый заказ сотрудника — не продажа. Исключают и записывают причину.'),
+      it('5077 · 82 000 ₸ · 10 пар наушников, клиент — компания, оплата по счёту', 'real', 'Корпоративный заказ — настоящая выручка. Его стоит отметить в отчёте как необычный.'),
+      it('5090 · −8 900 ₸ · комментарий «возврат по заказу 4987»', 'not', 'Возврат — не заказ. Его учитывают отдельно, а не как продажу с минусом.'),
+      it('5103 · 64 500 ₸ · смартфон и чехол, обычный покупатель', 'real', 'Дорогой, но обычный заказ: позиции сходятся с суммой.'),
+    ],
+    success: 'Три разных решения для пяти «выбросов». Ни одно не принято только по величине числа.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  let g4 = 0; const d4 = () => L.goal(4, ++g4, 2);
+  const m11 = Math.round((376200 + 1890000) / 11);
+  numberAnswer($('q1'), { lessonId: '5.4', exId: 'mean11', label: 'Среднее:', unit: '₸', answer: m11, tol: 1,
+    wrong: [{ v: 37620, msg: 'Это среднее без ошибочной строки. Добавьте 1 890 000 к сумме и делите на 11.' }],
+    success: `${nf(m11)} ₸ — в 5,5 раза больше, чем без ошибки (37 620). Одна строка исказила средний чек.`, onSolved: d4 });
+  numberAnswer($('q2'), { lessonId: '5.4', exId: 'med11', label: 'Медиана:', unit: '₸', answer: 24700,
+    wrong: [{ v: 21600, msg: 'Это медиана 10 значений. Теперь их 11 — нечётное число, медиана — шестое значение.' }, { v: 18500, msg: 'Это пятое значение. При 11 значениях посередине шестое.' }],
+    success: '24 700 ₸ — медиана сдвинулась на одну позицию. Вот почему медиана «устойчива», а среднее — нет.', onSolved: d4 });
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Q1 = 10 000, Q3 = 20 000. Какая верхняя граница по правилу 1,5 × IQR?', o: ['30 000', '35 000', '25 000', '40 000'], a: 1,
+      e: 'IQR = 10 000; 20 000 + 1,5 × 10 000 = 35 000.' },
+    { q: 'Правило IQR отметило заказ на 82 000 ₸. Что делать?', o: ['Удалить', 'Проверить контекст: позиции, клиента, источник', 'Заменить средним', 'Заменить медианой'], a: 1,
+      e: 'Выброс — кандидат на проверку. Решение — по контексту.' },
+    { q: 'Как учесть в отчёте возврат на −8 900 ₸, попавший в таблицу заказов?', o: ['Оставить как заказ', 'Исключить из заказов и учесть отдельно как возврат', 'Заменить на 8 900', 'Удалить без записи'], a: 1,
+      e: 'Возврат — отдельная сущность. И решение записывают в отчёт.' },
+    { q: 'Какая мера меньше всего пострадает от одной ошибочной огромной суммы?', o: ['Среднее', 'Размах', 'Медиана', 'Сумма'], a: 2,
+      e: 'Медиана зависит от порядка, а не от величины крайнего значения.' },
+  ], {
+    lessonId: '5.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Правило</b>За Q3 + 1,5 × IQR или Q1 − 1,5 × IQR — кандидат.</div><div><b>Скос</b>На скошенных данных кандидатов много — это нормально.</div><div><b>Решение</b>Ошибка, не заказ или реальный случай — по контексту.</div><div><b>Запись</b>Каждое решение — в отчёт.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l54-card{background:var(--card);border-radius:10px;padding:6px}
+ .l54-cap{margin-top:10px;font-size:14px;color:#c6d3ff}
+ .l54-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+ .l54-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l54-kpi span{font-size:13px;color:var(--mute)}.l54-kpi b{font-size:18px}
+ .l54-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:18px}
+</style>

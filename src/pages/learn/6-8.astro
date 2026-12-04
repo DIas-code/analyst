@@ -1,0 +1,132 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['import', 'Как читать ошибку', 'Словарь ошибок', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.8" steps={steps} minutes={25}
+  lead="Сила Python — в библиотеках: медиана, даты, таблицы, графики уже кем-то написаны и проверены. Их подключают одной строкой import. А вторая важная привычка — спокойно читать сообщения об ошибках. Traceback выглядит пугающе, но в нём всегда есть ответ: последняя строка говорит, что случилось, а строки выше — где.">
+ <Fragment slot="card">
+  <pre class="l68-q"><span class="kw">from</span> statistics <span class="kw">import</span> median
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt</pre>
+  <p class="l68-cap">Три строки — и в ноутбуке медиана, таблицы и графики.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="import" title="Подключить готовое" goal="посмотрите три примера" next="как читать ошибку">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">import math</code> — подключить модуль, обращаться через точку: <code class="i">math.sqrt(400)</code>;</li>
+    <li><code class="i">from statistics import median</code> — взять из модуля конкретную функцию;</li>
+    <li><code class="i">import pandas as pd</code> — подключить под коротким именем. <code class="i">pd</code> для pandas, <code class="i">np</code> для numpy, <code class="i">plt</code> для графиков — общепринятые сокращения, их стоит писать именно так.</li>
+   </ul>
+   <p>Встроенные модули (math, statistics, datetime, csv, json) есть всегда. pandas и matplotlib в Colab уже установлены; на своём компьютере их ставят командой <code class="i">pip install pandas</code>.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Как читать ошибку" title="Traceback снизу вверх" goal="посмотрите примеры и ответьте на вопрос" next="словарь ошибок">
+  <div slot="intro" class="prose">
+   <ol>
+    <li><b>Последняя строка</b> — тип ошибки и суть: <code class="i">ZeroDivisionError: division by zero</code>.</li>
+    <li><b>Строки выше</b> — путь: какая строка вызвала какую функцию. Нижний блок «File … line …» — где ошибка случилась, верхний — откуда всё началось.</li>
+    <li>Значки <code class="i">^^^</code> подчёркивают конкретное место в строке.</li>
+   </ol>
+   <p>Ошибку «деления на ноль» здесь вызвал город без заказов. Решение — не прятать ошибку, а решить, что функция должна вернуть в таком случае.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Словарь ошибок" title="Шесть ошибок, которые вы увидите чаще всего" goal="сопоставьте ошибки и причины" next="посчитайте в Colab">
+  <div slot="intro" class="prose"><p>Вы уже встречали их в уроках 6.1–6.7. Сопоставьте тип ошибки с её обычной причиной.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls2"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Медиана из библиотеки" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Посчитайте медиану десяти заказов функцией из модуля statistics — и сравните с уроком 5.2.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'st', l: 'statistics', id: '6.8-stats', say: 'Среднее и медиана — без цикла и формул. Те же 37 620 и 21 600, что в уроке 5.2.' },
+    { k: 'math', l: 'math', id: '6.8-math', say: 'Корень и округление вверх. Последняя строка — стандартная ошибка из урока 5.8: 1 264 (половинка 1 264,5 округлилась к чётному).' },
+    { k: 'date', l: 'datetime', id: '6.8-date', say: 'Разность дат — 11 дней, как в практикуме 3.13 на PostgreSQL. isoweekday: 4 — четверг. strftime — дата в привычном виде.' },
+  ], (n) => L.goal(1, n, 3));
+  L.goal(1, 0, 3);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 3);
+  pyDemo($('d2'), [
+    { k: 'trace', l: 'Ошибка в глубине', id: '6.8-trace', say: 'Первый вызов сработал, второй упал. Снизу: деление на ноль в avg_check, выше — её вызвала city_report, ещё выше — строка 8 с Карагандой.' },
+    { k: 'fix', l: 'Решили, что вернуть', id: '6.8-try', say: 'Если заказов нет, средний чек не определён — функция возвращает None, как NULL в SQL. Это решение, а не маскировка.' },
+  ], (n) => { s2 = n; g2(); });
+  classify($('cls'), {
+    lessonId: '6.8', exId: 'where', label: 'Ответ', options: [{ v: 'last', l: 'В последней строке' }, { v: 'first', l: 'В первой строке' }, { v: 'mid', l: 'В середине' }],
+    items: [{ q: 'Где в traceback написано, <b>что именно</b> случилось?', a: 'last', why: { first: 'Первая строка — просто заголовок «Traceback (most recent call last)».', mid: 'В середине — путь вызовов: где, а не что.', ok: 'Тип ошибки и суть — внизу.' }, ok: 'Внизу.' }],
+    success: 'Читайте снизу вверх: что → где → откуда.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  g2();
+
+  const O = [{ v: 'name', l: 'Нет такой переменной' }, { v: 'type', l: 'Операция не подходит к типу' }, { v: 'key', l: 'Нет такого ключа в словаре' }, { v: 'mod', l: 'Нет такой библиотеки (или опечатка)' }, { v: 'attr', l: 'У объекта нет такого метода' }, { v: 'zero', l: 'Деление на ноль' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Это другая ошибка.'])) as Record<string, string>;
+  const it = (q: string, a: string, ok: string) => ({ q: `<code class="i">${q}</code>`, a, why: W, ok });
+  classify($('cls2'), {
+    lessonId: '6.8', exId: 'errors', label: 'Причина', options: O,
+    items: [
+      it('NameError', 'name', 'Опечатка в имени или ячейка с переменной не запущена (урок 6.1).'),
+      it('TypeError', 'type', 'Например, текст + число (урок 6.2) или None + 1 (урок 6.7).'),
+      it('KeyError', 'key', 'Обращение к отсутствующему ключу; безопаснее get (урок 6.4).'),
+      it('ModuleNotFoundError', 'mod', 'Опечатка в import или библиотека не установлена.'),
+      it('AttributeError', 'attr', 'Например, list.add вместо list.append.'),
+      it('ZeroDivisionError', 'zero', 'Группа без значений — решите, что возвращать.'),
+    ],
+    success: 'По типу ошибки обычно сразу понятно, где искать.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  colabTask($('colab'), {
+    lessonId: '6.8', exId: 'median', title: 'Задание: медиана десяти заказов', label: 'Медиана:', unit: '₸', answer: 21600,
+    starter: 'from statistics import ...\n\namounts = [48900, 6200, 18500, 132000, 24700, 9800, 31400, 12300, 76500, 15900]\nprint(...)',
+    wrong: [{ v: 37620, msg: 'Это среднее (mean). Нужна медиана (median).' }, { v: 18500, msg: 'Это пятое значение по порядку. При чётном числе значений медиана — среднее двух средних; median делает это сама.' }],
+    fallback: 'from statistics import median, затем print(median(amounts)).',
+    success: '21 600 ₸ — как в уроке 5.2. Colab выведет 21600.0: медиана двух значений — дробное число.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Как принято подключать pandas?', o: ['import pandas', 'import pandas as pd', 'from pandas import *', 'import pd'], a: 1, code: true,
+      e: 'Сокращение pd понимают все аналитики — так пишут в документации и примерах.' },
+    { q: 'С какой строки начинать чтение traceback?', o: ['С первой', 'С последней — там тип и суть', 'С середины', 'Не важно'], a: 1,
+      e: 'Снизу вверх: что → где → откуда.' },
+    { q: 'ModuleNotFoundError: No module named \'pandsa\'. Причина?', o: ['Нет интернета', 'Опечатка в названии библиотеки', 'Ошибка в данных', 'Нужно перезагрузить компьютер'], a: 1,
+      e: 'pandas, а не pandsa.' },
+    { q: 'Что лучше сделать с ZeroDivisionError для города без заказов?', o: ['Спрятать ошибку и вернуть 0', 'Решить, что значит «нет данных», и вернуть, например, None', 'Удалить город из отчёта молча', 'Делить на 1'], a: 1,
+      e: '0 означал бы «средний чек 0 ₸» — это неправда. None честно говорит «не определено».' },
+  ], {
+    lessonId: '6.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>import</b>import x, from x import f, import x as y.</div><div><b>Соглашения</b>pd, np, plt.</div><div><b>Traceback</b>Снизу вверх: что → где → откуда.</div><div><b>Ошибки</b>Name, Type, Key, ModuleNotFound, Attribute, ZeroDivision.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l68-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l68-q .kw{color:#8fb0ff;font-weight:700}
+ .l68-cap{margin-top:10px;font-size:14px;color:#c6d3ff}
+</style>

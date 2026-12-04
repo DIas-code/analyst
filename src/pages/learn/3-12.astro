@@ -1,0 +1,104 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Части даты', 'Периоды', 'Диапазоны', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.12" steps={steps} minutes={25}
+  lead="«Выручка по неделям», «в какой день недели больше заказов», «заказы за прошлую неделю» — почти любой отчёт режет данные по времени. В PostgreSQL для этого есть DATE_TRUNC и EXTRACT, а для периодов есть надёжное правило полуинтервала. Вы научитесь всем трём.">
+ <Fragment slot="card">
+  <pre class="l312-q"><span class="kw">SELECT</span> <span class="kw">DATE_TRUNC</span>(<span class="s">'week'</span>, order_date) <span class="kw">AS</span> week,
+       <span class="kw">SUM</span>(amount) <span class="kw">AS</span> revenue
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> week;</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Части даты" title="EXTRACT: год, месяц, день недели" goal="посмотрите три варианта" next="периоды">
+  <div slot="intro" class="prose">
+   <p><code class="i">EXTRACT(MONTH FROM order_date)</code> достаёт из даты часть: YEAR, MONTH, DAY, QUARTER. День недели — <code class="i">ISODOW</code> (понедельник = 1, воскресенье = 7) или <code class="i">DOW</code> (воскресенье = 0) — та же разница, что у WEEKDAY в уроке 2.5.</p>
+   <p class="note">О совместимости: учебная база — SQLite, в ней этих функций нет. Мы добавили в неё EXTRACT, DATE_PART и DATE_TRUNC, чтобы вы писали так же, как в PostgreSQL. Разность дат и INTERVAL работают только в настоящем PostgreSQL — их вы попробуете в практикуме 3.13.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Периоды" title="DATE_TRUNC: свернуть дату до начала периода" goal="посмотрите три варианта" next="диапазоны">
+  <div slot="intro" class="prose">
+   <p><code class="i">DATE_TRUNC('week', order_date)</code> превращает любую дату в понедельник её недели, <code class="i">'month'</code> — в первое число месяца. По такому столбцу удобно группировать: это и есть «ключ периода» из урока 2.5, только в базе.</p>
+   <p>Почему не EXTRACT(MONTH)? Он вернёт 11 и для ноября 2025, и для ноября 2026 — месяцы разных лет сольются. DATE_TRUNC помнит год.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Диапазоны" title="Полуинтервал: от и до, не включая" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>В рабочих базах в датах часто есть и время: <code class="i">2026-11-15 10:30</code>. Тогда <code class="i">BETWEEN '2026-11-09' AND '2026-11-15'</code> <b>потеряет</b> заказы 15 ноября после полуночи: строка «2026-11-15 10:30» больше, чем «2026-11-15».</p>
+   <p>Надёжное правило — <b>полуинтервал</b>: <code class="i">order_date &gt;= '2026-11-09' AND order_date &lt; '2026-11-16'</code> — «с начала 9-го и до начала 16-го». Оно работает и для дат, и для даты со временем.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Отчёты по времени" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">В первых двух заданиях порядок строк проверяется: периоды — по возрастанию.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'parts', l: 'Год, месяц, день', q: 'SELECT order_id, order_date,\n  EXTRACT(YEAR FROM order_date) AS y,\n  EXTRACT(MONTH FROM order_date) AS m,\n  EXTRACT(DAY FROM order_date) AS d\nFROM orders;', say: () => 'Каждая часть — отдельное число.' },
+    { k: 'isodow', l: 'ISODOW', q: 'SELECT order_id, order_date, EXTRACT(ISODOW FROM order_date) AS dow\nFROM orders;', say: () => '2 ноября 2026 — понедельник: 1. Воскресенье — 7.' },
+    { k: 'dow', l: 'DOW (с воскресенья)', q: 'SELECT order_id, order_date, EXTRACT(DOW FROM order_date) AS dow\nFROM orders;', say: () => 'Здесь воскресенье — 0, понедельник — 1, суббота — 6. Для отчётов по неделям удобнее ISODOW.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'week', l: 'Начало недели', q: "SELECT order_id, order_date, DATE_TRUNC('week', order_date) AS week\nFROM orders;", say: () => 'Все даты недели превратились в её понедельник: 2 и 9 ноября.' },
+    { k: 'byweek', l: 'Выручка по неделям', q: "SELECT DATE_TRUNC('week', order_date) AS week, SUM(amount) AS total\nFROM orders\nGROUP BY week\nORDER BY week;", say: () => 'Две недели — две строки. Группировать по псевдониму можно и в PostgreSQL, и в SQLite.' },
+    { k: 'month', l: 'Начало месяца', q: "SELECT DATE_TRUNC('month', order_date) AS month, COUNT(*) AS orders_count\nFROM orders\nGROUP BY month;", say: () => 'Все заказы ноябрьские — одна строка «2026-11-01». В PostgreSQL DATE_TRUNC возвращает дату со временем: 2026-11-01 00:00:00.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'between', l: 'BETWEEN с временем', q: "WITH t(ts) AS (VALUES ('2026-11-14 23:59'), ('2026-11-15 10:30'), ('2026-11-16 08:00'))\nSELECT ts\nFROM t\nWHERE ts BETWEEN '2026-11-14' AND '2026-11-15';", say: () => 'Заказ 15 ноября в 10:30 потерян: «2026-11-15 10:30» больше, чем «2026-11-15». Три момента времени заданы прямо в запросе — конструкцию WITH разберём в разделе 4.' },
+    { k: 'half', l: 'Полуинтервал', q: "WITH t(ts) AS (VALUES ('2026-11-14 23:59'), ('2026-11-15 10:30'), ('2026-11-16 08:00'))\nSELECT ts\nFROM t\nWHERE ts >= '2026-11-14' AND ts < '2026-11-16';", say: () => 'Оба заказа — 14 и 15 ноября — на месте, 16-е отсечено.' },
+    { k: 'week2', l: 'Вторая неделя ноября', q: "SELECT order_id, order_date\nFROM orders\nWHERE order_date >= '2026-11-09' AND order_date < '2026-11-16';", say: () => 'Пять заказов с 9 по 15 ноября включительно.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Добавьте <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '3.12', [
+    { id: 'weekly', title: 'Выручка по неделям', brief: 'Неделя <code class="i">week</code> (понедельник) и выручка без отмен <code class="i">revenue</code>, по возрастанию недели.', need: 'Ожидается: 2 строки × 2 столбца: week, revenue', solution: "SELECT DATE_TRUNC('week', order_date) AS week, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY week ORDER BY week", ordered: true,
+      hints: ["<code>DATE_TRUNC('week', order_date) AS week</code>, затем GROUP BY week и ORDER BY week."], why: (q, r) => col('week')(q, r) ?? col('revenue')(q, r) ?? (r.rows.some((x) => x[1] === 230300 || x[1] === 145900) ? 'Суммы включают отменённые заказы. Добавьте WHERE по статусу.' : null), ok: 'Неделя 2 ноября — 98 300 ₸, неделя 9 ноября — 133 600 ₸.' },
+    { id: 'dow', title: 'По дням недели', brief: 'День недели <code class="i">dow</code> (понедельник = 1) и число заказов <code class="i">orders_count</code>, по возрастанию дня.', need: 'Ожидается: 7 строк × 2 столбца: dow, orders_count', solution: 'SELECT EXTRACT(ISODOW FROM order_date) AS dow, COUNT(*) AS orders_count FROM orders GROUP BY dow ORDER BY dow', ordered: true,
+      hints: ['Понедельник = 1 — это ISODOW.'], why: (q, r) => col('dow')(q, r) ?? (/\bdow\s+from/i.test(q) && !/isodow/i.test(q) ? 'DOW считает с воскресенья (= 0). Для «понедельник = 1» нужен ISODOW.' : null), ok: 'Больше всего заказов в понедельник, четверг и воскресенье — по два. На 10 заказах выводов о сезонности не делают, но запрос тот же, что на миллионе.' },
+    { id: 'range', title: 'Вторая неделя', brief: 'Номер и дата заказов <b>с 9 по 15 ноября включительно</b>. Используйте полуинтервал.', need: 'Ожидается: 5 строк × 2 столбца: order_id, order_date', solution: "SELECT order_id, order_date FROM orders WHERE order_date >= '2026-11-09' AND order_date < '2026-11-16'",
+      hints: ["<code>order_date &gt;= '2026-11-09' AND order_date &lt; '2026-11-16'</code>"], why: (q, r) => (r.rows.length === 4 && /<\s*'2026-11-15'/.test(q) ? 'Заказ 15 ноября потерян: «&lt; 15-го» не включает сам день 15-го. Верхняя граница полуинтервала — начало следующего дня: &lt; \'2026-11-16\'.' : null), ok: 'Пять заказов. Такой шаблон периода переносится без изменений в любой отчёт.' },
+  ], ['SELECT', 'FROM', 'orders', 'WHERE', 'GROUP BY', 'ORDER BY', 'DATE_TRUNC', 'EXTRACT', 'ISODOW', 'FROM', 'COUNT', 'SUM', '(', ')', 'AS', '>=', '<', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: "Что вернёт <code class=\"i\">DATE_TRUNC('month', '2026-11-15')</code> в PostgreSQL?", o: ['15', '11', '2026-11-01 00:00:00', 'ноябрь'], a: 2,
+      e: 'DATE_TRUNC «обрезает» дату до начала периода и возвращает дату-время.' },
+    { q: 'Почему для группировки по месяцам лучше DATE_TRUNC, а не EXTRACT(MONTH)?', o: ['EXTRACT медленнее', 'EXTRACT(MONTH) не помнит год: ноябри разных лет сольются', 'EXTRACT не работает в GROUP BY', 'Разницы нет'], a: 1,
+      e: 'Та же причина, по которой в уроке 2.5 ключ месяца был «2026-11», а не 11.' },
+    { q: 'Как надёжно выбрать заказы за 15 ноября, если в столбце дата и время?', o: ["order_date = '2026-11-15'", "order_date BETWEEN '2026-11-15' AND '2026-11-15'", "order_date >= '2026-11-15' AND order_date < '2026-11-16'", "EXTRACT(DAY FROM order_date) = 15"], a: 2, code: true,
+      e: 'Полуинтервал «с начала дня до начала следующего». Вариант с EXTRACT(DAY) захватит 15-е число всех месяцев.' },
+    { q: 'Что вернёт <code class="i">EXTRACT(ISODOW FROM order_date)</code> для воскресенья?', o: ['0', '1', '7', '6'], a: 2,
+      e: 'ISODOW: понедельник = 1, воскресенье = 7. DOW вернул бы 0.' },
+  ], {
+    lessonId: '3.12', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>EXTRACT</b>Части даты; ISODOW — понедельник = 1.</div><div><b>DATE_TRUNC</b>Начало периода — ключ для группировки.</div><div><b>Полуинтервал</b>&gt;= начало И &lt; начало следующего.</div><div><b>PostgreSQL</b>Разность дат и INTERVAL — в практикуме 3.13.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l312-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l312-q .kw{color:#8fb0ff;font-weight:700}.l312-q .s{color:#7fe3b0}
+</style>

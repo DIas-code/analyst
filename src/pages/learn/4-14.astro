@@ -1,0 +1,305 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+import { orders, ordersLate, customers, products, orderItems } from '../../data/shop';
+const steps = ['Задание', 'Данные и инструмент', 'Запросы и числа', 'Отчёт и разбор', 'Проверка'];
+const T = steps.length;
+
+/* ---------- правильные ответы считаются из данных при сборке ---------- */
+const month = [...orders, ...ordersLate];
+const valid = month.filter((o) => o.status !== 'Отменён');
+const sum = (a: { amount: number }[]) => a.reduce((s, o) => s + o.amount, 0);
+const revenue = sum(valid);
+const avg = Math.round(revenue / valid.length);
+const cancelPct = Math.round((1000 * month.filter((o) => o.status === 'Отменён').length) / month.length) / 10;
+const byCat = new Map<string, number>(); for (const o of valid) byCat.set(o.category, (byCat.get(o.category) ?? 0) + o.amount);
+const [bestCat, bestCatRev] = [...byCat].sort((a, b) => b[1] - a[1])[0];
+const perCust = new Map<string, { n: number; s: number }>(); for (const o of valid) { const c = perCust.get(o.customer_id) ?? { n: 0, s: 0 }; c.n++; c.s += o.amount; perCust.set(o.customer_id, c); }
+const repeatRev = [...perCust.values()].filter((c) => c.n > 1).reduce((s, c) => s + c.s, 0);
+const repeatShare = Math.round((1000 * repeatRev) / revenue) / 10;
+const validIds = new Set(orders.filter((o) => o.status !== 'Отменён').map((o) => o.order_id));
+const units = orderItems.filter((i) => validIds.has(i.order_id)).reduce((s, i) => s + i.qty, 0);
+const unitsAll = orderItems.reduce((s, i) => s + i.qty, 0);
+const ANS = { revenue, avg, cancelPct, bestCat, bestCatRev, repeatShare, units, unitsAll, revenueAll: sum(month), revenueFirst: sum(orders.filter((o) => o.status !== 'Отменён')) };
+// самопроверка: числа совпадают с независимым расчётом в уроках 4.6 и 4.9
+if (revenue !== 278700 || repeatShare !== 42.4 || units !== 16) throw new Error('4.14: ответы не сходятся с уроками 4.6–4.9');
+
+const nf = (v: number) => v.toLocaleString('ru-RU');
+const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
+const ord = (rows: typeof orders) => rows.map((o) => `  (${o.order_id}, ${q(o.customer_id)}, ${q(o.customer)}, ${q(o.city)}, ${q(o.category)}, ${o.amount}, ${q(o.status)}, DATE ${q(o.order_date)})`).join(',\n');
+const ordCols = `order_id integer PRIMARY KEY, customer_id text, customer text, city text, category text, amount integer, status text, order_date date`;
+const PG = `-- Учебная база магазина: все данные вымышлены.
+CREATE TABLE customers (customer_id text PRIMARY KEY, name text, city text, phone text, registered date, subscribed boolean);
+INSERT INTO customers VALUES
+${customers.map((c) => `  (${q(c.customer_id)}, ${q(c.name)}, ${q(c.city)}, ${q(c.phone)}, DATE ${q(c.registered)}, ${c.subscribed})`).join(',\n')};
+
+CREATE TABLE products (product_id text PRIMARY KEY, product text, category text, price integer);
+INSERT INTO products VALUES
+${products.map((p) => `  (${q(p.product_id)}, ${q(p.product)}, ${q(p.category)}, ${p.price})`).join(',\n')};
+
+CREATE TABLE orders (${ordCols});
+INSERT INTO orders VALUES
+${ord(orders)};
+
+CREATE TABLE orders_late (${ordCols});
+INSERT INTO orders_late VALUES
+${ord(ordersLate)};
+
+CREATE TABLE order_items (item_id integer PRIMARY KEY, order_id integer, product_id text, qty integer, price integer);
+INSERT INTO order_items VALUES
+${orderItems.map((i) => `  (${i.item_id}, ${i.order_id}, ${q(i.product_id)}, ${i.qty}, ${i.price})`).join(',\n')};`;
+---
+<Lesson id="4.14" steps={steps} minutes={120}
+  lead="Финал раздела SQL: настоящий маленький проект. Руководитель просит итоги ноября. Вы уточняете определения, пишете запросы в настоящем PostgreSQL, проверяете их и оформляете отчёт, который можно положить в портфолио. Сайт сверит только итоговые числа — запросы и отчёт остаются вашими.">
+ <Fragment slot="card">
+  <div class="l414-hc">
+   <p class="from">Руководитель · 1 декабря</p>
+   <p>«Подготовьте, пожалуйста, итоги ноября: сколько заработали, какой средний чек, сколько отмен, что продаётся лучше всего и насколько мы держимся на постоянных клиентах. Нужна страница с цифрами и выводами».</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Задание" title="Превратите просьбу в определения" goal="сопоставьте вопросы с определениями" next="данные и инструмент">
+  <div slot="intro" class="prose">
+   <p>Первое, что делает аналитик (урок 1.2 и 3.13), — договаривается об определениях. Для этого отчёта они такие:</p>
+   <ul>
+    <li><b>Период</b> — весь ноябрь: таблицы <code class="i">orders</code> (1–15 ноября) и <code class="i">orders_late</code> (16–30 ноября).</li>
+    <li><b>Выручка</b> — сумма заказов без отменённых; <b>средний чек</b> — выручка, делённая на число неотменённых заказов, округлённая до тенге.</li>
+    <li><b>Доля отмен</b> — отменённые заказы от всех заказов месяца, по количеству, в процентах с одним знаком.</li>
+    <li><b>Лучшая категория</b> — по выручке, по категории заказа (<code class="i">orders.category</code>).</li>
+    <li><b>Повторный клиент</b> — 2 и более неотменённых заказа за месяц; считаем долю выручки от таких клиентов.</li>
+    <li><b>Штуки</b> — по позициям <code class="i">order_items</code>; позиции есть только для заказов 1–15 ноября.</li>
+   </ul>
+   <p>Сопоставьте вопросы руководителя с показателями.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Данные и инструмент" title="Создайте базу в PostgreSQL" goal="подготовьте базу" next="запросы и числа">
+  <div slot="intro" class="prose">
+   <ol>
+    <li>Откройте онлайн-песочницу PostgreSQL — например, <a href="https://www.db-fiddle.com/" target="_blank" rel="noopener">DB Fiddle</a> (PostgreSQL в списке баз) — или PostgreSQL на компьютере с любым клиентом (DBeaver, pgAdmin).</li>
+    <li>Скопируйте скрипт: он создаёт пять таблиц учебного магазина. Все данные вымышлены — их можно публиковать в портфолио.</li>
+    <li>Проверьте загрузку: <code class="i">SELECT COUNT(*) FROM orders</code> — 10, <code class="i">orders_late</code> — 4, <code class="i">order_items</code> — 18.</li>
+   </ol>
+  </div>
+  <div class="l414-script">
+   <div class="l414-bar"><span>Скрипт PostgreSQL · 5 таблиц</span><button class="ghost" type="button" id="copy">Скопировать скрипт</button></div>
+   <pre class="sql" id="pg">{PG}</pre>
+  </div>
+  <details class="panel l414-sand" id="sandBox">
+   <summary>Черновик на сайте — если нужно быстро проверить идею</summary>
+   <p class="mute" style="margin-top:8px">Учебная SQLite с теми же таблицами. Это черновик: здесь нет проверки и подсказок, а запросы для отчёта пишите в PostgreSQL.</p>
+   <textarea id="sand" class="l414-ta" spellcheck="false" aria-label="Черновик запроса">SELECT COUNT(*) AS orders_count FROM orders_late;</textarea>
+   <div class="acts"><button class="btn" type="button" id="sandRun">Выполнить</button></div>
+   <div id="sandOut" aria-live="polite"></div>
+  </details>
+  <div class="actions" style="margin-top:14px"><button class="primary" type="button" id="ready">База создана, проверка загрузки сошлась</button></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Запросы и числа" title="Напишите запросы и сверьте числа" goal="сверьте шесть чисел" next="отчёт и разбор">
+  <div slot="intro" class="prose">
+   <p>На каждый показатель — свой запрос. Сохраняйте их в файл или в README проекта: они войдут в портфолио. Длинные — шагами через WITH (урок 4.6). Каждый результат проверьте одним контрольным запросом (урок 4.10).</p>
+  </div>
+  <div class="l414-grid">
+   <div class="panel"><p class="ph">1. Выручка ноября</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">2. Средний чек</p><div id="n2"></div></div>
+   <div class="panel"><p class="ph">3. Доля отмен, %</p><div id="n3"></div></div>
+   <div class="panel"><p class="ph">4. Выручка лучшей категории</p><div id="n4"></div></div>
+   <div class="panel"><p class="ph">5. Доля выручки повторных клиентов, %</p><div id="n5"></div></div>
+   <div class="panel"><p class="ph">6. Продано штук (1–15 ноября, без отмен)</p><div id="n6"></div></div>
+  </div>
+  <div class="extool">
+   <h4>Что проверяет сайт</h4>
+   <ul>
+    <li><span class="yes">Проверяется:</span> шесть введённых чисел совпадают с правильным расчётом по определениям из шага 1.</li>
+    <li><span class="no">Не проверяется:</span> ваши запросы, их стиль и проверки — сайт их не видит. Совпавшее число говорит, что расчёт, скорее всего, верен, но не гарантирует, что запрос понятен и устойчив к другим данным.</li>
+   </ul>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Отчёт и разбор" title="Оформите отчёт для портфолио" goal="пройдите самопроверку и откройте разбор" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Отчёт — README в репозитории или документ со ссылкой. Структура: задача → данные и определения → ключевые цифры → выводы с цифрами → рекомендации → ограничения → запросы. <b>Самопроверка: сайт ваш отчёт не видит.</b> Отмечайте только то, что действительно сделано.</p>
+  </div>
+  <fieldset class="panel l414-rub" id="rub">
+   <legend class="ph">Критерии отчёта</legend>
+   <label class="sw"><input type="checkbox"> В начале — задача одной фразой и для кого отчёт</label>
+   <label class="sw"><input type="checkbox"> Определения показателей записаны (выручка, отмены, повторный клиент)</label>
+   <label class="sw"><input type="checkbox"> Ключевые цифры — в начале, с единицами измерения</label>
+   <label class="sw"><input type="checkbox"> Три вывода, и каждый опирается на цифру</label>
+   <label class="sw"><input type="checkbox"> Есть рекомендация: что сделать руководителю</label>
+   <label class="sw"><input type="checkbox"> Ограничения: вторая половина месяца — 4 заказа, позиции только за 1–15 ноября, малые числа</label>
+   <label class="sw"><input type="checkbox"> Все запросы приложены, оформлены и с комментариями «почему»</label>
+   <label class="sw"><input type="checkbox"> К каждому показателю есть контрольная проверка</label>
+   <label class="sw"><input type="checkbox"> Данные вымышленные; в отчёте нет телефонов и других персональных данных</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+  <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать пример разбора</button></div>
+  <div id="example" hidden>
+   <div class="panel l414-ex">
+    <p class="ph">Пример разбора</p>
+    <h3>Ноябрь: {nf(revenue)} ₸ выручки, 42% — от двух постоянных клиентов</h3>
+    <div class="l414-kpi">
+     <div><b>{nf(revenue)} ₸</b><span>выручка без отмен</span></div>
+     <div><b>{nf(avg)} ₸</b><span>средний чек</span></div>
+     <div><b>{cancelPct.toLocaleString('ru-RU')}%</b><span>заказов отменено</span></div>
+     <div><b>{repeatShare.toLocaleString('ru-RU')}%</b><span>выручки — повторные клиенты</span></div>
+    </div>
+    <h4>Выводы</h4>
+    <ol>
+     <li><b>{bestCat}</b> — лучшая категория: {nf(bestCatRev)} ₸, почти половина выручки. Основной вклад — два крупных заказа (колонка и наушники).</li>
+     <li>Двое повторных клиентов (C001 и C007) дали {repeatShare.toLocaleString('ru-RU')}% выручки. Удержание этих клиентов важнее, чем кажется по их числу.</li>
+     <li>Отменено 2 заказа из 14 ({cancelPct.toLocaleString('ru-RU')}%), но среди них самый крупный заказ месяца — смартфон на 132 000 ₸. В деньгах отмены — треть потенциальной выручки.</li>
+    </ol>
+    <h4>Рекомендация</h4>
+    <p>Разобрать причину отмены заказа 1004 (смартфон с аксессуарами) и проверить, нет ли проблем с наличием или оплатой дорогой электроники.</p>
+    <h4>Ограничения</h4>
+    <p>Во второй половине месяца всего 4 заказа — выглядит как неполная выгрузка; сравнения «первая половина против второй» делать нельзя, пока это не подтверждено. Позиции есть только для 1–15 ноября. Все числа малы: проценты меняются от одного заказа.</p>
+    <h4>Запросы</h4>
+    <pre class="sql">{`-- Выручка, средний чек: отмены не входят по определению отчёта
+WITH month AS (
+  SELECT * FROM orders
+  UNION ALL
+  SELECT * FROM orders_late
+)
+SELECT SUM(amount) AS revenue,
+       ROUND(AVG(amount)) AS avg_check
+FROM month
+WHERE status <> 'Отменён';
+
+-- Доля отмен по количеству, %
+WITH month AS (SELECT status FROM orders UNION ALL SELECT status FROM orders_late)
+SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'Отменён') / COUNT(*), 1) AS cancel_pct
+FROM month;
+
+-- Доля выручки повторных клиентов, %
+WITH month AS (
+  SELECT customer_id, amount FROM orders WHERE status <> 'Отменён'
+  UNION ALL
+  SELECT customer_id, amount FROM orders_late WHERE status <> 'Отменён'
+),
+per_customer AS (
+  SELECT customer_id, COUNT(*) AS orders_count, SUM(amount) AS total
+  FROM month GROUP BY customer_id
+)
+SELECT ROUND(100.0 * SUM(total) FILTER (WHERE orders_count > 1) / SUM(total), 1) AS repeat_share
+FROM per_customer;`}</pre>
+    <p class="mute">FILTER — возможность PostgreSQL (урок 4.12); в учебной SQLite вместо неё используйте SUM(CASE …).</p>
+   </div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script type="application/json" id="ans" is:inline set:html={JSON.stringify(ANS)} />
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { runSql } from '../../lib/sql';
+  import { resultTable } from '../../lib/sqleditor';
+  import * as P from '../../lib/progress';
+  import { $, msg, esc } from '../../lib/dom';
+
+  const A = JSON.parse($('ans').textContent!);
+  const L = createLesson();
+
+  const O = [{ v: 'rev', l: 'Выручка' }, { v: 'avg', l: 'Средний чек' }, { v: 'cancel', l: 'Доля отмен' }, { v: 'cat', l: 'Лучшая категория' }, { v: 'repeat', l: 'Доля повторных клиентов' }];
+  const W: Record<string, string> = { rev: 'Выручка отвечает на «сколько заработали».', avg: 'Средний чек — про размер одного заказа.', cancel: 'Доля отмен — про потерянные заказы.', cat: 'Категория — про то, что продаётся.', repeat: 'Повторные клиенты — про удержание.' };
+  const it = (q: string, a: string, ok: string) => ({ q, a, why: W, ok });
+  classify($('cls'), {
+    lessonId: '4.14', exId: 'defs', label: 'Показатель', options: O,
+    items: [
+      it('«Сколько заработали?»', 'rev', 'Выручка без отмен за весь ноябрь.'),
+      it('«Какой средний чек?»', 'avg', 'Выручка / число неотменённых заказов.'),
+      it('«Сколько отмен?»', 'cancel', 'Доля по количеству заказов. В отчёте полезно дать и сумму отмен.'),
+      it('«Что продаётся лучше всего?»', 'cat', 'По выручке. Можно дополнить штуками по товарам.'),
+      it('«Насколько держимся на постоянных клиентах?»', 'repeat', 'Доля выручки от клиентов с 2+ заказами.'),
+    ],
+    success: 'Пять вопросов — пять точных показателей. Теперь каждую цифру можно посчитать однозначно.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('pg').textContent ?? ''); $('copy').textContent = 'Скопировано'; }
+    catch { const s = getSelection(); const rg = document.createRange(); rg.selectNodeContents($('pg')); s?.removeAllRanges(); s?.addRange(rg); $('copy').textContent = 'Выделено — нажмите Ctrl+C'; }
+    setTimeout(() => ($('copy').textContent = 'Скопировать скрипт'), 2500);
+  });
+  const sandRun = async () => {
+    const r = await runSql(($('sand') as HTMLTextAreaElement).value);
+    $('sandOut').innerHTML = 'message' in r ? msg('bad', 'Ошибка', esc(r.message)) : resultTable(r);
+  };
+  $('sandRun').addEventListener('click', sandRun);
+  $('sand').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && ((e as KeyboardEvent).ctrlKey || (e as KeyboardEvent).metaKey)) { e.preventDefault(); sandRun(); } });
+  const readySaved = P.ex('4.14', 'ready').solved;
+  const markReady = () => { L.goal(2, 1, 1); $('ready').textContent = 'Отмечено'; P.setEx('4.14', 'ready', { solved: true, attempts: 1 }); };
+  $('ready').addEventListener('click', markReady);
+  if (readySaved) markReady(); else L.goal(2, 0, 1);
+
+  let got = 0; const g3 = () => L.goal(3, ++got, 6);
+  const fmt = (v: number) => v.toLocaleString('ru-RU');
+  const base = { lessonId: '4.14', checkLabel: 'Сверить число', winTitle: 'Число совпало', onSolved: g3 };
+  numberAnswer($('n1'), { ...base, exId: 'rev', label: 'Выручка:', unit: '₸', answer: A.revenue,
+    wrong: [{ v: A.revenueAll, msg: `${fmt(A.revenueAll)} — с отменёнными заказами. По определению они не входят в выручку.` }, { v: A.revenueFirst, msg: `${fmt(A.revenueFirst)} — только 1–15 ноября. Добавьте orders_late через UNION ALL.` }],
+    success: `${fmt(A.revenue)} ₸ — выручка ноября без отмен.` });
+  numberAnswer($('n2'), { ...base, exId: 'avg', label: 'Средний чек:', unit: '₸', answer: A.avg, tol: 1,
+    wrong: [{ v: Math.round(A.revenueAll / 14), msg: 'Это средний чек с отменёнными заказами.', tol: 1 }, { v: Math.round(A.revenueFirst / 8), msg: 'Это средний чек только за 1–15 ноября.', tol: 1 }],
+    success: `${fmt(A.avg)} ₸ — ${fmt(A.revenue)} ₸ на 12 заказов.` });
+  numberAnswer($('n3'), { ...base, exId: 'cancel', label: 'Доля отмен:', unit: '%', answer: A.cancelPct, tol: 0.05,
+    wrong: [{ v: 20, msg: '20% — это 2 из 10, только первая половина месяца. Знаменатель — все 14 заказов ноября.' }, { v: 14, msg: 'Похоже, деление целых чисел отбросило дробь (урок 3.7). Умножьте на 100.0.' }],
+    success: `${String(A.cancelPct).replace('.', ',')}% — 2 из 14 заказов.` });
+  numberAnswer($('n4'), { ...base, exId: 'cat', label: 'Выручка категории:', unit: '₸', answer: A.bestCatRev,
+    wrong: [{ v: A.bestCatRev + 132000, msg: 'Сумма включает отменённый смартфон на 132 000 ₸.' }, { v: 125400, msg: 'Это выручка Электроники только за 1–15 ноября. Во второй половине — ещё заказ 1014.' }],
+    success: `${A.bestCat} — ${fmt(A.bestCatRev)} ₸, почти половина выручки месяца.` });
+  numberAnswer($('n5'), { ...base, exId: 'repeat', label: 'Доля:', unit: '%', answer: A.repeatShare, tol: 0.05,
+    wrong: [{ v: 27.9, msg: 'Знаменатель — выручка с отменами (423 000). Для доли нужна выручка без отмен.', tol: 0.05 }, { v: 0, msg: 'Ноль — похоже, только одна таблица: в первой половине месяца повторных заказов нет.' }],
+    success: `${String(A.repeatShare).replace('.', ',')}% выручки — от двух клиентов с повторными заказами.` });
+  numberAnswer($('n6'), { ...base, exId: 'units', label: 'Штук:', answer: A.units,
+    wrong: [{ v: A.unitsAll, msg: `${A.unitsAll} — с позициями отменённых заказов 1004 и 1008. Присоедините orders и исключите отмены.` }, { v: 13, msg: 'Это число позиций (строк) без отмен, а не штук. Нужна SUM(qty).' }],
+    success: `${A.units} штук в неотменённых заказах 1–15 ноября.` });
+  L.goal(3, 0, 6);
+
+  let opened = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = n === all.length ? 'Все критерии отмечены вами. Сравните отчёт с примером разбора ниже.' : `Отмечено ${n} из ${all.length}. Неотмеченные пункты — что стоит доделать.`; L.goal(4, (n === all.length ? 1 : 0) + (opened ? 1 : 0), 2); P.setEx('4.14', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); $('showEx').textContent = ex.hidden ? 'Показать пример разбора' : 'Скрыть пример разбора'; rub(); });
+  rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему определения показателей стоит записать в отчёт?', o: ['Для объёма', 'Чтобы читатель понимал, что именно посчитано, и мог повторить расчёт', 'Так требует PostgreSQL', 'Не стоит'], a: 1,
+      e: '«Выручка» без определения — источник споров. С определением цифру можно проверить.' },
+    { q: 'Во второй половине месяца 4 заказа против 10 в первой. Какой вывод корректен?', o: ['Продажи упали в 2,5 раза', 'Сначала проверить полноту данных; без этого сравнивать половины нельзя', 'Нужно закрыть магазин', 'Это сезонность'], a: 1,
+      e: 'Резкое изменение — повод проверить данные, прежде чем делать бизнес-вывод (урок 4.10).' },
+    { q: 'Что из этого не стоит класть в портфолио?', o: ['Запросы с комментариями', 'Выгрузку с реальными телефонами клиентов работодателя', 'Отчёт с выводами', 'Описание ограничений'], a: 1,
+      e: 'Реальные персональные и коммерческие данные публиковать нельзя (урок 1.8). Учебные вымышленные данные — можно.' },
+    { q: 'Число на сайте совпало. Что это гарантирует?', o: ['Что запрос идеален', 'Что расчёт на этих данных, скорее всего, верен; качество запроса и отчёта — на вашей самопроверке', 'Что отчёт готов', 'Ничего'], a: 1,
+      e: 'Сайт сверяет только число. Понятность запросов и отчёта проверяете вы — по критериям.' },
+  ], {
+    lessonId: '4.14', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Определения</b>Сначала договориться, что считаем.</div><div><b>PostgreSQL</b>Запросы шагами, с проверками.</div><div><b>Отчёт</b>Цифры → выводы → рекомендация → ограничения.</div><div><b>Портфолио</b>Только вымышленные или открытые данные.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l414-hc{color:#dfe6ff;font-size:14px}
+ .l414-hc .from{font-size:12px;color:#98a6d6;margin-bottom:6px}
+ .l414-script{margin-top:18px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+ .l414-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:var(--zone);font-size:14px}
+ .l414-script pre{margin:0;border-radius:0;max-height:300px;overflow:auto}
+ .l414-sand{margin-top:14px}
+ .l414-sand summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+ .l414-ta{width:100%;min-height:110px;margin-top:10px;font:14px/1.6 "JetBrains Mono",monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+ .l414-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:18px}
+ .l414-rub{margin-top:18px;display:grid;gap:2px}
+ .l414-ex h3{margin:6px 0 12px}.l414-ex h4{margin:16px 0 6px}
+ .l414-ex ol{padding-left:20px;display:grid;gap:6px}
+ .l414-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+ .l414-kpi div{padding:12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column;gap:2px}
+ .l414-kpi b{font-size:20px}.l414-kpi span{font-size:13px;color:var(--mute)}
+</style>

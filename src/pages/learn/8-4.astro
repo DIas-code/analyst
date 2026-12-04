@@ -1,0 +1,128 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Заголовок-вывод', 'Контекст на графике', 'Порядок истории', 'Оцените заголовки', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.4" steps={steps} minutes={25}
+  lead="Заголовок «Выручка по неделям» говорит, что нарисовано. Заголовок «Выручка держится на уровне 0,6–0,8 млн ₸ в неделю, роста нет» говорит, что это значит. Руководитель читает заголовки и пропускает графики — поэтому вывод должен стоять там, где его прочитают. Плюс контекст на самом графике: план, норма, отмеченное событие.">
+ <Fragment slot="card">
+  <div class="l84-hc">
+   <p class="bad">Выручка по неделям</p>
+   <p class="good">Две недели из четырёх выше плана — но тренда нет</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Заголовок-вывод" title="Заголовок говорит главное" goal="посмотрите три заголовка" next="контекст на графике">
+  <div slot="intro" class="prose">
+   <p>Сравните три заголовка к одному и тому же графику. Хороший заголовок-вывод: конкретный (с числом), честный (график его подтверждает), короткий (одна строка). Подзаголовок мелким шрифтом объясняет, что именно нарисовано: показатель, период, определение.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div class="chips" role="radiogroup" aria-label="Заголовок" id="c1"></div><div id="v1" style="margin-top:10px"></div><p class="say" id="s1t" aria-live="polite"></p></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Контекст на графике" title="План, норма, отметка" goal="посмотрите три варианта" next="порядок истории">
+  <div slot="intro" class="prose">
+   <p>Число без сравнения ничего не значит (урок 1.2). Линия плана или средней, подпись у важной точки отвечают на вопрос «это хорошо или плохо?» прямо на графике. Ориентир здесь — условный план 800 000 ₸ в неделю.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div class="chips" role="radiogroup" aria-label="Вариант" id="c2"></div><div id="v2" style="margin-top:10px"></div><p class="say" id="s2t" aria-live="polite"></p></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Порядок истории" title="Контекст → находка → следствие → действие" goal="расставьте части истории" next="оцените заголовки">
+  <div slot="intro" class="prose"><p>Слайд или абзац отчёта строят в порядке, удобном читателю: сначала где мы, потом что нашли, почему это важно и что делать. Расставьте части истории про отмены в Астане.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Оцените заголовки" title="Вывод или описание" goal="оцените пять заголовков" next="проверка">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems } from '../../lib/exercises';
+  import { chartSVG } from '../../lib/chart';
+  import { CLEAN } from '../../data/project211';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const valid = CLEAN.filter((o) => o.status !== 'Отменён');
+  const WL = ['02–08.11', '09–15.11', '16–22.11', '23–29.11'];
+  const weeks = WL.map((_, i) => valid.filter((o) => { const d = +o.order_date.slice(8); return d >= 2 + i * 7 && d <= 8 + i * 7; }).reduce((s, o) => s + o.amount, 0));
+  const minI = weeks.indexOf(Math.min(...weeks));
+  type V = { l: string; html: () => string; say: string };
+  const V1: V[] = [
+    { l: 'Описательный', html: () => chartSVG({ kind: 'column', labels: WL, values: weeks, title: 'Выручка по неделям' }), say: 'Правда, но без мысли: читатель сам должен понять, что важно.' },
+    { l: 'Вывод', html: () => chartSVG({ kind: 'column', labels: WL, values: weeks, title: 'Выручка держится на 0,6–0,8 млн ₸ в неделю, роста нет', showValues: true }), say: 'Конкретно, с числами, и график это подтверждает. Подзаголовок добавит: «без отмен, полные недели ноября».' },
+    { l: 'Громкий', html: () => chartSVG({ kind: 'column', labels: WL, values: weeks, title: 'Продажи стремительно растут!' }), say: 'Не подтверждается графиком: четвёртая неделя ниже первой. Такой заголовок подрывает доверие ко всему отчёту.' },
+  ];
+  const V2: V[] = [
+    { l: 'Без контекста', html: () => chartSVG({ kind: 'column', labels: WL, values: weeks, title: 'Выручка по неделям, ₸' }), say: 'Хорошая неделя или плохая — непонятно.' },
+    { l: '+ линия плана', html: () => chartSVG({ kind: 'column', labels: WL, values: weeks, title: 'Две недели из четырёх выше плана', ref: { v: 800000, label: 'план 800 тыс.' } }), say: 'Ответ «хорошо или плохо» — прямо на графике.' },
+    { l: '+ подпись минимума', html: () => chartSVG({ kind: 'column', labels: WL, values: weeks, title: 'Две недели из четырёх выше плана', ref: { v: 800000, label: 'план 800 тыс.' }, note: { i: minI, text: `минимум: ${Math.round(weeks[minI] / 1000)} тыс.` }, highlight: minI }), say: 'Акцент и подпись ведут взгляд к точке, о которой пойдёт разговор дальше.' },
+  ];
+  const mount = (chips: string, plot: string, say: string, V: V[], step: number) => {
+    let cur = -1; const seen = new Set<number>();
+    const draw = (f = false) => {
+      $(chips).innerHTML = V.map((v, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === cur}" tabindex="${i === Math.max(cur, 0) ? 0 : -1}" data-i="${i}">${v.l}</button>`).join('');
+      $(plot).innerHTML = cur < 0 ? '' : V[cur].html(); $(say).textContent = cur < 0 ? '' : V[cur].say;
+      if (f) $(chips).querySelector<HTMLElement>(`[data-i="${cur}"]`)!.focus();
+    };
+    const pick = (i: number, f = false) => { cur = i; seen.add(i); draw(f); L.goal(step, seen.size, V.length); };
+    $(chips).addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pick(+b.dataset.i!); });
+    $(chips).addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); pick((Math.max(cur, 0) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : V.length - 1)) % V.length, true); } });
+    draw(); L.goal(step, 0, V.length);
+  };
+  mount('c1', 'v1', 's1t', V1, 1); mount('c2', 'v2', 's2t', V2, 2);
+
+  orderItems($('ord'), {
+    lessonId: '8.4', exId: 'story',
+    items: ['Контекст: в ноябре отменено 14 заказов из 120 — 11,7%', 'Находка: в Астане отменяют 20% заказов, в Алматы — 4,9%', 'Следствие: Астана теряет около 30% выручки электроники', 'Действие: разобрать причины отмен в Астане за ноябрь и декабрь'],
+    why: ['Сначала общая картина.', 'Главное отличие — с цифрами.', 'Почему это важно для бизнеса.', 'Что делать — конкретно и проверяемо.'],
+    success: 'Контекст → находка → следствие → действие: так руководитель за минуту понимает и проблему, и следующий шаг.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const O = [{ v: 'good', l: 'Хороший заголовок-вывод' }, { v: 'desc', l: 'Только описание' }, { v: 'bad', l: 'Не подтверждается или неясен' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Перечитайте: есть ли в нём вывод с числом, подтверждённый данными?'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '8.4', exId: 'titles', label: 'Оценка', options: O,
+    items: [
+      { q: '«Электроника — 72% выручки ноября»', a: 'good', why: W, ok: 'Конкретно и проверяемо.' },
+      { q: '«Структура выручки по категориям»', a: 'desc', why: W, ok: 'Описывает, но не говорит, что важно.' },
+      { q: '«В Астане отменяют каждый пятый заказ — вчетверо чаще, чем в Алматы»', a: 'good', why: W, ok: 'Вывод и сравнение.' },
+      { q: '«Интересные результаты по городам»', a: 'bad', why: W, ok: 'Что интересного — неясно.' },
+      { q: '«Клиенты обожают наш магазин» — над графиком числа заказов', a: 'bad', why: W, ok: 'Число заказов не говорит об отношении клиентов.' },
+    ],
+    success: 'Заголовок-вывод: конкретный, с числом, подтверждённый графиком.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Какой заголовок лучше?', o: ['«Выручка по городам»', '«Алматы — 42% выручки, вдвое больше Шымкента»', '«Данные по городам»', '«График 1»'], a: 1,
+      e: 'Вывод с числом.' },
+    { q: 'Зачем линия плана на графике?', o: ['Для красоты', 'Чтобы сразу было видно, хорошо это или плохо', 'Чтобы заполнить место', 'Так требует Excel'], a: 1,
+      e: 'Сравнение с ориентиром даёт смысл.' },
+    { q: 'В каком порядке строить историю?', o: ['Действие → контекст', 'Контекст → находка → следствие → действие', 'Находка → график → таблица', 'Как угодно'], a: 1,
+      e: 'Так читателю проще всего.' },
+    { q: 'Заголовок говорит «рост», а график показывает колебания. Что делать?', o: ['Оставить — так интереснее', 'Переписать заголовок под то, что действительно видно', 'Убрать график', 'Сменить цвет'], a: 1,
+      e: 'Недоказанный заголовок подрывает доверие ко всему отчёту.' },
+  ], {
+    lessonId: '8.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Заголовок</b>Вывод с числом; подзаголовок — что нарисовано.</div><div><b>Контекст</b>План, норма, подпись важной точки.</div><div><b>История</b>Контекст → находка → следствие → действие.</div><div><b>Честность</b>Заголовок подтверждён графиком.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l84-hc{display:grid;gap:8px}
+ .l84-hc p{margin:0;padding:10px 12px;border-radius:10px;font-size:15px;font-weight:600}
+ .l84-hc .bad{background:rgba(255,255,255,.07);color:#c6d3ff;text-decoration:line-through}
+ .l84-hc .good{background:rgba(127,227,176,.16);color:#fff}
+</style>

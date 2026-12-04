@@ -1,0 +1,156 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Из списка — в картину', 'Форма', 'Читать гистограмму', 'Что это значит', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="5.1" steps={steps} minutes={20}
+  lead="500 сумм заказов декабря — это 500 чисел, и по списку ничего не понять. Гистограмма раскладывает их по «корзинам» одинаковой ширины и показывает, каких значений много, каких мало и есть ли редкие очень большие. С формы распределения начинается почти любой анализ: от неё зависит, каким средним пользоваться и что считать выбросом.">
+ <Fragment slot="card">
+  <div id="cardHist" class="l51-card"></div>
+  <p class="l51-cap">500 заказов декабря: много небольших, мало крупных — «хвост» вправо.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Из списка — в картину" title="Гистограмма и ширина корзины" goal="попробуйте три ширины корзины" next="форма">
+  <div slot="intro" class="prose">
+   <p>Первые 20 сумм из 500: <span id="first20" class="l51-list"></span>…</p>
+   <p>Гистограмма делит ось сумм на корзины одинаковой ширины — например, 0–5 000, 5 000–10 000 — и рисует столбец высотой «сколько заказов попало». В отличие от столбчатой диаграммы по категориям (урок 2.10), столбцы стоят вплотную: ось X непрерывная.</p>
+   <p>Ширина корзины — ваш выбор, и он меняет картину. Слишком узкие корзины — шум, слишком широкие — всё сливается.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Ширина корзины" id="bw"></div>
+   <div id="h1" style="margin-top:12px"></div>
+   <p class="say" id="say1" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Форма" title="Три типичные формы" goal="определите форму трёх распределений" next="читать гистограмму">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Симметричное</b> — горка с вершиной посередине, левая и правая стороны похожи.</li>
+    <li><b>Скошенное вправо</b> — вершина слева, длинный «хвост» вправо: много небольших значений и немного очень больших. Типично для денег: сумм заказов, зарплат, доходов.</li>
+    <li><b>С двумя пиками</b> — в данных смешаны две группы. Это подсказка: стоит разделить данные и смотреть отдельно.</li>
+   </ul>
+  </div>
+  <div class="l51-three">
+   <figure class="panel"><div id="hA"></div><figcaption>А. Сумма заказа, ₸</figcaption></figure>
+   <figure class="panel"><div id="hB"></div><figcaption>Б. Время доставки по городу, ч</figcaption></figure>
+   <figure class="panel"><div id="hC"></div><figcaption>В. Час оформления заказа</figcaption></figure>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Читать гистограмму" title="Числа с картинки" goal="ответьте на два вопроса" next="что это значит">
+  <div slot="intro" class="prose"><p>Гистограмма сумм с корзиной 5 000 ₸. Наведите курсор на столбец — появится его точное значение; в описании для экранного диктора перечислены все корзины.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="h3"></div></div>
+  <div class="l51-grid">
+   <div class="panel"><p class="ph">Сколько заказов от 5 000 до 10 000 ₸?</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">Сколько заказов на 50 000 ₸ и дороже?</p><div id="q2"></div></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Что это значит" title="Выводы из формы" goal="отметьте верные утверждения" next="проверка">
+  <div slot="intro" class="prose"><p>Какие выводы о суммах заказов декабря следуют из гистограммы?</p></div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { histSVG, bins } from '../../lib/stats';
+  import { DEC_AMOUNTS, DELIVERY_HOURS, ORDER_HOURS } from '../../data/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const tg = (v: number) => (v >= 1000 ? `${nf(v / 1000)}k` : nf(v));
+  $('cardHist').innerHTML = histSVG({ values: DEC_AMOUNTS, width: 5000, from: 0, fmt: tg });
+  $('first20').textContent = DEC_AMOUNTS.slice(0, 20).map(nf).join(', ');
+
+  const W = [{ w: 1000, say: 'Корзина 1 000 ₸: больше 80 узких столбцов, картина «шумит» — соседние столбцы прыгают случайно.' }, { w: 5000, say: 'Корзина 5 000 ₸: видна форма — вершина на 5–15 тыс. и длинный хвост вправо.' }, { w: 10000, say: 'Корзина 10 000 ₸: форма та же, но грубее — детали в начале слились.' }, { w: 40000, say: 'Корзина 40 000 ₸: всего три столбца. Хвост почти не виден — слишком грубо.' }];
+  let cur = 1; const seen = new Set<number>();
+  const drawBw = (focus = false) => {
+    $('bw').innerHTML = W.map((x, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === cur}" tabindex="${i === cur ? 0 : -1}" data-i="${i}">${nf(x.w)} ₸</button>`).join('');
+    $('h1').innerHTML = histSVG({ values: DEC_AMOUNTS, width: W[cur].w, from: 0, unit: 'сумма заказа, ₸', fmt: tg });
+    $('say1').textContent = W[cur].say;
+    if (focus) $('bw').querySelector<HTMLElement>(`[data-i="${cur}"]`)!.focus();
+  };
+  const pick = (i: number, f = false) => { cur = i; seen.add(i); drawBw(f); L.goal(1, Math.min(seen.size, 3), 3); };
+  $('bw').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pick(+b.dataset.i!); });
+  $('bw').addEventListener('keydown', (e) => { const k = e.key; if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); pick((cur + 1) % W.length, true); } if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); pick((cur + W.length - 1) % W.length, true); } });
+  drawBw(); L.goal(1, 0, 3);
+
+  $('hA').innerHTML = histSVG({ values: DEC_AMOUNTS, width: 5000, from: 0, fmt: tg });
+  $('hB').innerHTML = histSVG({ values: DELIVERY_HOURS, width: 2, from: 10 });
+  $('hC').innerHTML = histSVG({ values: ORDER_HOURS, width: 1, from: 0 });
+  const O = [{ v: 'sym', l: 'Симметричное' }, { v: 'right', l: 'Скошено вправо' }, { v: 'two', l: 'Два пика' }];
+  const why = { sym: 'Левая и правая стороны здесь не похожи.', right: 'Длинного хвоста вправо здесь нет.', two: 'Здесь одна вершина.' };
+  classify($('cls'), {
+    lessonId: '5.1', exId: 'shapes', label: 'Форма распределения', options: O,
+    items: [
+      { q: 'А. Сумма заказа', a: 'right', why: { ...why, ok: 'Вершина на 5–15 тыс., хвост тянется до 80 тыс. Деньги почти всегда так распределены.' }, ok: 'Скошено вправо.' },
+      { q: 'Б. Время доставки по городу', a: 'sym', why: { ...why, ok: 'Вершина около 26 часов, стороны похожи.' }, ok: 'Симметричное.' },
+      { q: 'В. Час оформления заказа', a: 'two', why: { ...why, ok: 'Пики в обед и вечером: смешаны «обеденные» и «вечерние» покупатели.' }, ok: 'Два пика.' },
+    ],
+    success: 'Форма подсказывает следующий шаг: для скошенных данных — медиана (урок 5.2), для двух пиков — разделить группы.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  $('h3').innerHTML = histSVG({ values: DEC_AMOUNTS, width: 5000, from: 0, unit: 'сумма заказа, ₸', fmt: tg, highlight: (b) => b.from === 5000 });
+  const B = bins(DEC_AMOUNTS, 5000, 0);
+  const n510 = B.find((b) => b.from === 5000)!.n;
+  const n50 = DEC_AMOUNTS.filter((x) => x >= 50000).length;
+  let g3 = 0; const d3 = () => L.goal(3, ++g3, 2);
+  numberAnswer($('q1'), { lessonId: '5.1', exId: 'read1', label: 'Заказов:', answer: n510, tol: 2,
+    wrong: [{ v: B.find((b) => b.from === 10000)!.n, msg: 'Это соседняя корзина 10 000–15 000. Нужная выделена цветом.', tol: 1 }],
+    success: `${n510} заказов — самая высокая корзина. Это самые частые суммы.`, onSolved: d3 });
+  numberAnswer($('q2'), { lessonId: '5.1', exId: 'read2', label: 'Заказов:', answer: n50, tol: 1,
+    fallback: 'Сложите высоты всех столбцов, начиная с отметки 50k. Наведите курсор на маленькие столбцы — там по несколько заказов.',
+    success: `${n50} заказов из 500 — меньше 4%. Это и есть «хвост»: редкие, но крупные заказы.`, onSolved: d3 });
+  L.goal(3, 0, 2);
+
+  const under25 = DEC_AMOUNTS.filter((x) => x < 25000).length;
+  pickMany($('pick'), {
+    lessonId: '5.1', exId: 'meaning', seed: 3,
+    items: [
+      { q: `Большинство заказов — дешевле 25 000 ₸`, correct: true, why: `${under25} из 500 — ${Math.round(under25 / 5)}%.` },
+      { q: 'У распределения длинный правый хвост: есть редкие крупные заказы', correct: true, why: 'Столбцы тянутся до 80 тыс., хотя большинство заказов до 25 тыс.' },
+      { q: 'Самая частая сумма заказа — около 40 000 ₸', correct: false, why: 'Вершина — 5–10 тыс. На 40 тыс. столбцы низкие.' },
+      { q: 'Если поменять ширину корзины, могут измениться впечатление и видимые детали', correct: true, why: 'Это видно в шаге 1: при 40 000 хвост почти исчез.' },
+      { q: 'Гистограмма — это то же самое, что столбчатая диаграмма выручки по городам', correct: false, why: 'Там категории, здесь — непрерывная ось, разбитая на интервалы. Поэтому столбцы стоят вплотную.' },
+    ],
+    success: 'Читая гистограмму, называйте вершину, хвосты и необычное: второй пик, пустоты, одиночные далёкие столбцы.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что показывает высота столбца гистограммы?', o: ['Сумму значений в корзине', 'Сколько значений попало в корзину', 'Среднее значение', 'Номер корзины'], a: 1,
+      e: 'Высота — количество (или доля) значений в интервале.' },
+    { q: 'Почему столбцы гистограммы стоят вплотную?', o: ['Для красоты', 'Ось X непрерывная: интервалы идут подряд без промежутков', 'Так требует Google Sheets', 'Это ошибка'], a: 1,
+      e: 'Промежуток означал бы «значений между корзинами не бывает».' },
+    { q: 'Распределение зарплат скошено вправо. Что это значит?', o: ['Большинство получает много', 'Много небольших значений и немного очень больших', 'Все зарплаты одинаковые', 'Ошибка в данных'], a: 1,
+      e: 'Длинный хвост — вправо, в сторону больших значений.' },
+    { q: 'На гистограмме два пика. Что сделать в первую очередь?', o: ['Удалить один пик', 'Проверить, не смешаны ли две разные группы, и посмотреть их отдельно', 'Посчитать среднее', 'Увеличить ширину корзины, чтобы пики слились'], a: 1,
+      e: 'Два пика часто означают две группы: утро и вечер, новые и постоянные клиенты, два города.' },
+  ], {
+    lessonId: '5.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Гистограмма</b>Интервалы одинаковой ширины, высота — сколько значений.</div><div><b>Корзина</b>Ширина меняет картину: не шум и не каша.</div><div><b>Формы</b>Симметричная, скошенная вправо, с двумя пиками.</div><div><b>Читать</b>Вершина, хвосты, необычное.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l51-card{background:var(--card);border-radius:10px;padding:6px}
+ .l51-cap{margin-top:10px;font-size:14px;color:#c6d3ff}
+ .l51-list{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mute)}
+ .l51-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:18px}
+ .l51-three figure{margin:0}.l51-three figcaption{font-size:14px;font-weight:600;margin-top:6px}
+ .l51-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}
+</style>

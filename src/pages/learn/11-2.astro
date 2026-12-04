@@ -1,0 +1,154 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Зачем Git', 'Три зоны', 'Что не хранить', 'GitHub для портфолио', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="11.2" steps={steps} minutes={35}
+  lead="«report_final_v3_точно_final.sql» — знакомо? Git хранит историю изменений файлов: каждая версия сохранена с описанием, к любой можно вернуться, видно, что и когда поменялось. GitHub — сайт, где лежат такие репозитории; для аналитика это ещё и витрина портфолио: работодатель открывает ссылку и видит ваши запросы и ноутбуки.">
+ <Fragment slot="card">
+  <pre class="l112-hc">$ git log --oneline
+a3f9c21 Выручка без отменённых
+7b20e04 Добавлено сравнение с октябрём
+1c8d5aa Первый запрос: выручка ноября</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Зачем Git" title="Что даёт история изменений" goal="отметьте верное" next="три зоны">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Три зоны" title="Рабочая папка → индекс → коммит" goal="сделайте два коммита" next="что не хранить">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">git add файл</code> — положить изменения в <b>индекс</b>: «это войдёт в следующую версию».</li>
+    <li><code class="i">git commit -m "что сделано"</code> — сохранить версию с описанием.</li>
+    <li><code class="i">git status</code> — что изменено и что в индексе; <code class="i">git log</code> — история.</li>
+   </ul>
+   <p><b>Это модель</b>, а не настоящий Git: она показывает, куда попадают изменения. Настоящий Git вы установите в задании шага 4.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts" id="gb">
+    <button type="button" class="btn ghost" data-a="edit">Изменить revenue.sql</button>
+    <button type="button" class="btn ghost" data-a="add">git add revenue.sql</button>
+    <button type="button" class="btn ghost" data-a="commit">git commit -m "…"</button>
+   </div>
+   <div class="l112-z" id="zones" aria-live="polite"></div>
+   <p class="say" id="gsay"></p>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Что не хранить" title="Файл .gitignore" goal="разберите шесть файлов" next="GitHub для портфолио">
+  <div slot="intro" class="prose">
+   <p>В <code class="i">.gitignore</code> перечисляют то, что Git не должен сохранять. Особенно для публичного репозитория: <b>пароли, ключи и персональные данные туда не попадают никогда</b> — даже если потом удалить файл, он остаётся в истории.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="GitHub для портфолио" title="Опубликуйте свой первый репозиторий" goal="расставьте шаги и отметьте выполненное" next="проверка">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+  <div class="panel colab" style="margin-top:14px">
+   <p class="ph">Задание вне сайта</p>
+   <p>Установите Git (<a href="https://git-scm.com/downloads" target="_blank" rel="noopener">git-scm.com</a>), создайте аккаунт на GitHub и опубликуйте репозиторий с запросами из урока 4.14 и README.</p>
+   <fieldset class="l112-rub" id="rub"><legend class="sr">Что сделано</legend>
+    <label class="sw"><input type="checkbox"> Репозиторий создан, в нём есть README с описанием задачи</label>
+    <label class="sw"><input type="checkbox"> Сделано не меньше трёх коммитов с понятными описаниями</label>
+    <label class="sw"><input type="checkbox"> Есть .gitignore, в репозитории нет паролей и личных данных</label>
+   </fieldset>
+   <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> только порядок шагов выше.</li><li><span class="no">Не проверяется:</span> ваш репозиторий — сайт его не видит. Галочки — ваша самопроверка.</li></ul></div>
+   <p class="say" id="rubSay" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, orderItems } from '../../lib/exercises';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '11.2', exId: 'why', seed: 1,
+    items: [
+      { q: 'Можно вернуться к любой сохранённой версии запроса', correct: true, why: 'Каждый коммит — снимок.' },
+      { q: 'Видно, что и когда изменилось и почему (описание коммита)', correct: true, why: '«Почему в октябре цифра другая?» — ответ в истории.' },
+      { q: 'Git автоматически проверяет, что запрос верен', correct: false, why: 'Git хранит, а не проверяет.' },
+      { q: 'Репозиторий на GitHub можно показать работодателю ссылкой', correct: true, why: 'Витрина портфолио (урок 12.1).' },
+    ],
+    success: 'История, причины изменений и витрина работ.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const st = { changed: false, staged: false, commits: ['1c8d5aa Первый запрос: выручка ноября'] };
+  const MSG = ['Выручка без отменённых', 'Добавлено сравнение с октябрём', 'Исправлен период', 'Округление до тенге'];
+  let made = 0;
+  const draw = () => {
+    $('zones').innerHTML = `<div><span>Рабочая папка</span>${st.changed && !st.staged ? '<b>revenue.sql · изменён</b>' : '<i>без изменений</i>'}</div><div><span>Индекс</span>${st.staged ? '<b>revenue.sql</b>' : '<i>пусто</i>'}</div><div><span>История (git log)</span>${st.commits.slice().reverse().map((c) => `<code>${c}</code>`).join('')}</div>`;
+  };
+  $('gb').addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return;
+    let say = '';
+    if (a === 'edit') { st.changed = true; st.staged = false; say = 'Файл изменён. git status покажет его красным — изменения ещё не в индексе.'; }
+    if (a === 'add') { if (!st.changed) say = 'Нечего добавлять: файл не изменён.'; else { st.staged = true; say = 'Изменения в индексе. Они войдут в следующий коммит.'; } }
+    if (a === 'commit') { if (!st.staged) say = 'Индекс пуст — Git ответит «nothing to commit». Сначала git add.'; else { const h = Math.random().toString(16).slice(2, 9); st.commits.push(`${h} ${MSG[made % MSG.length]}`); made++; st.changed = false; st.staged = false; say = 'Версия сохранена. Описание отвечает на вопрос «что изменилось».'; L.goal(2, Math.min(made, 2), 2); } }
+    $('gsay').textContent = say; draw();
+  });
+  draw(); L.goal(2, 0, 2);
+
+  const O = [{ v: 'keep', l: 'Хранить в Git' }, { v: 'ignore', l: 'В .gitignore' }];
+  classify($('cls'), {
+    lessonId: '11.2', exId: 'ignore', label: 'Решение', options: O,
+    items: [
+      { q: 'queries/revenue.sql', a: 'keep', why: { ignore: 'Запросы — главное содержимое репозитория.' }, ok: 'Хранить.' },
+      { q: '.env с паролем к базе', a: 'ignore', why: { keep: 'Пароль в публичном репозитории украдут за минуты.' }, ok: 'Никогда в Git.' },
+      { q: 'analysis.ipynb', a: 'keep', why: { ignore: 'Ноутбук — ваша работа.' }, ok: 'Хранить (лучше без огромных выводов).' },
+      { q: 'clients_export.csv с телефонами клиентов', a: 'ignore', why: { keep: 'Персональные данные публиковать нельзя.' }, ok: 'В .gitignore.' },
+      { q: 'README.md', a: 'keep', why: { ignore: 'Описание проекта — лицо репозитория.' }, ok: 'Хранить.' },
+      { q: '.ipynb_checkpoints/ — служебная папка Jupyter', a: 'ignore', why: { keep: 'Автоматические копии — мусор в истории.' }, ok: 'В .gitignore.' },
+    ],
+    success: 'Код и описание — в Git; секреты, персональные данные и служебные файлы — нет.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  let ordered = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, (ordered ? 1 : 0) + (n === all.length ? 1 : 0), 2); P.setEx('11.2', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  orderItems($('ord'), {
+    lessonId: '11.2', exId: 'steps',
+    items: ['git init — создать репозиторий в папке проекта', 'Создать .gitignore', 'git add и git commit — первая версия', 'Создать пустой репозиторий на GitHub', 'git remote add origin … — связать', 'git push — отправить на GitHub'],
+    why: ['Папка становится репозиторием.', 'До первого коммита — чтобы секреты не попали в историю.', 'Первая версия.', 'Место на сайте.', 'Адрес, куда отправлять.', 'Код на GitHub.'],
+    success: '.gitignore — до первого коммита.',
+    onSolved: () => { ordered = true; rub(); },
+  });
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Что делает git add?', o: ['Сохраняет версию', 'Кладёт изменения в индекс для следующего коммита', 'Отправляет на GitHub', 'Создаёт файл'], a: 1,
+      e: 'Сохраняет — commit, отправляет — push.' },
+    { q: 'Хорошее описание коммита?', o: ['«правки»', '«Выручка считается без отменённых заказов»', '«asdf»', '«final»'], a: 1,
+      e: 'Описание отвечает: что изменилось.' },
+    { q: 'Пароль случайно попал в публичный коммит. Достаточно удалить файл новым коммитом?', o: ['Да', 'Нет: он остался в истории — пароль нужно сменить', 'Да, если быстро', 'Нужно удалить аккаунт'], a: 1,
+      e: 'Считайте пароль скомпрометированным.' },
+    { q: 'Зачем аналитику GitHub?', o: ['Только для программистов', 'История работы и портфолио, которое можно показать ссылкой', 'Для хранения больших данных', 'Незачем'], a: 1,
+      e: 'Большие данные в Git не хранят.' },
+  ], {
+    lessonId: '11.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Три зоны</b>Папка → add → индекс → commit → история.</div><div><b>Коммит</b>Описание: что изменилось.</div><div><b>.gitignore</b>Секреты, персональные и служебные файлы.</div><div><b>GitHub</b>push — витрина портфолио.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l112-hc{margin:0;font:13px/1.6 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre;overflow-x:auto}
+ .l112-z{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+ @media (max-width:760px){.l112-z{grid-template-columns:1fr}}
+ .l112-z div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column;gap:4px;min-height:90px}
+ .l112-z span{font-size:13px;color:var(--mute)}.l112-z i{color:var(--mute)}.l112-z code{font:12px "JetBrains Mono",monospace}
+ .l112-rub{display:grid;gap:2px;border:0;padding:0;margin:10px 0}
+</style>

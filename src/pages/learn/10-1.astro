@@ -1,0 +1,130 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Связь не причина', 'Случай против выбора', 'Почему случай работает', 'Если тест невозможен', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="10.1" steps={steps} minutes={25}
+  lead="Подписчики рассылки покупают чаще. Значит, рассылка работает? Не обязательно: подписываются как раз самые активные (урок 5.12). Единственный надёжный способ узнать, что вызывает эффект, — эксперимент: случайно разделить людей на группы и изменить что-то только в одной. Случайность уравнивает группы во всём остальном — даже в том, чего мы не измеряем.">
+ <Fragment slot="card">
+  <div class="l101-hc"><div><span>группа A</span><b>старая кнопка</b></div><div><span>группа B</span><b>новая кнопка</b></div><p>Люди распределены монеткой → разница в покупках вызвана кнопкой</p></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Связь не причина" title="Три объяснения одной связи" goal="разберите три объяснения" next="случай против выбора">
+  <div slot="intro" class="prose"><p>«Подписчики рассылки покупают в 2 раза чаще». Связь может объясняться тремя способами. Только эксперимент различает их.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Случай против выбора" title="Сравните группы ещё до воздействия" goal="разделите пользователей пять раз случайно и посмотрите самоотбор" next="почему случай работает">
+  <div slot="intro" class="prose">
+   <p>519 пользователей приложения (урок 9.1). Сравним группы по тому, что было <b>до</b> любого воздействия, — среднее число событий в октябре. Если группы честные, разница будет маленькой и случайной. «Сами выбрали» — модель самоотбора: подписываются чаще те, кто и так активен.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts"><button class="btn" type="button" id="rand">Разделить случайно</button><button class="btn" type="button" id="self">Группы «сами выбрали»</button></div>
+   <div class="l101-kpi" id="out" aria-live="polite"></div>
+   <div class="l101-log" id="log"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Почему случай работает" title="Что уравнивает рандомизация" goal="отметьте верные утверждения" next="если тест невозможен">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Если тест невозможен" title="Слабые и сильные доказательства" goal="оцените четыре способа" next="проверка">
+  <div slot="intro" class="prose"><p>Не всё можно протестировать: цену в одном городе нельзя поменять «случайной половине», а открытие нового склада не делят монеткой. Тогда используют более слабые сравнения — и честно пишут об их ограничениях.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls2"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { rng } from '../../lib/stats';
+  import { USERS, EVENTS } from '../../data/events';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'cause', l: 'Рассылка вызывает покупки' }, { v: 'rev', l: 'Обратная причинность' }, { v: 'third', l: 'Третья переменная' }];
+  classify($('cls'), {
+    lessonId: '10.1', exId: 'expl', label: 'Объяснение', options: O,
+    items: [
+      { q: 'Письма напоминают о товарах, и люди покупают', a: 'cause', why: { rev: 'Здесь причина — письмо.', third: 'Здесь причина — письмо.' }, ok: 'Это гипотеза, которую хотим проверить.' },
+      { q: 'Кто много покупает, тот и подписывается на рассылку', a: 'rev', why: { cause: 'Направление обратное: покупки ведут к подписке.', third: 'Здесь нет общей причины — одна вещь ведёт к другой.' }, ok: 'Обратная причинность.' },
+      { q: 'Лояльные клиенты и подписываются, и покупают чаще', a: 'third', why: { cause: 'Рассылка здесь может ни на что не влиять.', rev: 'Ни одно не вызывает другое — у обоих общая причина.' }, ok: 'Третья переменная — лояльность.' },
+    ],
+    success: 'По наблюдательным данным три объяснения неразличимы. Эксперимент — различает.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const act = new Map<string, number>(); for (const e of EVENTS) if (e.event_date >= '2026-10-01' && e.event_date < '2026-11-01') act.set(e.user_id, (act.get(e.user_id) ?? 0) + 1);
+  const ids = USERS.map((u) => u.user_id), a = (id: string) => act.get(id) ?? 0;
+  const mean = (xs: string[]) => xs.reduce((s, x) => s + a(x), 0) / xs.length;
+  let seed = 1, rands = 0, selfSeen = false; const log: string[] = [];
+  const show = (A: string[], B: string[], label: string) => {
+    const ma = mean(A), mb = mean(B), d = ((mb - ma) / ma) * 100;
+    $('out').innerHTML = `<div><span>${label}: группа A</span><b>${A.length} чел. · ${nf(Math.round(ma * 10) / 10)} событий</b></div><div><span>группа B</span><b>${B.length} чел. · ${nf(Math.round(mb * 10) / 10)} событий</b></div><div><span>разница до воздействия</span><b>${d >= 0 ? '+' : '−'}${nf(Math.abs(Math.round(d)))}%</b></div>`;
+    log.push(`${label}: ${d >= 0 ? '+' : '−'}${Math.abs(Math.round(d))}%`); $('log').innerHTML = log.map((x) => `<span>${x}</span>`).join('');
+    L.goal(2, Math.min(rands, 5) + (selfSeen ? 1 : 0), 6);
+  };
+  $('rand').addEventListener('click', () => { const r = rng(seed++ * 7919); const A: string[] = [], B: string[] = []; for (const id of ids) (r() < 0.5 ? A : B).push(id); rands++; show(A, B, 'случайно'); });
+  $('self').addEventListener('click', () => { const r = rng(4242); const A: string[] = [], B: string[] = []; for (const id of ids) (r() < Math.min(0.9, 0.15 + a(id) * 0.04) ? B : A).push(id); selfSeen = true; show(A, B, 'сами выбрали'); });
+  L.goal(2, 0, 6);
+
+  pickMany($('pick'), {
+    lessonId: '10.1', exId: 'why', seed: 3,
+    items: [
+      { q: 'Случайное разбиение уравнивает группы и по известным признакам (город, канал), и по неизвестным', correct: true, why: 'Монетке всё равно, кто активен, — поэтому активность распределяется поровну.' },
+      { q: 'После случайного разбиения группы абсолютно одинаковы', correct: false, why: 'Остаются случайные различия — их и оценивает статистика (урок 5.10).' },
+      { q: 'Если группы различаются только воздействием, разница в результате вызвана им (с точностью до случайности)', correct: true, why: 'Это и есть причинный вывод эксперимента.' },
+      { q: 'Можно разделить «по-честному»: старым клиентам — новая кнопка, новым — старая', correct: false, why: 'Тогда группы различаются ещё и возрастом клиента — эффект не отделить.' },
+    ],
+    success: 'Случайность — единственный способ уравнять группы в том, чего мы не знаем.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const O2 = [{ v: 'strong', l: 'Сильное доказательство' }, { v: 'weak', l: 'Слабое — нужны оговорки' }];
+  classify($('cls2'), {
+    lessonId: '10.1', exId: 'alt', label: 'Оценка', options: O2,
+    items: [
+      { q: 'A/B-тест: случайная половина видит новый экран оплаты', a: 'strong', why: { weak: 'Случайное разбиение — эталон причинного вывода.' }, ok: 'Эксперимент.' },
+      { q: '«До и после»: в октябре сменили экран, ноябрь лучше октября', a: 'weak', why: { strong: 'Между месяцами изменилось многое: сезон, реклама, приток (урок 9.8).' }, ok: 'Слабо: сезон и другие изменения.' },
+      { q: 'Новую доставку запустили в Алматы, сравнили с Астаной', a: 'weak', why: { strong: 'Города различаются и без доставки.' }, ok: 'Лучше «разность разностей»: сравнить изменение в Алматы с изменением в Астане за тот же период.' },
+      { q: 'Случайно выбранным 10% клиентов не отправили рассылку (контрольная группа)', a: 'strong', why: { weak: 'Это эксперимент с удержанием группы (holdout).' }, ok: 'Сильно.' },
+    ],
+    success: 'Без случайности — честные оговорки: сезон, отличия групп, другие изменения.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему подписчики рассылки покупают чаще — не доказательство пользы рассылки?', o: ['Данные неточные', 'Подписываются самые активные: группы различаются ещё до рассылки', 'Рассылки не работают', 'Так всегда'], a: 1,
+      e: 'Самоотбор — классическая третья переменная.' },
+    { q: 'Что делает случайное разбиение?', o: ['Делает группы одинаковыми идеально', 'Уравнивает группы в среднем по всем признакам, включая неизвестные', 'Увеличивает конверсию', 'Ничего'], a: 1,
+      e: 'Остаточная разница — случайная, её оценивают статистикой.' },
+    { q: 'При случайном разбиении разница «до воздействия» около…', o: ['50%', 'Нескольких процентов и в любую сторону', 'Всегда 0', '100%'], a: 1,
+      e: 'Небольшая случайная разница — это нормально.' },
+    { q: 'Что лучше «до и после», если тест невозможен?', o: ['Ничего', 'Сравнить изменение с контрольной группой за тот же период (разность разностей)', 'Взять больше месяцев «до»', 'Спросить клиентов'], a: 1,
+      e: 'Контроль убирает общий для всех фон: сезон, рекламу.' },
+  ], {
+    lessonId: '10.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Связь</b>Причина, обратная причина или третья переменная.</div><div><b>Эксперимент</b>Случайное разбиение уравнивает группы.</div><div><b>Самоотбор</b>Группы различаются ещё до воздействия.</div><div><b>Без теста</b>Контрольная группа и оговорки.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l101-hc{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#dfe6ff}
+ .l101-hc div{padding:12px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+ .l101-hc span{font-size:12px;color:#98a6d6}.l101-hc b{color:#fff}.l101-hc p{grid-column:1/3;margin:0;font-size:13px;color:#c6d3ff}
+ .l101-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
+ .l101-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l101-kpi span{font-size:13px;color:var(--mute)}.l101-kpi b{font-size:17px}
+ .l101-log{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.l101-log span{font:600 13px "JetBrains Mono",monospace;padding:4px 8px;border-radius:8px;background:var(--zone)}
+</style>

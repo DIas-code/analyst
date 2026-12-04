@@ -1,0 +1,117 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Найти пропуски', 'Что значит пустота', 'Заполнить или удалить', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.8" steps={steps} minutes={30}
+  lead="NULL из урока 3.5 в pandas называется NaN. Правила те же: агрегаты пропускают пустые значения, а заполнить пропуск нулём — значит придумать данные. Главный вопрос к пропуску — не «как его убрать», а «что он значит»: заказ ещё в пути, клиент не поставил оценку, промокода не было или выгрузка сломалась?">
+ <Fragment slot="card">
+  <div class="l78-hc">
+   <div><code>rating.mean()</code><b>4,25</b><span>по 4 оценкам</span></div>
+   <div class="bad"><code>rating.fillna(0).mean()</code><b>2,125</b><span>«нет оценки» стало «оценкой 0»</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Найти пропуски" title="isna().sum()" goal="посмотрите пример" next="что значит пустота">
+  <div slot="intro" class="prose">
+   <p><code class="i">df.isna().sum()</code> — число пропусков в каждом столбце; <code class="i">info()</code> показывает то же через Non-Null Count. Обратите внимание: столбцы с пропусками стали дробными (2.0, 5.0) — так pandas хранит числа рядом с NaN.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Что значит пустота" title="У каждого пропуска своя причина" goal="разберите четыре случая" next="заполнить или удалить">
+  <div slot="intro" class="prose"><p>Одна и та же пустая клетка может означать разное — и решение зависит от смысла. Подумайте, что делать в каждом случае.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+  <div id="d2" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Заполнить или удалить" title="fillna, dropna и флаг пропуска" goal="посмотрите три примера" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">fillna("без промокода")</code> — когда пустота имеет понятный смысл.</li>
+    <li><code class="i">dropna(subset=["delivery_days"])</code> — исключить строки, для которых показатель не определён (ещё в пути), — и сказать об этом в отчёте.</li>
+    <li>Флаг <code class="i">.isna()</code> / <code class="i">.notna()</code> — сам пропуск как информация: доля заказов с оценкой — тоже метрика.</li>
+   </ul>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Средняя оценка" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Посчитайте среднюю оценку заказов декабря — только среди тех, кто её поставил.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [{ k: 'isna', l: 'Таблица и пропуски', id: '7.8-isna', say: 'Промокода нет у 5 заказов, срока доставки — у 2, оценки — у 4.' }], (n) => L.goal(1, n, 1));
+  L.goal(1, 0, 1);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 3);
+  const O = [{ v: 'fill', l: 'Заполнить понятным значением' }, { v: 'keep', l: 'Оставить NaN — агрегаты его пропустят' }, { v: 'drop', l: 'Исключить из расчёта и указать это' }, { v: 'ask', l: 'Выяснить у владельца данных' }];
+  classify($('cls'), {
+    lessonId: '7.8', exId: 'why', label: 'Решение', options: O,
+    items: [
+      { q: 'promo_code пуст — промокод не применялся', a: 'fill', why: { keep: 'Можно, но «без промокода» — осмысленная категория для группировки.', drop: 'Заказы без промокода — нормальные заказы, их нельзя выбрасывать.', ask: 'Смысл пустоты здесь известен.' }, ok: 'fillna("без промокода").' },
+      { q: 'rating пуст — клиент не поставил оценку', a: 'keep', why: { fill: 'Ноль — это «плохая оценка», а не «нет оценки».', drop: 'Строки нужны для других показателей; mean сам пропустит NaN.', ask: 'Смысл известен.' }, ok: 'mean() считает по поставленным оценкам.' },
+      { q: 'delivery_days пуст — заказ ещё в пути', a: 'drop', why: { fill: 'Срок неизвестен — любое число будет выдумкой.', keep: 'Для среднего срока доставки — да, но в отчёте нужно явно сказать, что 2 заказа не учтены.', ask: 'Смысл известен.' }, ok: 'Средний срок — по доставленным, с пометкой.' },
+      { q: 'status пуст у двух заказов в выгрузке', a: 'ask', why: { fill: 'Угадать статус нельзя: от него зависит выручка.', keep: 'Пустой статус нельзя тихо оставить — он меняет определение выручки.', drop: 'Сначала выясните причину — потом решайте.' }, ok: 'Это сбой выгрузки — как в проекте 2.11.' },
+    ],
+    success: 'Решение о пропуске — по смыслу, и оно записывается в отчёт.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  pyDemo($('d2'), [
+    { k: 'mean', l: 'mean и fillna(0)', id: '7.8-mean', say: 'count() — 4 оценки из 8 строк. fillna(0) вдвое занизил среднюю оценку.' },
+    { k: 'status', l: 'Пустые статусы', id: '7.8-status', say: 'Два заказа без статуса — те самые неизвестные из проекта 2.11.' },
+  ], (n) => { s2 = n; g2(); });
+  g2();
+  pyDemo($('d3'), [
+    { k: 'fill', l: 'fillna', id: '7.8-fill', say: 'Пустота стала осмысленной группой.' },
+    { k: 'drop', l: 'dropna(subset)', id: '7.8-drop', say: 'Средний срок доставки — 2,5 дня по 6 доставленным из 8.' },
+    { k: 'flag', l: 'Флаг пропуска', id: '7.8-flag', say: 'Оценку ставит половина клиентов — это тоже метрика.' },
+  ], (n) => L.goal(3, n, 3));
+  L.goal(3, 0, 3);
+
+  colabTask($('colab'), {
+    lessonId: '7.8', exId: 'rating', title: 'Задание: средняя оценка', label: 'Оценка:', answer: 4.25, tol: 0.005,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_dec.csv")\nprint(df.isna().sum())\nprint(df["rating"]....)`,
+    wrong: [{ v: 2.125, msg: 'Пропуски превратились в нули. mean() сам пропускает NaN — fillna не нужен.', tol: 0.005 }, { v: 2.13, msg: 'Пропуски превратились в нули. mean() сам пропускает NaN.', tol: 0.005 }],
+    success: '4,25 — та же цифра, что AVG(rating) в SQL (урок 3.9).', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Как посчитать пропуски по столбцам?', o: ['df.count()', 'df.isna().sum()', 'df.nan()', 'len(df)'], a: 1, code: true,
+      e: 'isna() — маска пропусков, sum() — их число.' },
+    { q: 'Почему fillna(0) для оценок — ошибка?', o: ['Это медленно', '«Нет оценки» превращается в «оценку 0» и занижает среднее', 'pandas запрещает', 'Это не ошибка'], a: 1,
+      e: 'Средняя упала с 4,25 до 2,125.' },
+    { q: 'Как mean() обходится с NaN?', o: ['Выдаёт ошибку', 'Пропускает их', 'Считает их нулями', 'Возвращает NaN'], a: 1,
+      e: 'Как AVG в SQL.' },
+    { q: 'Вы исключили из расчёта срока доставки 2 заказа в пути. Что ещё нужно?', o: ['Ничего', 'Указать в отчёте, что они не учтены и почему', 'Заполнить их средним', 'Удалить из базы'], a: 1,
+      e: 'Решение о данных — часть отчёта.' },
+  ], {
+    lessonId: '7.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Найти</b>isna().sum(), info().</div><div><b>Смысл</b>Сначала причина пропуска.</div><div><b>Действия</b>fillna(смысловое), dropna(subset) с пометкой, флаг.</div><div><b>Ноль ≠ пусто</b>fillna(0) искажает средние.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l78-hc{display:grid;gap:8px}
+ .l78-hc div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);color:#dfe6ff}
+ .l78-hc div.bad{background:rgba(255,120,120,.14)}
+ .l78-hc code{color:#fff;background:none;font-size:13px}.l78-hc b{grid-row:span 2;font-size:24px;color:#fff;align-self:center}
+ .l78-hc span{font-size:12px;color:#98a6d6}
+</style>

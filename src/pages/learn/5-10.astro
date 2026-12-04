@@ -1,0 +1,160 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Нулевая гипотеза', 'Мир без разницы', 'Размер выборки', 'Как читать p-value', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="5.10" steps={steps} minutes={30}
+  lead="Новая кнопка «Купить» дала конверсию 6,5% против 5,0% у старой. Это улучшение — или случайность, как «плохие дни» из урока 5.7? Проверка гипотез отвечает на вопрос: насколько необычной была бы такая разница, если бы на самом деле кнопки работали одинаково. Мера этой необычности — p-value.">
+ <Fragment slot="card">
+  <div class="l510-hc">
+   <div><span>старая кнопка</span><b>5,0%</b><em>50 из 1 000</em></div>
+   <div><span>новая кнопка</span><b>6,5%</b><em>65 из 1 000</em></div>
+   <p>Разница +1,5 п.п. Случайность?</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Нулевая гипотеза" title="Начинаем с «разницы нет»" goal="разделите утверждения на H₀ и H₁" next="мир без разницы">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Нулевая гипотеза H₀</b> — скептическая: «разницы нет», «эффекта нет», «всё как раньше».</li>
+    <li><b>Альтернативная H₁</b> — то, что мы хотим показать: «разница есть».</li>
+   </ul>
+   <p>Логика похожа на суд: H₀ считается верной, пока данные не сделают её очень неправдоподобной. Мы никогда не «доказываем» H₁ — мы только отвергаем или не отвергаем H₀.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Мир без разницы" title="Перемешаем метки и посмотрим, что бывает случайно" goal="перемешайте метки и найдите p-value" next="размер выборки">
+  <div slot="intro" class="prose">
+   <p>Если H₀ верна, то метка «старая / новая кнопка» ни на что не влияет. Тогда можно перемешать 115 покупок между 2 000 посетителями случайно и посмотреть, какие разницы получаются <b>просто так</b>. Повторим 2 000 раз.</p>
+   <p><b>p-value</b> — доля перемешиваний, в которых разница получилась не меньше наблюдаемой (по модулю).</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts"><button class="btn" type="button" id="shuffle">Перемешать 2 000 раз</button></div>
+   <div id="h2" style="margin-top:8px"></div>
+   <div class="l510-kpi" id="pOut" aria-live="polite"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Размер выборки" title="Та же разница, другой вывод" goal="сравните два размера теста" next="как читать p-value">
+  <div slot="intro" class="prose">
+   <p>Те же конверсии 5,0% и 6,5%, но тест шёл дольше: по 5 000 посетителей в группе. Обычно разницу называют <b>статистически значимой</b>, если p-value меньше заранее выбранного порога α — чаще всего 0,05.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Посетителей в группе" id="nc"></div>
+   <div class="l510-kpi" id="nOut" aria-live="polite"></div>
+   <p class="say" id="say3" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Как читать p-value" title="Что p-value говорит, а что — нет" goal="отметьте верные утверждения" next="проверка">
+  <div slot="intro" class="prose"><p>p-value = 0,03 в тесте кнопок. Какие утверждения верны?</p></div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { histSVG, rng } from '../../lib/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'h0', l: 'H₀ — разницы нет' }, { v: 'h1', l: 'H₁ — разница есть' }];
+  const W = { h0: 'Это утверждение об эффекте — его мы хотим показать.', h1: 'Это скептическое «ничего не изменилось».' };
+  const it = (q: string, a: string, ok: string) => ({ q, a, why: W, ok });
+  classify($('cls'), {
+    lessonId: '5.10', exId: 'h0', label: 'Гипотеза', options: O,
+    items: [
+      it('Конверсия новой и старой кнопки одинакова', 'h0', 'Скептическое утверждение — нулевая гипотеза.'),
+      it('Новая кнопка меняет конверсию', 'h1', 'То, что хотим показать, — альтернатива.'),
+      it('Средний чек в Алматы и Астане одинаков', 'h0', '«Одинаков» — нулевая гипотеза.'),
+      it('Бесплатная доставка увеличивает средний чек', 'h1', 'Утверждение об эффекте — альтернатива.'),
+    ],
+    success: 'H₀ — всегда «ничего не изменилось». Данные должны сделать её неправдоподобной.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  // перемешивание: 115 покупок среди 2 000 посетителей, первые 1 000 — группа A
+  const perm = (n: number, conv: number, reps: number, seed: number) => {
+    const r = rng(seed), out: number[] = [];
+    for (let k = 0; k < reps; k++) {
+      const chosen = new Set<number>(); while (chosen.size < conv) chosen.add(Math.floor(r() * 2 * n));
+      let a = 0; for (const x of chosen) if (x < n) a++;
+      out.push(((conv - a) - a) / n * 100);   // разница B − A, п.п.
+    }
+    return out;
+  };
+  const OBS = 1.5;
+  $('shuffle').addEventListener('click', () => {
+    const d = perm(1000, 115, 2000, 4242);
+    const p = d.filter((x) => Math.abs(x) >= OBS - 1e-9).length / d.length;
+    $('h2').innerHTML = histSVG({ values: d, width: 0.2, from: -3.2, xmax: 3.2, unit: 'разница конверсий при перемешивании, п.п.', fmt: (v) => nf(Math.round(v * 10) / 10), highlight: (b) => b.to > OBS + 1e-9 || b.from < -OBS + 1e-9, marks: [{ x: OBS, label: 'наша +1,5', color: 'var(--bad)' }, { x: -OBS, label: '−1,5', color: 'var(--bad)', dash: true }] });
+    $('pOut').innerHTML = `<div><span>перемешиваний</span><b>2 000</b></div><div><span>разница ≥ 1,5 п.п. по модулю</span><b>${nf(Math.round(p * 2000))}</b></div><div><span>p-value</span><b>${nf(Math.round(p * 1000) / 1000)}</b></div><div><span>вывод при α = 0,05</span><b>${p < 0.05 ? 'значимо' : 'не значимо'}</b></div>`;
+    L.goal(2, 1, 1);
+  });
+  L.goal(2, 0, 1);
+
+  // аналитический p-value для двух долей (z-тест)
+  const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+  const ztest = (n: number) => { const pa = 0.05, pb = 0.065, pp = (pa + pb) / 2, se = Math.sqrt(pp * (1 - pp) * 2 / n), z = (pb - pa) / se; return { z, p: 1 - erf(Math.abs(z) / Math.SQRT2), ci: [(pb - pa - 1.96 * Math.sqrt(pa * (1 - pa) / n + pb * (1 - pb) / n)) * 100, (pb - pa + 1.96 * Math.sqrt(pa * (1 - pa) / n + pb * (1 - pb) / n)) * 100] }; };
+  const NS = [1000, 5000]; let ni = -1; const seenN = new Set<number>();
+  const drawN = (f = false) => {
+    $('nc').innerHTML = NS.map((n, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === ni}" tabindex="${i === Math.max(ni, 0) ? 0 : -1}" data-i="${i}">по ${nf(n)} в группе</button>`).join('');
+    if (ni < 0) return;
+    const r = ztest(NS[ni]); const f1 = (v: number) => nf(Math.round(v * 10) / 10).replace('-', '−');
+    $('nOut').innerHTML = `<div><span>p-value</span><b>${r.p < 0.001 ? '&lt; 0,001' : nf(Math.round(r.p * 1000) / 1000)}</b></div><div><span>95%-й интервал разницы</span><b>${f1(r.ci[0])} … +${f1(r.ci[1])} п.п.</b></div><div><span>при α = 0,05</span><b>${r.p < 0.05 ? 'значимо' : 'не значимо'}</b></div>`;
+    $('say3').textContent = ni === 0 ? 'Интервал разницы включает 0: данных недостаточно, чтобы отличить эффект от случайности. Это не значит, что эффекта нет. (Перемешивание в шаге 2 дало около 0,19, формула — 0,15: способы немного различаются, вывод один.)' : 'Интервал разницы целиком выше 0, p-value мал. Тот же эффект стал различим, потому что данных в 5 раз больше.';
+    if (f) $('nc').querySelector<HTMLElement>(`[data-i="${ni}"]`)!.focus();
+  };
+  const pickN = (i: number, f = false) => { ni = i; seenN.add(i); drawN(f); L.goal(3, seenN.size, 2); };
+  $('nc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pickN(+b.dataset.i!); });
+  $('nc').addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); pickN(ni === 0 ? 1 : 0, true); } });
+  drawN(); L.goal(3, 0, 2);
+
+  pickMany($('pick'), {
+    lessonId: '5.10', exId: 'read', seed: 9,
+    items: [
+      { q: 'Если бы разницы не было, такая или бо́льшая разница возникала бы случайно примерно в 3% экспериментов', correct: true, why: 'Это и есть определение p-value.' },
+      { q: 'Вероятность того, что новая кнопка лучше, — 97%', correct: false, why: 'p-value не вероятность гипотезы. Он считается в предположении, что H₀ верна.' },
+      { q: 'При пороге α = 0,05 разница статистически значима', correct: true, why: '0,03 < 0,05.' },
+      { q: 'Эффект большой и важный для бизнеса', correct: false, why: 'Значимость не говорит о размере эффекта. На огромных выборках значимой будет и разница 0,01 п.п. Смотрите на интервал разницы.' },
+      { q: 'Если бы p-value был 0,2, это доказывало бы, что кнопки работают одинаково', correct: false, why: 'Большой p-value — «не удалось отличить от случайности», а не «разницы нет».' },
+    ],
+    success: 'p-value отвечает на один узкий вопрос: насколько необычны данные при H₀. Размер эффекта и его ценность — отдельно.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что такое p-value?', o: ['Вероятность, что H₀ верна', 'Вероятность получить такую или более сильную разницу, если H₀ верна', 'Размер эффекта', 'Доля ошибок в данных'], a: 1,
+      e: 'Условная вероятность данных при H₀ — не вероятность гипотезы.' },
+    { q: 'p-value = 0,3. Какой вывод корректен?', o: ['Эффекта нет', 'Данные не позволяют отличить эффект от случайности', 'Эффект доказан', 'Нужно снизить α до 0,3'], a: 1,
+      e: '«Не значимо» ≠ «нет эффекта». Возможно, мало данных.' },
+    { q: 'Почему порог α выбирают до теста, а не после?', o: ['Так красивее', 'Чтобы не подгонять вывод под полученный p-value', 'Так требует SQL', 'Это неважно'], a: 1,
+      e: 'Выбор порога после результата — способ «найти» значимость там, где её нет.' },
+    { q: 'Разница 0,02 п.п. значима при миллионе посетителей. Стоит ли внедрять?', o: ['Да, раз значимо', 'Решать по размеру эффекта и стоимости: значимо — не значит важно', 'Нет, значимость ошибочна', 'Нужно больше посетителей'], a: 1,
+      e: 'Статистическая значимость и практическая польза — разные вопросы.' },
+  ], {
+    lessonId: '5.10', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>H₀</b>«Разницы нет» — проверяем её.</div><div><b>p-value</b>Насколько необычны данные при H₀.</div><div><b>Значимо</b>p &lt; α, порог выбран заранее.</div><div><b>Не путать</b>Не значимо ≠ нет эффекта; значимо ≠ важно.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l510-hc{display:grid;grid-template-columns:1fr 1fr;gap:10px;color:#dfe6ff}
+ .l510-hc div{padding:12px;border-radius:12px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px}
+ .l510-hc span{font-size:13px;color:#98a6d6}.l510-hc b{font-size:24px;color:#fff}.l510-hc em{font-style:normal;font-size:12px;color:#c6d3ff}
+ .l510-hc p{grid-column:1/3;margin:0;font-size:14px;color:#c6d3ff}
+ .l510-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+ .l510-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l510-kpi span{font-size:13px;color:var(--mute)}.l510-kpi b{font-size:18px}
+</style>

@@ -1,0 +1,110 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['LEFT JOIN', 'Поиск отсутствующего', 'ON или WHERE', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.2" steps={steps} minutes={25}
+  lead="INNER JOIN молча выбрасывает строки без пары. Иногда именно они и нужны: клиенты, которые ни разу не купили, товары, которые никто не берёт. LEFT JOIN сохраняет все строки левой таблицы, а там, где пары нет, ставит NULL. Это прямое продолжение урока 3.5 — и одна из самых коварных ловушек SQL.">
+ <Fragment slot="card">
+  <div class="l42-hc">
+   <div><span>INNER JOIN</span><b>10</b><em>строк: только клиенты с заказами</em></div>
+   <div><span>LEFT JOIN</span><b>11</b><em>строк: все клиенты, у C011 — NULL</em></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="LEFT JOIN" title="Все строки левой таблицы" goal="посмотрите три варианта" next="поиск отсутствующего">
+  <div slot="intro" class="prose">
+   <p><code class="i">FROM customers AS c LEFT JOIN orders AS o ON …</code> — «левая» таблица та, что стоит в FROM. Каждая её строка попадёт в результат: с парой — как в INNER JOIN, без пары — один раз, а столбцы правой таблицы будут NULL.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Поиск отсутствующего" title="Кто без пары" goal="посмотрите три варианта" next="ON или WHERE">
+  <div slot="intro" class="prose">
+   <p>Строки без пары узнаются по NULL в ключе правой таблицы: <code class="i">WHERE o.order_id IS NULL</code>. Так находят клиентов без заказов, товары без продаж, заказы без оплаты.</p>
+   <p>При подсчёте помните урок 3.9: <code class="i">COUNT(*)</code> посчитает и строку клиента без заказов, а <code class="i">COUNT(o.order_id)</code> — только настоящие заказы.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="ON или WHERE" title="Где писать условие на правую таблицу" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>Вопрос: «Выручка без отмен по <b>всем</b> клиентам». Условие <code class="i">o.status &lt;&gt; 'Отменён'</code> можно поставить в WHERE или в ON — и результаты будут разными.</p>
+   <ul>
+    <li><b>WHERE</b> выполняется после соединения. У клиента без заказов статус NULL, а сравнение с NULL не даёт «истину» — строка выпадает. LEFT JOIN незаметно превращается в INNER.</li>
+    <li><b>ON</b> — часть условия пары: «присоединить только неотменённые заказы». Клиент остаётся, просто без пары.</li>
+   </ul>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Найдите отсутствующее" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Схема таблиц — на странице <a href="/data/">«Учебные данные»</a>.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'inner', l: 'INNER JOIN', q: 'SELECT c.customer_id, c.name, o.order_id, o.amount\nFROM customers AS c\nJOIN orders AS o ON o.customer_id = c.customer_id;', say: () => '10 строк. Клиента C011 нет — у него нет заказов, и он выпал без предупреждения.' },
+    { k: 'left', l: 'LEFT JOIN', q: 'SELECT c.customer_id, c.name, o.order_id, o.amount\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id;', say: () => '11 строк: C011 на месте, а order_id и amount у него — NULL.' },
+    { k: 'swap', l: 'Таблицы наоборот', q: 'SELECT c.customer_id, c.name, o.order_id, o.amount\nFROM orders AS o\nLEFT JOIN customers AS c ON c.customer_id = o.customer_id;', say: () => 'Снова 10 строк: теперь левая таблица — orders, и сохраняются все заказы. У каждого заказа клиент есть, поэтому NULL не появилось. Какая таблица левая — решает, кого не потерять.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'null', l: 'Клиенты без заказов', q: 'SELECT c.customer_id, c.name, c.registered\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nWHERE o.order_id IS NULL;', say: () => 'Один клиент — C011, зарегистрирован 3 октября. Кандидат для приветственного письма.' },
+    { k: 'star', l: 'COUNT(*)', q: 'SELECT c.customer_id, COUNT(*) AS orders_count\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nGROUP BY c.customer_id;', say: () => 'У C011 — 1 заказ? Нет: COUNT(*) посчитал его строку с NULL.' },
+    { k: 'col', l: 'COUNT(o.order_id)', q: 'SELECT c.customer_id, COUNT(o.order_id) AS orders_count\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nGROUP BY c.customer_id;', say: () => 'Теперь у C011 честный 0: COUNT по столбцу правой таблицы пропускает NULL.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'where', l: 'Условие в WHERE', q: "SELECT c.customer_id, SUM(o.amount) AS revenue\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nWHERE o.status <> 'Отменён'\nGROUP BY c.customer_id;", say: () => 'Только 8 клиентов. Пропали C011 (нет заказов) и C004, C008 (только отменённые). LEFT JOIN превратился в INNER, и ошибки никто не заметил.' },
+    { k: 'on', l: 'Условие в ON', q: "SELECT c.customer_id, SUM(o.amount) AS revenue\nFROM customers AS c\nLEFT JOIN orders AS o\n  ON o.customer_id = c.customer_id AND o.status <> 'Отменён'\nGROUP BY c.customer_id;", say: () => 'Все 11 клиентов. У троих выручка NULL — неотменённых заказов нет.' },
+    { k: 'coal', l: '+ COALESCE', q: "SELECT c.customer_id, COALESCE(SUM(o.amount), 0) AS revenue\nFROM customers AS c\nLEFT JOIN orders AS o\n  ON o.customer_id = c.customer_id AND o.status <> 'Отменён'\nGROUP BY c.customer_id;", say: () => 'NULL заменён нулём (урок 3.5). Здесь это верно: «нет выручки» и есть 0 ₸.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.2', [
+    { id: 'none', title: 'Клиенты без заказов', brief: 'Номер <code class="i">customer_id</code> и имя <code class="i">name</code> клиентов, у которых нет ни одного заказа.', need: 'Ожидается: 1 строка × 2 столбца: customer_id, name', solution: 'SELECT c.customer_id, c.name FROM customers AS c LEFT JOIN orders AS o ON o.customer_id = c.customer_id WHERE o.order_id IS NULL',
+      hints: ['LEFT JOIN от customers к orders.', '<code>WHERE o.order_id IS NULL</code> — строки без пары.'], why: (q, r) => (r.rows.length === 0 && /\bjoin\b/i.test(q) && !/\bleft\b/i.test(q) ? 'Пусто: INNER JOIN уже выбросил клиентов без заказов, искать их не в чем. Нужен LEFT JOIN.' : r.rows.length >= 10 ? 'Строк слишком много — не хватает условия <code>WHERE o.order_id IS NULL</code>.' : null), ok: 'C011 — Асель Б. из Алматы. Обратите внимание: есть ещё одна Асель Б. (C007) — поэтому клиентов различают по номеру, а не по имени (урок 1.5).' },
+    { id: 'cnt', title: 'Число заказов у каждого', brief: 'Все клиенты: номер <code class="i">customer_id</code> и число заказов <code class="i">orders_count</code> (у клиентов без заказов — 0).', need: 'Ожидается: 11 строк × 2 столбца: customer_id, orders_count', solution: 'SELECT c.customer_id, COUNT(o.order_id) AS orders_count FROM customers AS c LEFT JOIN orders AS o ON o.customer_id = c.customer_id GROUP BY c.customer_id',
+      hints: ['Какой COUNT не считает NULL?'], why: (q, r) => col('orders_count')(q, r) ?? (r.rows.length === 10 ? 'Клиентов 10, а должно быть 11: C011 выпал. Нужен LEFT JOIN от customers.' : r.rows.every((x) => x[1] === 1) ? 'У всех по 1, включая C011. COUNT(*) посчитал строку с NULL — используйте COUNT(o.order_id).' : null), ok: 'У C011 — 0. Это и есть разница между COUNT(*) и COUNT(столбца) на практике.' },
+    { id: 'unsold', title: 'Товары без продаж', brief: 'Названия товаров <code class="i">product</code>, которые <b>ни разу не продались в неотменённых заказах</b>.', need: 'Ожидается: 4 строки × 1 столбец: product', solution: "SELECT p.product FROM products AS p LEFT JOIN order_items AS i ON i.product_id = p.product_id LEFT JOIN orders AS o ON o.order_id = i.order_id AND o.status <> 'Отменён' GROUP BY p.product HAVING COUNT(o.order_id) = 0",
+      hints: ['Товар → позиции → заказы. Условие на статус — в ON, чтобы не потерять строки.', 'Один товар может быть в нескольких позициях. Сгруппируйте по товару и оставьте те, где неотменённых заказов 0: <code>HAVING COUNT(o.order_id) = 0</code>.'],
+      why: (q, r) => (r.rows.some((x) => x[0] === 'Чехол для телефона') ? 'В списке «Чехол для телефона», но он продан в заказе 1001. Он был и в отменённом 1004 — строка этой позиции дала NULL. Проверяйте товар целиком: сгруппируйте и посчитайте неотменённые заказы.' : r.rows.length === 0 ? 'Пусто. Если условие на статус стоит в WHERE, оно выбросило строки с NULL — перенесите его в ON.' : null),
+      ok: 'Смартфон, зарядка, кружка и свеча — они были только в отменённых заказах. Хороший вопрос для коллег: случайность или с этими товарами что-то не так?' },
+  ], ['SELECT', 'FROM', 'LEFT JOIN', 'JOIN', 'ON', 'AND', 'AS', 'WHERE', 'IS NULL', 'GROUP BY', 'HAVING', 'COUNT', '(', ')', '=', '<>', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт LEFT JOIN для строки левой таблицы без пары?', o: ['Ничего — строка выпадет', 'Строку, в которой столбцы правой таблицы — NULL', 'Ошибку', 'Строку с нулями'], a: 1,
+      e: 'Левая сторона сохраняется всегда. Пустоты справа — NULL, а не 0.' },
+    { q: 'Как найти клиентов без заказов?', o: ['INNER JOIN и WHERE o.order_id IS NULL', 'LEFT JOIN от customers и WHERE o.order_id IS NULL', 'LEFT JOIN и WHERE o.order_id = 0', 'COUNT(*) = 0'], a: 1,
+      e: 'INNER JOIN их уже выбросил; NULL проверяют через IS NULL, а не = 0.' },
+    { q: "Почему <code class=\"i\">LEFT JOIN … WHERE o.status &lt;&gt; 'Отменён'</code> теряет клиентов без заказов?", o: ['LEFT JOIN так не работает', 'У них статус NULL, сравнение с NULL не даёт «истину», и WHERE выбрасывает строку', 'Из-за GROUP BY', 'Они и не должны попасть'], a: 1,
+      e: 'Условие на правую таблицу, которое должно сохранить строки без пары, пишут в ON.' },
+    { q: 'Сколько заказов посчитает <code class="i">COUNT(*)</code> у клиента без заказов после LEFT JOIN?', o: ['0', '1', 'NULL', 'Ошибка'], a: 1,
+      e: 'COUNT(*) считает строки, а строка с NULL есть. Нужен COUNT(o.order_id).' },
+  ], {
+    lessonId: '4.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>LEFT JOIN</b>Все строки левой таблицы; без пары — NULL справа.</div><div><b>Поиск</b>WHERE ключ_справа IS NULL.</div><div><b>Подсчёт</b>COUNT(столбец справа), а не COUNT(*).</div><div><b>ON или WHERE</b>Условие на правую таблицу — в ON.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l42-hc{display:grid;gap:8px}
+ .l42-hc div{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);color:#dfe6ff}
+ .l42-hc span{grid-column:1/3;font:600 13px "JetBrains Mono",monospace;color:#8fb0ff}
+ .l42-hc b{font-size:26px;color:#fff}.l42-hc em{font-style:normal;font-size:13px;color:#c6d3ff}
+</style>

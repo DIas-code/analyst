@@ -1,0 +1,107 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['pivot_table', 'Итоги и доли', 'Широкая и длинная', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.6" steps={steps} minutes={25}
+  lead="Сводная таблица из урока 2.8 в pandas — это pivot_table: строки, столбцы, значения и функция. А обратная операция — melt — превращает «широкую» таблицу (месяцы в столбцах) в «длинную» (месяц — значение в строке). Длинный формат удобен для расчётов и графиков, широкий — для глаз человека.">
+ <Fragment slot="card">
+  <pre class="l76-q">valid.pivot_table(
+    index=<span class="s">"city"</span>, columns=<span class="s">"category"</span>,
+    values=<span class="s">"amount"</span>, aggfunc=<span class="s">"sum"</span>,
+    fill_value=0)</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="pivot_table" title="Сводная таблица в коде" goal="посмотрите пример и ответьте на вопрос" next="итоги и доли">
+  <div slot="intro" class="prose">
+   <p>Четыре части — как в редакторе сводной из урока 2.8: <code class="i">index</code> — Строки, <code class="i">columns</code> — Столбцы, <code class="i">values</code> и <code class="i">aggfunc</code> — Значения. <code class="i">fill_value=0</code> ставит ноль в пустых клетках (если сочетания не было).</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Итоги и доли" title="margins и доли по строкам" goal="посмотрите два примера" next="широкая и длинная">
+  <div slot="intro" class="prose">
+   <p><code class="i">margins=True</code> добавляет итоги по строкам и столбцам. Доли внутри строки — каждое значение делить на сумму строки: <code class="i">p.div(p.sum(axis=1), axis=0)</code>. <code class="i">axis=1</code> — «вдоль строки», <code class="i">axis=0</code> — «вдоль столбца».</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Широкая и длинная" title="melt" goal="посмотрите пример" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p>План продаж часто приходит «широким»: месяцы — столбцы. Чтобы сравнить план с фактом через merge или построить линию по месяцам, его делают «длинным»: <code class="i">melt(id_vars="city", var_name="month", value_name="plan")</code>. Обратно — <code class="i">pivot_table</code> или <code class="i">pivot</code>.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Одна клетка сводной" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Постройте сводную «город × категория» по выручке без отмен и найдите значение для <b>Астаны и Электроники</b>: <code class="i">p.loc["Астана", "Электроника"]</code>.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  let s1 = 0, c1 = false; const g1 = () => L.goal(1, s1 + (c1 ? 1 : 0), 2);
+  pyDemo($('d1'), [{ k: 'p', l: 'Город × категория', id: '7.6-pivot', say: 'Электроника Алматы — 1 025 800 ₸, треть всей выручки месяца в одной клетке.' }], (n) => { s1 = n; g1(); });
+  classify($('cls'), {
+    lessonId: '7.6', exId: 'parts', label: 'Параметр', options: [{ v: 'index', l: 'index' }, { v: 'columns', l: 'columns' }, { v: 'values', l: 'values' }, { v: 'aggfunc', l: 'aggfunc' }],
+    items: [
+      { q: 'Города — по строкам', a: 'index', why: { columns: 'columns — заголовки сверху.', values: 'values — что считаем.', aggfunc: 'aggfunc — как считаем.' }, ok: 'index — «Строки» сводной.' },
+      { q: 'Статусы — заголовками сверху', a: 'columns', why: { index: 'index — по строкам.', values: 'values — что считаем.', aggfunc: 'aggfunc — как считаем.' }, ok: 'columns — «Столбцы».' },
+      { q: 'Считаем суммы заказов', a: 'values', why: { index: 'Это строки.', columns: 'Это столбцы.', aggfunc: 'aggfunc — функция, а не столбец.' }, ok: 'values="amount".' },
+      { q: '…и именно сумму, а не среднее', a: 'aggfunc', why: { index: 'Это строки.', columns: 'Это столбцы.', values: 'values — какой столбец.' }, ok: 'aggfunc="sum".' },
+    ],
+    success: 'Те же четыре решения, что в редакторе сводной таблицы.',
+    onSolved: () => { c1 = true; g1(); },
+  });
+  g1();
+  pyDemo($('d2'), [
+    { k: 'm', l: 'margins', id: '7.6-margins', say: 'Строка и столбец «Итого»: 120 заказов, из них 14 отменены.' },
+    { k: 's', l: 'Доли по строкам', id: '7.6-share', say: 'В Астане отменяют 20% заказов — в 4 раза чаще, чем в Алматы. В абсолютных числах (9 отмен) это было не так заметно.' },
+  ], (n) => L.goal(2, n, 2));
+  L.goal(2, 0, 2);
+  pyDemo($('d3'), [{ k: 'melt', l: 'melt', id: '7.6-melt', say: '2 строки × 2 месяца → 4 строки «город — месяц — план». Теперь план можно соединить с фактом по городу и месяцу.' }], (n) => L.goal(3, n, 1));
+  L.goal(3, 0, 1);
+
+  colabTask($('colab'), {
+    lessonId: '7.6', exId: 'cell', title: 'Задание: Астана × Электроника', label: 'Выручка:', unit: '₸', answer: 620200,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_month.csv")\nvalid = df[df["status"] != "Отменён"]\np = valid.pivot_table(index=..., columns=..., values=..., aggfunc=..., fill_value=0)\nprint(p)\nprint(p.loc["Астана", "Электроника"])`,
+    wrong: [{ v: 907300, msg: 'Это с отменёнными заказами. Сводную стройте по valid.' }],
+    success: '620 200 ₸. С отменами было бы 907 300 — почти треть электроники Астаны отменена. Ещё один вопрос для разбора.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что делает fill_value=0 в pivot_table?', o: ['Удаляет нули', 'Ставит 0 в клетках, для которых не было строк', 'Заполняет пропуски в данных', 'Ничего'], a: 1,
+      e: 'Иначе в пустых клетках будет NaN.' },
+    { q: 'Как получить итоги по строкам и столбцам?', o: ['totals=True', 'margins=True', 'sum=True', 'Только вручную'], a: 1,
+      e: 'margins_name задаёт подпись — например, «Итого».' },
+    { q: 'Месяцы записаны столбцами. Что сделать, чтобы соединить план с фактом по месяцу?', o: ['pivot_table', 'melt — в длинный формат', 'concat', 'Ничего'], a: 1,
+      e: 'Длинный формат: одна строка — один город и месяц.' },
+    { q: 'Что значит axis=1 в p.sum(axis=1)?', o: ['Сумма по столбцам', 'Сумма вдоль строки — для каждой строки', 'Первый столбец', 'Ошибка'], a: 1,
+      e: 'axis=1 — по горизонтали, axis=0 — по вертикали.' },
+  ], {
+    lessonId: '7.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>pivot_table</b>index, columns, values, aggfunc, fill_value.</div><div><b>Итоги</b>margins=True.</div><div><b>Доли</b>p.div(p.sum(axis=1), axis=0).</div><div><b>melt</b>Широкая → длинная.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l76-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l76-q .s{color:#7fe3b0}
+</style>

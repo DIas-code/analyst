@@ -1,0 +1,123 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Прочитать задание', 'Мини-тестовое', 'Допущения', 'Оформление', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.9" steps={steps} minutes={60}
+  lead="Тестовое задание — небольшая настоящая работа: данные, вопросы, срок. Его проверяют как отчёт для руководителя: верные ли цифры, понятен ли вывод, видно ли, как вы думали. Частые ошибки — не ответить на заданный вопрос, потратить неделю вместо трёх часов, молча принять спорное допущение и прислать ноутбук без единого вывода. В уроке — короткое тестовое на учебной базе и правила оформления.">
+ <Fragment slot="card">
+  <div class="l129-hc"><p><b>Тестовое:</b> по данным магазина за ноябрь ответьте:</p><ol><li>выручка по городам</li><li>доля повторных клиентов</li><li>две рекомендации</li></ol><p class="t">Срок — 3 часа</p></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Прочитать задание" title="Перед тем как писать код" goal="отметьте верные действия" next="мини-тестовое">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Мини-тестовое" title="Ответьте на вопросы 1 и 2" goal="решите два задания" next="допущения">
+  <div slot="intro" class="prose"><p>Ноябрь — orders и orders_late. Выручка — без отменённых (запишите это как допущение). Повторный клиент — два и больше неотменённых заказа.</p></div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Допущения" title="Что записать явно" goal="разберите пять решений" next="оформление">
+  <div slot="intro" class="prose"><p>Каждое решение, которое могло быть другим, записывают в раздел «Допущения»: проверяющий увидит, что вы заметили развилку.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Оформление" title="Что отправить" goal="расставьте части и отметьте критерии" next="проверка">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+  <fieldset class="panel l129-rub" id="rub">
+   <legend class="ph">Самопроверка перед отправкой</legend>
+   <label class="sw"><input type="checkbox"> Ответ на каждый вопрос задания — отдельным пунктом, с цифрой</label>
+   <label class="sw"><input type="checkbox"> Раздел «Допущения»</label>
+   <label class="sw"><input type="checkbox"> Проверки: контрольные суммы, число строк (урок 11.7)</label>
+   <label class="sw"><input type="checkbox"> Код запускается сверху вниз; запросы приложены</label>
+   <label class="sw"><input type="checkbox"> Уложились в срок; если нет — написали, что не успели и что сделали бы дальше</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems, pickMany } from '../../lib/exercises';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '12.9', exId: 'read', seed: 2,
+    items: [
+      { q: 'Выписать вопросы задания и проверить в конце, что ответ есть на каждый', correct: true, why: 'Самая частая ошибка — ответить не на тот вопрос.' },
+      { q: 'Если условие неясно — задать вопрос или записать допущение', correct: true, why: 'Оба варианта лучше молчаливой догадки.' },
+      { q: 'Сделать как можно больше сверх задания — неделю работы', correct: false, why: 'Проверяют умение уложиться в рамки; лишнее — в «что сделал бы дальше».' },
+      { q: 'Сначала посмотреть данные: размер, пропуски, дубли', correct: true, why: 'Урок 7.4: обзор до анализа.' },
+    ],
+    success: 'Вопросы → данные → анализ → ответ на каждый вопрос.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const U = 'SELECT customer_id, city, amount, status FROM orders UNION ALL SELECT customer_id, city, amount, status FROM orders_late';
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '12.9', [
+    { id: 'city', title: 'Вопрос 1: выручка по городам', brief: 'Город <code class="i">city</code> и выручка без отменённых <code class="i">revenue</code> за ноябрь, по убыванию.', need: 'Ожидается: столбцы city, revenue — по строке на город, по убыванию', ordered: true,
+      solution: `SELECT city, SUM(amount) AS revenue FROM (${U}) AS nov WHERE status <> 'Отменён' GROUP BY city ORDER BY revenue DESC`,
+      hints: ['Как в уроке 12.2, только по городам.'], why: col('revenue'), ok: 'Не забудьте контрольную сумму с выручкой урока 11.4.' },
+    { id: 'rep', title: 'Вопрос 2: доля повторных клиентов', brief: 'Доля клиентов с двумя и больше неотменёнными заказами среди всех клиентов с неотменёнными заказами, % с одним знаком — <code class="i">repeat_pct</code>.', need: 'Ожидается: 1 строка × 1 столбец: repeat_pct',
+      solution: `SELECT ROUND(100.0 * SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) / COUNT(*), 1) AS repeat_pct FROM (SELECT customer_id, COUNT(*) AS n FROM (${U}) AS nov WHERE status <> 'Отменён' GROUP BY customer_id) AS c`,
+      hints: ['Внутри: число заказов на клиента (GROUP BY customer_id). Снаружи: доля тех, у кого n >= 2.'], why: col('repeat_pct'), ok: 'Знаменатель — клиенты с неотменёнными заказами; запишите это в допущения.' },
+  ], ['SELECT', 'FROM', 'orders', 'orders_late', 'UNION ALL', 'WHERE', 'GROUP BY', 'ORDER BY', 'DESC', 'SUM', 'COUNT', 'ROUND', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', '100.0', '(', ')', '*', '/', 'AS', '<>', '>=', "'Отменён'", ',', ';'], (k) => L.goal(2, k, 2));
+  L.goal(2, 0, 2);
+
+  const O = [{ v: 'write', l: 'Записать в допущения' }, { v: 'no', l: 'Не нужно' }];
+  classify($('cls'), {
+    lessonId: '12.9', exId: 'assume', label: 'Решение', options: O,
+    items: [
+      { q: 'Отменённые заказы не входят в выручку', a: 'write', why: { no: 'Можно было и включить — это развилка.' }, ok: 'Записать.' },
+      { q: '«В пути» входит в выручку', a: 'write', why: { no: 'Спорно: оплачено, но не доставлено.' }, ok: 'Записать.' },
+      { q: 'Повторный клиент — два заказа и больше за ноябрь', a: 'write', why: { no: 'Определение могло быть другим: за год, за всё время.' }, ok: 'Записать.' },
+      { q: 'Использовался PostgreSQL 16', a: 'no', why: { write: 'Это не допущение, а инструмент — в README, «как повторить».' }, ok: 'Не допущение.' },
+      { q: '4 заказа без позиций в order_items — оставлены в выручке', a: 'write', why: { no: 'Качество данных — проверяющий оценит, что вы заметили.' }, ok: 'Записать.' },
+    ],
+    success: 'Допущение — любая развилка, где можно было решить иначе.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  let ordered = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, (ordered ? 1 : 0) + (n === all.length ? 1 : 0), 2); P.setEx('12.9', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  orderItems($('ord'), {
+    lessonId: '12.9', exId: 'deliver',
+    items: ['Короткое резюме: ответы на вопросы с цифрами', 'Рекомендации', 'Допущения и проверки', 'Подробный анализ с графиками', 'Приложение: код и запросы'],
+    why: ['Проверяющий видит результат сразу.', 'Вопрос 3 задания.', 'Как вы думали.', 'Доказательства.', 'Для тех, кто будет запускать.'],
+    success: 'Как отчёт: ответы сверху.',
+    onSolved: () => { ordered = true; rub(); },
+  });
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Самая частая ошибка в тестовом?', o: ['Мало графиков', 'Не ответить на заданный вопрос', 'Слишком короткий код', 'Использовать SQL'], a: 1,
+      e: 'Сверьте ответы со списком вопросов.' },
+    { q: 'Условие неясно, спросить некого. Что делать?', o: ['Угадать молча', 'Выбрать разумный вариант и записать его в допущения', 'Не делать', 'Сделать все варианты'], a: 1,
+      e: 'Проверяющий увидит ход мысли.' },
+    { q: 'Не успели всё за срок. Что написать?', o: ['Ничего', 'Что сделано, что нет и что сделали бы дальше', 'Попросить ещё неделю', 'Скрыть'], a: 1,
+      e: 'Честность о рамках — плюс.' },
+  ], {
+    lessonId: '12.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Вопросы</b>Ответ на каждый, с цифрой.</div><div><b>Допущения</b>Каждая развилка.</div><div><b>Проверки</b>Контрольные суммы.</div><div><b>Срок</b>В рамках; дальнейшее — списком.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l129-hc{color:#dfe6ff;font-size:14px}.l129-hc p{margin:0}.l129-hc ol{margin:6px 0;padding-left:20px;color:#fff}
+ .l129-hc .t{color:#ffcf6e;font-weight:600}
+ .l129-rub{margin-top:14px;display:grid;gap:2px}
+</style>

@@ -1,0 +1,128 @@
+---
+import Site from '../layouts/Site.astro';
+import { customers, products, orders, ordersLate, orderItems } from '../data/shop';
+import { plural } from '../lib/dom';
+import { USERS, EVENTS, SPEND } from '../data/events';
+import { AB } from '../data/ab';
+
+const nf = (v: unknown) => (typeof v === 'number' && v > 9999 ? v.toLocaleString('ru-RU') : String(v));
+const T = [
+  {
+    name: 'orders', ru: 'заказы 1–15 ноября', grain: 'одна строка — один заказ', rows: orders,
+    note: 'Заказы 1001–1010 — та же таблица, что в уроке WHERE. Имя клиента и город продублированы здесь для удобства первых уроков.',
+    cols: [['order_id', 'номер заказа, ключ таблицы'], ['customer_id', 'клиент → customers'], ['customer', 'имя клиента (копия из customers)'], ['city', 'город доставки'], ['category', 'основная категория заказа'], ['amount', 'сумма заказа, ₸'], ['status', 'Доставлен, В пути, Отменён'], ['order_date', 'дата оформления']],
+  },
+  {
+    name: 'orders_late', ru: 'заказы 16–30 ноября', grain: 'одна строка — один заказ', rows: ordersLate,
+    note: 'Вторая половина месяца — отдельной выгрузкой с теми же столбцами, что у orders. Здесь появляются повторные покупки (C001, C007). Используется с урока 4.4 (UNION).',
+    cols: [['order_id', 'номер заказа, ключ'], ['customer_id', 'клиент → customers'], ['customer', 'имя клиента'], ['city', 'город доставки'], ['category', 'основная категория заказа'], ['amount', 'сумма заказа, ₸'], ['status', 'Доставлен, В пути, Отменён'], ['order_date', 'дата оформления']],
+  },
+  {
+    name: 'order_items', ru: 'позиции заказов', grain: 'одна строка — один товар в заказе', rows: orderItems,
+    note: 'Есть только для заказов 1001–1010. Сумма qty × price по заказу равна orders.amount.',
+    cols: [['item_id', 'номер позиции, ключ'], ['order_id', 'заказ → orders'], ['product_id', 'товар → products'], ['qty', 'количество, шт.'], ['price', 'цена за штуку, ₸']],
+  },
+  {
+    name: 'customers', ru: 'клиенты', grain: 'одна строка — один клиент', rows: customers,
+    note: 'Два разных клиента по имени «Асель Б.» — поэтому имя не может быть ключом.',
+    cols: [['customer_id', 'номер клиента, ключ'], ['name', 'имя'], ['city', 'город'], ['phone', 'телефон — текст, не число'], ['registered', 'дата регистрации'], ['subscribed', 'подписан на рассылку: да или нет (в SQL-базе — 1 или 0)']],
+  },
+  {
+    name: 'orders_dec', ru: 'заказы начала декабря', grain: 'одна строка — один заказ', rows: [
+      { order_id: 3001, city: 'Алматы', amount: 25400, promo_code: 'WINTER10', delivery_days: 2, rating: 5 }, { order_id: 3002, city: 'Астана', amount: 8900, promo_code: null, delivery_days: 3, rating: null },
+      { order_id: 3003, city: 'Шымкент', amount: 41200, promo_code: null, delivery_days: null, rating: null }, { order_id: 3004, city: 'Алматы', amount: 15600, promo_code: 'WINTER10', delivery_days: 1, rating: 4 },
+      { order_id: 3005, city: 'Караганда', amount: 7300, promo_code: null, delivery_days: 4, rating: 3 }, { order_id: 3006, city: 'Астана', amount: 62000, promo_code: 'VIP5', delivery_days: 2, rating: null },
+      { order_id: 3007, city: 'Алматы', amount: 11900, promo_code: null, delivery_days: null, rating: null }, { order_id: 3008, city: 'Шымкент', amount: 19800, promo_code: null, delivery_days: 3, rating: 5 }],
+    note: 'Таблица для урока 3.5: в ней есть пропуски (NULL) — нет промокода, заказ ещё в пути, нет оценки.',
+    cols: [['order_id', 'номер заказа, ключ'], ['city', 'город'], ['amount', 'сумма, ₸'], ['promo_code', 'промокод или NULL'], ['delivery_days', 'дней доставки; NULL — ещё в пути'], ['rating', 'оценка 1–5; NULL — нет оценки']],
+  },
+  {
+    name: 'products', ru: 'товары', grain: 'одна строка — один товар каталога', rows: products,
+    note: 'Справочник: меняется редко, на него ссылаются позиции заказов.',
+    cols: [['product_id', 'номер товара, ключ'], ['product', 'название'], ['category', 'категория'], ['price', 'цена, ₸']],
+  },
+  {
+    name: 'users', ru: 'пользователи приложения', grain: 'одна строка — один пользователь', rows: USERS, show: 15,
+    note: 'Регистрации с 7 сентября по 1 ноября 2026, канал привлечения и город. Используется в разделе 9 (метрики).',
+    cols: [['user_id', 'номер пользователя, ключ'], ['signup_date', 'дата регистрации'], ['channel', 'канал: instagram, google, referral, organic'], ['city', 'город']],
+  },
+  {
+    name: 'events', ru: 'события пользователей', grain: 'одна строка — одно событие', rows: EVENTS, show: 15,
+    note: 'Визит → просмотр товара → корзина → покупка, до 29 ноября 2026. Сумма есть только у покупок (у остальных NULL).',
+    cols: [['user_id', 'пользователь → users'], ['event_date', 'дата события'], ['event', 'visit, view_item, add_to_cart, purchase'], ['amount', 'сумма покупки, ₸; NULL для других событий']],
+  },
+  {
+    name: 'marketing', ru: 'затраты на маркетинг', grain: 'одна строка — канал за месяц', rows: SPEND,
+    note: 'Затраты на привлечение по каналам; у органики прямых затрат нет.',
+    cols: [['channel', 'канал'], ['month', 'месяц'], ['spend', 'затраты, ₸']],
+  },
+  {
+    name: 'ab_test', ru: 'A/B-тест экрана оплаты (раздел 10)', grain: 'одна строка — пользователь в тесте', rows: AB, show: 15,
+    note: 'Только файл /files/ab_test.csv для pandas — в SQL-базе уроков этой таблицы нет. 16 000 пользователей, 14 дней, группы A (старый экран) и B (новый).',
+    cols: [['user_id', 'пользователь теста'], ['group', 'A или B'], ['day', 'день теста, 1–14'], ['converted', '1 — купил, 0 — нет'], ['revenue', 'сумма покупки, ₸; 0, если не купил']],
+  },
+];
+---
+<Site title="Учебные данные — Аналитика данных с нуля" nav="data">
+<section class="band">
+ <div class="wrap">
+  <p class="kick">Справочник</p>
+  <h1>Учебные данные</h1>
+  <p class="intro">Во всех уроках используется один вымышленный интернет-магазин в Казахстане за ноябрь 2026 года. Так вы постепенно узнаёте его данные — как на настоящей работе, где таблицы компании одни и те же месяцами.</p>
+  <figure class="schema">
+   <svg viewBox="0 0 720 210" role="img" aria-labelledby="schemaT">
+    <title id="schemaT">Связи таблиц: customers один ко многим orders; orders один ко многим order_items; products один ко многим order_items.</title>
+    <g font-family="JetBrains Mono, monospace" font-size="14">
+     <rect x="10" y="20" width="170" height="70" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="1.5"/>
+     <text x="95" y="50" text-anchor="middle" fill="var(--ink)" font-weight="700">customers</text>
+     <text x="95" y="72" text-anchor="middle" fill="var(--mute)" font-size="12">customer_id</text>
+     <rect x="275" y="20" width="170" height="70" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="1.5"/>
+     <text x="360" y="50" text-anchor="middle" fill="var(--ink)" font-weight="700">orders</text>
+     <text x="360" y="72" text-anchor="middle" fill="var(--mute)" font-size="12">order_id · customer_id</text>
+     <rect x="275" y="130" width="170" height="70" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="1.5"/>
+     <text x="360" y="160" text-anchor="middle" fill="var(--ink)" font-weight="700">order_items</text>
+     <text x="360" y="182" text-anchor="middle" fill="var(--mute)" font-size="12">order_id · product_id</text>
+     <rect x="540" y="130" width="170" height="70" rx="12" fill="var(--card)" stroke="var(--line)" stroke-width="1.5"/>
+     <text x="625" y="160" text-anchor="middle" fill="var(--ink)" font-weight="700">products</text>
+     <text x="625" y="182" text-anchor="middle" fill="var(--mute)" font-size="12">product_id</text>
+    </g>
+    <g stroke="var(--coi)" stroke-width="2" fill="none">
+     <path d="M180 55 H275"/><path d="M360 90 V130"/><path d="M540 165 H445"/>
+    </g>
+    <g font-family="Onest, sans-serif" font-size="12" fill="var(--coi)" font-weight="600">
+     <text x="188" y="48">1</text><text x="258" y="48">∞</text>
+     <text x="368" y="104">1</text><text x="368" y="126">∞</text>
+     <text x="528" y="158">1</text><text x="452" y="158">∞</text>
+    </g>
+   </svg>
+   <figcaption class="note">1 — ∞: одна строка слева связана со многими строками справа. Подробно — в уроке 1.5.</figcaption>
+  </figure>
+ </div>
+</section>
+{T.map((t, k) => (
+ <section class:list={['band', { zone: k % 2 === 0 }]} id={t.name}>
+  <div class="wrap">
+   <h2 class="h"><code>{t.name}</code> — {t.ru}</h2>
+   <p class="intro"><b>Гранулярность:</b> {t.grain}. {t.note}</p>
+   <dl class="cols">{t.cols.map(([k2, d]) => <div><dt><code>{k2}</code></dt><dd>{d}</dd></div>)}</dl>
+   <div class="tw">
+    <div class="tcap"><span class="mono">{t.name}</span><span class="c">{t.rows.length} {plural(t.rows.length, 'строка', 'строки', 'строк')}{t.show ? ` · показаны первые ${t.show}` : ''}</span></div>
+    <div class="scroll"><table>
+     <thead><tr>{t.cols.map(([c]) => <th scope="col"><span class="cn">{c}</span></th>)}</tr></thead>
+     <tbody>{(t.show ? t.rows.slice(0, t.show) : t.rows).map((r: any) => <tr>{t.cols.map(([c]) => <td class:list={{ r: typeof r[c] === 'number', mutecell: r[c] === null }}>{r[c] === null ? 'NULL' : typeof r[c] === 'boolean' ? (r[c] ? 'да' : 'нет') : nf(r[c])}</td>)}</tr>)}</tbody>
+    </table></div>
+   </div>
+  </div>
+ </section>
+))}
+</Site>
+<style>
+ h1{font-size:clamp(34px,5vw,52px)}
+ .h{font-size:clamp(24px,2.8vw,32px)}
+ .h code{color:var(--coi)}
+ .schema{margin:26px 0 0;max-width:760px}
+ .schema svg{width:100%;height:auto;display:block}
+ .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 20px;margin:16px 0 0;font-size:15px}
+ .cols dt{font-size:14px}
+ .cols dd{margin:0;color:var(--mute)}
+</style>

@@ -1,0 +1,141 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Пять задач', 'Состав', 'Распределение и связь', 'Прочитайте график', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.2" steps={steps} minutes={25}
+  lead="Почти любой бизнес-вопрос к графику сводится к одной из пяти задач: сравнить, показать динамику, разложить на части, показать распределение или связь. Для каждой задачи есть свои надёжные типы графиков. В этом уроке — самая коварная из пяти: состав, где одни и те же числа дают противоположные впечатления в штуках и в долях.">
+ <Fragment slot="card">
+  <ul class="l82-hc">
+   <li><b>Сравнение</b> — полосы</li><li><b>Динамика</b> — линия</li><li><b>Состав</b> — составные полосы, 100%</li><li><b>Распределение</b> — гистограмма, ящики</li><li><b>Связь</b> — точки</li>
+  </ul>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Пять задач" title="Какую задачу решает вопрос" goal="определите задачу шести вопросов" next="состав">
+  <div slot="intro" class="prose"><p>Определите задачу по формулировке: слова «больше/меньше» — сравнение, «как менялось» — динамика, «из чего состоит, доля» — состав, «как разбросаны» — распределение, «связано ли» — связь.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Состав" title="В штуках или в долях" goal="посмотрите три варианта" next="распределение и связь">
+  <div slot="intro" class="prose">
+   <p>Статусы заказов по городам. Составные полосы в штуках показывают размер городов, но доли в них сравнить трудно. Полосы 100% выравнивают города и показывают структуру. Круговые — по одной на город — читаются хуже всего.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Вариант" id="sc"></div>
+   <div id="sv" style="margin-top:10px"></div>
+   <p class="say" id="ssay" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Распределение и связь" title="Гистограмма, ящики, точки" goal="посмотрите три графика" next="прочитайте график">
+  <div slot="intro" class="prose"><p>Эти задачи вы уже решали в разделах 5 и 7. Здесь — как их показать читателю: гистограмма для формы, ящики для сравнения групп, точки для связи.</p></div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="График" id="dc"></div>
+   <div id="dv" style="margin-top:10px"></div>
+   <p class="say" id="dsay" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Прочитайте график" title="Числа с полосы 100%" goal="ответьте на два вопроса" next="проверка">
+  <div slot="intro" class="prose"><p>Вернитесь к варианту «Доли, 100%» в шаге 2 (или наведите курсор на сегменты).</p></div>
+  <div class="l82-grid">
+   <div class="panel"><p class="ph">Доля отменённых заказов в Астане, %</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">В каком городе доля «В пути» самая большая? Введите эту долю, %</p><div id="q2"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { chartSVG, stackSVG } from '../../lib/chart';
+  import { histSVG, boxSVG, scatterSVG } from '../../lib/stats';
+  import { CLEAN } from '../../data/project211';
+  import { DELIVERY_RATING } from '../../data/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'cmp', l: 'Сравнение' }, { v: 'time', l: 'Динамика' }, { v: 'part', l: 'Состав' }, { v: 'dist', l: 'Распределение' }, { v: 'rel', l: 'Связь' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Перечитайте ключевые слова вопроса.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '8.2', exId: 'task', label: 'Задача', options: O,
+    items: [
+      { q: '«Какая категория приносит больше всего?»', a: 'cmp', why: W, ok: 'Сравнение — полосы.' },
+      { q: '«Как менялось число заказов по неделям?»', a: 'time', why: W, ok: 'Динамика — линия.' },
+      { q: '«Какая доля заказов в каждом городе отменена?»', a: 'part', why: W, ok: 'Состав — полосы 100%.' },
+      { q: '«Какие суммы заказов типичны, а какие редки?»', a: 'dist', why: W, ok: 'Распределение — гистограмма.' },
+      { q: '«Ставят ли худшие оценки при долгой доставке?»', a: 'rel', why: W, ok: 'Связь — точки.' },
+      { q: '«Из каких категорий складывается выручка Алматы?»', a: 'part', why: W, ok: 'Состав целого.' },
+    ],
+    success: 'Задача определяет тип графика раньше, чем данные.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const cities = ['Алматы', 'Астана', 'Шымкент', 'Караганда'], statuses = ['Доставлен', 'В пути', 'Отменён'];
+  const cnt = (c: string, s: string) => CLEAN.filter((o) => o.city === c && o.status === s).length;
+  const series = statuses.map((s) => ({ name: s, values: cities.map((c) => cnt(c, s)) }));
+  const SV = [
+    { l: 'В штуках', html: () => stackSVG({ labels: cities, series, title: 'Заказы по статусам, шт.' }), say: 'Видно, что в Алматы и Астане больше заказов, но сравнить долю отмен между городами трудно: полосы разной длины.' },
+    { l: 'Доли, 100%', html: () => stackSVG({ labels: cities, series, percent: true, title: 'Структура заказов по статусам' }), say: 'Все полосы одной длины — структура сравнивается сразу: в Астане отменяют каждый пятый заказ.' },
+    { l: 'Четыре круговые', html: () => `<div class="l82-pies">${cities.map((c, i) => chartSVG({ kind: 'pie', labels: statuses, values: series.map((s) => s.values[i]), title: c })).join('')}</div>`, say: 'Те же доли, но сравнивать углы четырёх кругов между собой почти невозможно.' },
+  ];
+  const DV = [
+    { l: 'Гистограмма', html: () => histSVG({ values: CLEAN.map((o) => o.amount), width: 10000, from: 0, unit: 'сумма заказа, ₸', fmt: (v) => `${nf(v / 1000)}k`, title: 'Большинство заказов — до 20 тыс. ₸' }), say: 'Форма распределения: много дешёвых заказов и длинный хвост.' },
+    { l: 'Ящики по категориям', html: () => ['Электроника', 'Одежда', 'Дом', 'Книги'].map((c) => `<p class="l82-bl">${c}</p>` + boxSVG({ values: CLEAN.filter((o) => o.category === c).map((o) => o.amount), xmin: 0, xmax: 170000, fmt: (v) => `${nf(Math.round(v / 1000))}k` })).join(''), say: 'Распределения групп рядом: электроника — в другом диапазоне цен.' },
+    { l: 'Точки', html: () => scatterSVG({ x: DELIVERY_RATING.map((d, i) => d.days + ((i * 37) % 10 - 5) / 40), y: DELIVERY_RATING.map((d, i) => d.rating + ((i * 53) % 10 - 5) / 40), xlabel: 'дней доставки', ylabel: 'оценка', fmtX: (v) => nf(Math.round(v)), fmtY: (v) => nf(Math.round(v)) }), say: 'Связь двух чисел: дольше доставка — ниже оценка (урок 5.12). Точки слегка раздвинуты, чтобы одинаковые значения не сливались.' },
+  ];
+  const mount = (chips: string, plot: string, say: string, V: { l: string; html: () => string; say: string }[], step: number) => {
+    let cur = -1; const seen = new Set<number>();
+    const draw = (f = false) => {
+      $(chips).innerHTML = V.map((v, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === cur}" tabindex="${i === Math.max(cur, 0) ? 0 : -1}" data-i="${i}">${v.l}</button>`).join('');
+      $(plot).innerHTML = cur < 0 ? '' : V[cur].html(); $(say).textContent = cur < 0 ? '' : V[cur].say;
+      if (f) $(chips).querySelector<HTMLElement>(`[data-i="${cur}"]`)!.focus();
+    };
+    const pick = (i: number, f = false) => { cur = i; seen.add(i); draw(f); L.goal(step, seen.size, V.length); };
+    $(chips).addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pick(+b.dataset.i!); });
+    $(chips).addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); pick((Math.max(cur, 0) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : V.length - 1)) % V.length, true); } });
+    draw(); L.goal(step, 0, V.length);
+  };
+  mount('sc', 'sv', 'ssay', SV, 2);
+  mount('dc', 'dv', 'dsay', DV, 3);
+
+  const share = (c: string, s: string) => Math.round((cnt(c, s) / CLEAN.filter((o) => o.city === c).length) * 1000) / 10;
+  let g4 = 0; const d4 = () => L.goal(4, ++g4, 2);
+  numberAnswer($('q1'), { lessonId: '8.2', exId: 'astana', label: 'Доля:', unit: '%', answer: share('Астана', 'Отменён'), tol: 0.6,
+    wrong: [{ v: cnt('Астана', 'Отменён'), msg: 'Это число отмен в штуках. Нужна доля — смотрите полосы 100%.' }],
+    success: `${nf(share('Астана', 'Отменён'))}% — каждый пятый заказ.`, onSolved: d4 });
+  const transit = cities.map((c) => [c, share(c, 'В пути')] as const).sort((a, b) => b[1] - a[1])[0];
+  numberAnswer($('q2'), { lessonId: '8.2', exId: 'transit', label: 'Доля:', unit: '%', answer: transit[1], tol: 0.6,
+    success: `${transit[0]} — ${nf(transit[1])}% заказов ещё в пути.`, onSolved: d4 });
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Нужно сравнить долю отмен в четырёх городах. Лучший график?', o: ['Четыре круговые', 'Полосы 100%', 'Линия', 'Гистограмма'], a: 1,
+      e: 'Полосы одной длины — структура сравнивается напрямую.' },
+    { q: 'Когда составные полосы в штуках лучше, чем 100%?', o: ['Никогда', 'Когда важны и размер групп, и примерная структура', 'Для динамики', 'Для связи'], a: 1,
+      e: 'Штуки показывают объём, 100% — структуру. Выбор — по вопросу.' },
+    { q: 'Какая задача у вопроса «связано ли время доставки с оценкой»?', o: ['Сравнение', 'Связь — точки', 'Состав', 'Динамика'], a: 1,
+      e: 'Два числа одного объекта — диаграмма рассеяния.' },
+    { q: 'Почему несколько круговых диаграмм рядом — плохой выбор?', o: ['Они медленно рисуются', 'Углы и площади разных кругов трудно сравнивать', 'Их нельзя подписать', 'Они неточные'], a: 1,
+      e: 'Глаз хорошо сравнивает длины на общей оси, плохо — углы.' },
+  ], {
+    lessonId: '8.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Пять задач</b>Сравнение, динамика, состав, распределение, связь.</div><div><b>Состав</b>Штуки — объём; 100% — структура.</div><div><b>Круговая</b>Только 2–3 доли одного целого.</div><div><b>Глаз</b>Длины сравнивает лучше углов.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l82-hc{list-style:none;margin:0;padding:0;display:grid;gap:6px;color:#dfe6ff;font-size:14px}
+ .l82-hc li{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.07)}.l82-hc b{color:#fff}
+ .l82-pies{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+ .l82-bl{margin:8px 0 0;font-size:13px;font-weight:600}
+ .l82-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:18px}
+</style>

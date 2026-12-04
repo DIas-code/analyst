@@ -1,0 +1,66 @@
+---
+import '@fontsource/onest/cyrillic-400.css';
+import '@fontsource/onest/cyrillic-500.css';
+import '@fontsource/onest/cyrillic-600.css';
+import '@fontsource/onest/cyrillic-700.css';
+import '@fontsource/onest/latin-400.css';
+import '@fontsource/onest/latin-500.css';
+import '@fontsource/onest/latin-600.css';
+import '@fontsource/onest/latin-700.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '@fontsource/jetbrains-mono/cyrillic-400.css';
+import '@fontsource/jetbrains-mono/cyrillic-700.css';
+import '../styles/base.css';
+
+interface Props { title: string; nav?: 'home' | 'course' | 'progress' | 'data' | null; compact?: boolean }
+const { title, nav = null, compact = false } = Astro.props;
+const links = [
+  { k: 'home', href: '/', t: 'Главная' },
+  { k: 'course', href: '/course/', t: 'Карта курса' },
+  { k: 'progress', href: '/progress/', t: 'Прогресс' },
+  { k: 'data', href: '/data/', t: 'Учебные данные' },
+];
+---
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script is:inline>
+try{var t=localStorage.getItem('da-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top">
+ <div class="topin">
+  <a class="logo" href="/"><i aria-hidden="true">DA</i>Аналитика данных с нуля</a>
+  {!compact && (
+   <nav aria-label="Разделы сайта">
+    {links.map((l) => <a href={l.href} aria-current={nav === l.k ? 'page' : undefined}>{l.t}</a>)}
+   </nav>
+  )}
+  {compact && <nav aria-label="Разделы сайта"><a href="/course/">Карта курса</a><a href="/progress/">Прогресс</a></nav>}
+  <button class="themebtn" type="button" id="themeBtn">Тема</button>
+ </div>
+</header>
+<div id="main"><slot /></div>
+<footer class="foot"><div class="wrap"><span>Учебный проект для самостоятельного изучения. Данные магазина и клиентов вымышлены.</span><span>Прогресс хранится в этом браузере — <a href="/progress/">сохранить в файл</a></span></div></footer>
+<script>
+  const b = document.getElementById('themeBtn')!;
+  const r = document.documentElement;
+  const dark = () => (r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  const label = () => { b.textContent = dark() ? 'Светлая тема' : 'Тёмная тема'; };
+  b.addEventListener('click', () => {
+    const t = dark() ? 'light' : 'dark';
+    r.dataset.theme = t;
+    try { localStorage.setItem('da-theme', t); } catch {}
+    label();
+  });
+  label();
+</script>
+</body>
+</html>

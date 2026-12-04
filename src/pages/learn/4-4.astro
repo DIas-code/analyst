@@ -1,0 +1,112 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Таблицы стопкой', 'UNION или UNION ALL', 'Итоги по объединению', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.4" steps={steps} minutes={20}
+  lead="JOIN добавляет столбцы — ставит таблицы рядом. Бывает другая задача: данные одной структуры лежат в нескольких таблицах — выгрузка за первую и вторую половину месяца, продажи двух магазинов. Их нужно поставить друг под другом. Это делает UNION ALL. В базе появилась таблица orders_late — заказы с 16 по 30 ноября.">
+ <Fragment slot="card">
+  <div class="l44-hc">
+   <div class="a"><b>orders</b><span>10 строк · 1–15 ноября</span></div>
+   <div class="op">UNION ALL</div>
+   <div class="b"><b>orders_late</b><span>4 строки · 16–30 ноября</span></div>
+   <div class="op">=</div>
+   <div class="r"><b>14 строк</b><span>весь ноябрь</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Таблицы стопкой" title="Один запрос под другим" goal="посмотрите три варианта" next="UNION или UNION ALL">
+  <div slot="intro" class="prose">
+   <p>Между двумя SELECT пишут <code class="i">UNION ALL</code>. Правила:</p>
+   <ul>
+    <li>в обоих запросах одинаковое число столбцов, и по порядку они совпадают по смыслу и типу;</li>
+    <li>имена столбцов результата берутся из первого запроса;</li>
+    <li>ORDER BY пишут один раз — в самом конце, он сортирует всё объединение.</li>
+   </ul>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="UNION или UNION ALL" title="Удалять повторы или нет" goal="посмотрите три варианта" next="итоги по объединению">
+  <div slot="intro" class="prose">
+   <p><code class="i">UNION</code> без ALL дополнительно <b>удаляет одинаковые строки</b> — как DISTINCT. Это удобно для списка уникальных значений и опасно для данных: две одинаковые по виду покупки — это две покупки. По умолчанию выбирайте <b>UNION ALL</b>, а UNION — только когда повторы точно не нужны. К тому же UNION ALL быстрее: базе не нужно искать повторы.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Итоги по объединению" title="Считать по всему месяцу" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>Чтобы посчитать итог по объединению, его берут в скобки и используют как таблицу: <code class="i">FROM (… UNION ALL …) AS m</code>. Запрос внутри запроса — подзапрос, подробно о нём в уроке 4.5. Другой способ — посчитать итог в каждой части и сложить строки.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Соберите месяц" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Обе таблицы — orders и orders_late — с одинаковыми столбцами.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'late', l: 'orders_late', q: 'SELECT order_id, customer_id, amount, order_date\nFROM orders_late;', say: () => 'Четыре заказа второй половины месяца. Два клиента — C001 и C007 — уже покупали в первой половине.' },
+    { k: 'all', l: 'UNION ALL', q: 'SELECT order_id, customer_id, amount, order_date FROM orders\nUNION ALL\nSELECT order_id, customer_id, amount, order_date FROM orders_late\nORDER BY order_date;', say: () => '14 строк — весь ноябрь. ORDER BY один, в конце.' },
+    { k: 'label', l: 'С меткой источника', q: "SELECT 'orders' AS source, order_id, amount FROM orders\nUNION ALL\nSELECT 'orders_late', order_id, amount FROM orders_late;", say: () => 'Столбец-метка показывает, откуда строка. Имя source задано в первом запросе — второй берёт его оттуда.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'all', l: 'UNION ALL: клиенты', q: 'SELECT customer_id FROM orders\nUNION ALL\nSELECT customer_id FROM orders_late;', say: () => '14 строк: каждая покупка. C001 встречается трижды.' },
+    { k: 'union', l: 'UNION: клиенты', q: 'SELECT customer_id FROM orders\nUNION\nSELECT customer_id FROM orders_late;', say: () => '11 строк — уникальные покупатели месяца. Для вопроса «кто покупал» это верно.' },
+    { k: 'trap', l: 'UNION теряет покупки', q: 'SELECT city, category FROM orders\nUNION\nSELECT city, category FROM orders_late;', say: () => '11 строк вместо 14: одинаковые пары «город — категория» склеились. Два заказа «Алматы — Дом» (1005 и 1008) стали одной строкой, «Астана — Дом» из второй половины слилась с заказом 1010. Если по этим строкам считать заказы, трёх не хватит.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'sub', l: 'Итог через подзапрос', q: "SELECT COUNT(*) AS orders_count, SUM(amount) AS total\nFROM (\n  SELECT amount FROM orders\n  UNION ALL\n  SELECT amount FROM orders_late\n) AS m;", say: () => '14 заказов на 423 000 ₸ за месяц.' },
+    { k: 'group', l: 'Группировка по месяцу', q: "SELECT customer_id, COUNT(*) AS orders_count\nFROM (\n  SELECT customer_id FROM orders\n  UNION ALL\n  SELECT customer_id FROM orders_late\n) AS m\nGROUP BY customer_id\nHAVING COUNT(*) > 1;", say: () => 'Повторные покупатели за месяц: C001 (3 заказа) и C007 (2). В уроке 3.11 по одной таблице их не было видно.' },
+    { k: 'parts', l: 'Итог по частям', q: "SELECT '1–15 ноября' AS period, SUM(amount) AS total FROM orders\nUNION ALL\nSELECT '16–30 ноября', SUM(amount) FROM orders_late;", say: () => 'Каждая часть считает свой итог, UNION ALL ставит их в одну таблицу.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Имена задаются в первом запросе: <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.4', [
+    { id: 'month', title: 'Все заказы месяца', brief: 'Номер <code class="i">order_id</code>, клиент <code class="i">customer_id</code> и сумма <code class="i">amount</code> всех заказов ноября из обеих таблиц.', need: 'Ожидается: 14 строк × 3 столбца: order_id, customer_id, amount', solution: 'SELECT order_id, customer_id, amount FROM orders UNION ALL SELECT order_id, customer_id, amount FROM orders_late',
+      hints: ['SELECT … FROM orders UNION ALL SELECT … FROM orders_late'], why: (q, r) => (r.rows.length === 10 || r.rows.length === 4 ? 'Здесь только одна таблица. Добавьте вторую через UNION ALL.' : null), ok: 'Четырнадцать заказов — полный месяц.' },
+    { id: 'cities', title: 'Города месяца', brief: 'Список городов <code class="i">city</code>, где были заказы в ноябре, — каждый город один раз.', need: 'Ожидается: 4 строки × 1 столбец: city', solution: 'SELECT city FROM orders UNION SELECT city FROM orders_late',
+      hints: ['Здесь повторы как раз не нужны — UNION без ALL.'], why: (q, r) => (r.rows.length === 14 ? 'Города повторяются. Для списка уникальных значений нужен UNION без ALL.' : null), ok: 'Новых городов во второй половине месяца не появилось.' },
+    { id: 'halves', title: 'Выручка по половинам месяца', brief: 'Две строки: половина месяца <code class="i">half</code> — текст <code class="i">\'01-15\'</code> и <code class="i">\'16-30\'</code> — и выручка без отмен <code class="i">revenue</code>.', need: 'Ожидается: 2 строки × 2 столбца: half, revenue', solution: "SELECT '01-15' AS half, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' UNION ALL SELECT '16-30', SUM(amount) FROM orders_late WHERE status <> 'Отменён'",
+      hints: ["Первая часть: <code>SELECT '01-15' AS half, SUM(amount) AS revenue FROM orders WHERE …</code>", 'Условие на статус — в каждой части: WHERE относится к своему SELECT.'], why: (q, r) => col('half')(q, r) ?? col('revenue')(q, r) ?? (r.rows.some((x) => x[1] === 376200) ? '376 200 — выручка первой половины вместе с отменами. WHERE нужен в каждой части UNION.' : null), ok: '231 900 и 46 800 ₸. Во второй половине — только 4 заказа: месяц ещё не закрыт, сравнивать половины в лоб рано.' },
+  ], ['SELECT', 'FROM', 'orders', 'orders_late', 'UNION ALL', 'UNION', 'WHERE', 'SUM', 'AS', '(', ')', '<>', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Чем UNION ALL отличается от JOIN?', o: ['Ничем', 'UNION ALL ставит строки друг под другом, JOIN — столбцы рядом по ключу', 'UNION ALL быстрее JOIN', 'JOIN удаляет повторы'], a: 1,
+      e: 'UNION — «стопкой», JOIN — «рядом».' },
+    { q: 'Чем UNION отличается от UNION ALL?', o: ['UNION удаляет одинаковые строки', 'UNION ALL удаляет одинаковые строки', 'UNION сортирует по ключу', 'Ничем'], a: 0,
+      e: 'UNION = UNION ALL + DISTINCT. Для данных по умолчанию — UNION ALL.' },
+    { q: 'Откуда берутся имена столбцов в результате UNION ALL?', o: ['Из последнего запроса', 'Из первого запроса', 'Их задаёт база', 'Из ORDER BY'], a: 1,
+      e: 'Поэтому псевдонимы AS пишут в первом SELECT.' },
+    { q: 'Где пишут ORDER BY для всего объединения?', o: ['В каждом SELECT', 'Один раз, в самом конце', 'В первом SELECT', 'Нельзя сортировать'], a: 1,
+      e: 'ORDER BY в конце сортирует уже объединённый результат.' },
+  ], {
+    lessonId: '4.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>UNION ALL</b>Строки друг под другом; столбцы совпадают по числу и смыслу.</div><div><b>UNION</b>То же + удаление повторов.</div><div><b>Имена</b>Из первого запроса; ORDER BY — в конце.</div><div><b>Итоги</b>FROM (… UNION ALL …) AS m.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l44-hc{display:grid;gap:6px}
+ .l44-hc div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);color:#dfe6ff}
+ .l44-hc b{font:600 14px "JetBrains Mono",monospace;color:#fff}.l44-hc span{font-size:12px;color:#98a6d6}
+ .l44-hc .op{background:none;justify-content:center;padding:0;font:700 12px "JetBrains Mono",monospace;color:#8fb0ff}
+ .l44-hc .r{background:rgba(143,176,255,.2)}
+</style>

@@ -1,0 +1,136 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Как решать', 'Задачи 1–3', 'Задачи 4–6', 'Разные решения', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.13" steps={steps} minutes={60}
+  lead="На SQL-собеседовании джуниор-аналитика обычно дают 2–4 задачи на 30–60 минут: второй по величине, топ-N в группе, повторные покупатели, рост к прошлому периоду, дубли. Здесь шесть таких задач на знакомой базе. Секундомер у каждой задачи — для вашего ориентира, он ничего не оценивает и никуда не записывается.">
+ <Fragment slot="card">
+  <ol class="l413-hc">
+   <li>Уточнить условие и граничные случаи</li>
+   <li>Сказать план вслух</li>
+   <li>Написать каркас, затем детали</li>
+   <li>Проверить на данных</li>
+  </ol>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Как решать" title="Что оценивает интервьюер" goal="отметьте верные утверждения" next="задачи 1–3">
+  <div slot="intro" class="prose">
+   <p>Интервьюер смотрит не только на правильный ответ, но и на ход мысли: уточняете ли вы условие («второй по величине — а если двое равных?»), умеете ли разбить задачу на шаги, проверяете ли результат. Решение, рассказанное вслух по шагам, часто ценится выше молча написанного идеального запроса.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Задачи 1–3" title="Ранги, пересечения, топ в группе" goal="решите три задачи" next="задачи 4–6">
+  <div slot="intro" class="prose"><p>Ориентир — 10–15 минут на задачу. Если застряли дольше 20 минут, откройте подсказку: на собеседовании интервьюер тоже подсказывает.</p></div>
+  <div class="l413-sw" id="sw1"></div>
+  <div id="t1" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Задачи 4–6" title="Дубли, первая покупка, рост" goal="решите три задачи" next="разные решения">
+  <div slot="intro" class="prose"><p>Три задачи на «один на группу» и сравнение с прошлым.</p></div>
+  <div class="l413-sw" id="sw2"></div>
+  <div id="t2" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Разные решения" title="Одна задача — три решения" goal="посмотрите три варианта" next="проверка">
+  <div slot="intro" class="prose">
+   <p>«Второй по величине заказ» решается минимум тремя способами. На собеседовании полезно назвать несколько и объяснить, чем они отличаются, — особенно при равных значениях. Представьте, что заказов на 132 000 два: какое решение что вернёт?</p>
+  </div>
+  <div id="d4" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { pickMany } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '4.13', exId: 'interview', seed: 2,
+    items: [
+      { q: 'Перед решением уточнить: что делать при равных значениях, с NULL, с отменёнными заказами', correct: true, why: 'Уточнение условий — признак опыта. Интервьюер часто специально оставляет условие неполным.' },
+      { q: 'Проговаривать план: «сначала посчитаю выручку по товарам, потом пронумерую внутри категории…»', correct: true, why: 'Так интервьюер видит ход мысли и может подсказать, если вы уходите не туда.' },
+      { q: 'Писать запрос сразу целиком, без проверки промежуточных шагов', correct: false, why: 'Каркас и проверка по шагам (урок 4.6) надёжнее и показывают метод.' },
+      { q: 'Молчать, пока запрос не будет идеальным', correct: false, why: 'Молчание не даёт интервьюеру оценить мышление и помочь.' },
+      { q: 'Проверить результат на данных: число строк, одна строка вручную', correct: true, why: 'Урок 4.10 — ровно то, что ожидают и на собеседовании.' },
+      { q: 'Если не знаете функцию, честно сказать и предложить другой способ', correct: true, why: 'Знание всех функций не ожидается. Умение найти обходной путь — ожидается.' },
+    ],
+    success: 'Уточнить, проговорить, собрать по шагам, проверить. Этот порядок подходит и для собеседования, и для работы.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  // секундомер: только для ориентира, ничего не сохраняет
+  function stopwatch(host: HTMLElement) {
+    let t0 = 0, acc = 0, timer = 0;
+    host.innerHTML = '<span class="mute">Секундомер:</span> <b aria-live="off">0:00</b> <button class="ghost" type="button">Старт</button> <button class="ghost" type="button">Сброс</button>';
+    const [b1, b2] = host.querySelectorAll('button'); const out = host.querySelector('b')!;
+    const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    const tick = () => { out.textContent = fmt(acc + (t0 ? Date.now() - t0 : 0)); };
+    b1.addEventListener('click', () => { if (t0) { acc += Date.now() - t0; t0 = 0; clearInterval(timer); b1.textContent = 'Продолжить'; } else { t0 = Date.now(); timer = window.setInterval(tick, 1000); b1.textContent = 'Пауза'; } tick(); });
+    b2.addEventListener('click', () => { t0 = 0; acc = 0; clearInterval(timer); b1.textContent = 'Старт'; tick(); });
+  }
+  stopwatch($('sw1')); stopwatch($('sw2'));
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  const INS = ['WITH', 'AS', 'SELECT', 'FROM', 'WHERE', 'JOIN', 'ON', 'GROUP BY', 'HAVING', 'ORDER BY', 'DESC', 'LIMIT', 'OVER', 'PARTITION BY', 'ROW_NUMBER()', 'DENSE_RANK()', 'LAG', 'UNION ALL', 'INTERSECT', 'IN', 'COUNT', 'SUM', 'MAX', '(', ')', '=', '<', '<>', "'…'", ',', ';'];
+  sqlTasks($('t1'), '4.13', [
+    { id: 'second', title: '1. Второй по величине', brief: 'Найдите заказ со второй по величине суммой в таблице orders: <code class="i">order_id</code>, <code class="i">amount</code>.', need: 'Ожидается: 1 строка × 2 столбца: order_id, amount', solution: 'SELECT order_id, amount FROM orders WHERE amount = (SELECT MAX(amount) FROM orders WHERE amount < (SELECT MAX(amount) FROM orders))',
+      hints: ['Вариант: DENSE_RANK() по убыванию суммы и ранг = 2.', 'Вариант: наибольшая сумма среди тех, что меньше максимума: <code>MAX(amount) … WHERE amount &lt; (SELECT MAX(amount) FROM orders)</code>.'], why: (q, r) => (r.rows[0]?.[1] === 132000 ? 'Это самый большой заказ, а нужен второй.' : null), ok: 'Заказ 1009 на 76 500 ₸. В разделе «Разные решения» — сравнение трёх способов.' },
+    { id: 'both', title: '2. Покупали в обеих половинах', brief: 'Клиенты (<code class="i">customer_id</code>), у которых есть заказы и в orders (1–15 ноября), и в orders_late (16–30 ноября).', need: 'Ожидается: 2 строки × 1 столбец: customer_id', solution: 'SELECT customer_id FROM orders INTERSECT SELECT customer_id FROM orders_late',
+      hints: ['Подходит IN: <code>WHERE customer_id IN (SELECT customer_id FROM orders_late)</code>.', 'Или INTERSECT — «пересечение» двух списков, родственник UNION.'], why: (q, r) => (r.rows.length > 2 ? 'Строк больше двух: похоже, это объединение, а нужно пересечение — клиенты, которые есть в обоих списках.' : null), ok: 'C001 и C007. INTERSECT — пересечение, EXCEPT — разность: родственники UNION из урока 4.4.' },
+    { id: 'topcity', title: '3. Лучший город в каждой категории', brief: 'Без отменённых заказов: для каждой категории — город с наибольшей выручкой. Столбцы: <code class="i">category</code>, <code class="i">city</code>, <code class="i">revenue</code>.', need: 'Ожидается: 4 строки × 3 столбца: category, city, revenue', solution: "WITH cc AS (SELECT category, city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY category, city), r AS (SELECT category, city, revenue, ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) AS rn FROM cc) SELECT category, city, revenue FROM r WHERE rn = 1",
+      hints: ['Шаг 1: выручка по паре «категория — город».', 'Шаг 2: ROW_NUMBER по категории от большей выручки, шаг 3: rn = 1 (урок 4.7).'], why: (q, r) => col('revenue')(q, r) ?? (r.rows.some((x) => x[0] === 'Электроника' && x[1] === 'Астана') ? 'У Электроники — Астана: в выручку попал отменённый заказ 1004. Исключите отмены.' : null), ok: 'Электроника — Шымкент, Книги — Караганда, Одежда — Астана, Дом — Алматы.' },
+  ], INS, (k) => L.goal(2, k, 3));
+  L.goal(2, 0, 3);
+
+  sqlTasks($('t2'), '4.13', [
+    { id: 'dups', title: '4. Дубли', brief: 'В таблице customers найдите имена, которые встречаются больше одного раза: <code class="i">name</code> и число повторов <code class="i">cnt</code>.', need: 'Ожидается: 1 строка × 2 столбца: name, cnt', solution: 'SELECT name, COUNT(*) AS cnt FROM customers GROUP BY name HAVING COUNT(*) > 1',
+      hints: ['GROUP BY name и HAVING COUNT(*) &gt; 1 (урок 3.11).'], why: col('cnt'), ok: '«Асель Б.» — два разных клиента (C007 и C011). Хороший повод сказать на собеседовании: «дубль по имени — не обязательно дубль клиента; ключ — customer_id».' },
+    { id: 'first', title: '5. Первая покупка', brief: 'По всем заказам месяца (orders и orders_late): для каждого клиента — дата и сумма его первого заказа. Столбцы: <code class="i">customer_id</code>, <code class="i">first_date</code>, <code class="i">first_amount</code>.', need: 'Ожидается: 11 строк × 3 столбца: customer_id, first_date, first_amount', solution: 'WITH m AS (SELECT customer_id, order_date, amount FROM orders UNION ALL SELECT customer_id, order_date, amount FROM orders_late), r AS (SELECT customer_id, order_date, amount, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date) AS rn FROM m) SELECT customer_id, order_date AS first_date, amount AS first_amount FROM r WHERE rn = 1',
+      hints: ['MIN(order_date) даст дату, но не сумму того же заказа. Нужна вся строка первого заказа.', 'ROW_NUMBER по клиенту, по дате — и rn = 1.'], why: (q, r) => col('first_date')(q, r) ?? col('first_amount')(q, r) ?? (r.rows.some((x) => x[0] === 'C001' && x[2] !== 48900) ? 'У C001 сумма не первого заказа (48 900). Если брали MIN(order_date) и, например, MIN(amount) — это значения из разных строк.' : null), ok: 'Классическая ловушка: MIN по двум столбцам берёт их из разных строк. ROW_NUMBER сохраняет строку целиком.' },
+    { id: 'growth', title: '6. Неделя наибольшего роста', brief: 'Без отменённых, по всем заказам месяца: неделя (<code class="i">week</code>, DATE_TRUNC) с наибольшим ростом выручки к прошлой неделе и сам рост <code class="i">growth</code>.', need: 'Ожидается: 1 строка × 2 столбца: week, growth', solution: "WITH m AS (SELECT order_date, amount FROM orders WHERE status <> 'Отменён' UNION ALL SELECT order_date, amount FROM orders_late WHERE status <> 'Отменён'), w AS (SELECT DATE_TRUNC('week', order_date) AS week, SUM(amount) AS revenue FROM m GROUP BY week), g AS (SELECT week, revenue - LAG(revenue) OVER (ORDER BY week) AS growth FROM w) SELECT week, growth FROM g WHERE growth IS NOT NULL ORDER BY growth DESC LIMIT 1",
+      require: (q) => (/\bdesc\b/i.test(q) && /\blimit\b/i.test(q) &&!/is\s+not\s+null|nulls\s+last|growth\s*>/i.test(q) ? 'В учебной SQLite ответ совпадёт, но в PostgreSQL при ORDER BY … DESC значение NULL (у первой недели нет прошлой) стоит первым, и LIMIT 1 вернёт его. Исключите NULL: <code>WHERE growth IS NOT NULL</code> или <code>ORDER BY growth DESC NULLS LAST</code>.' : null),
+      hints: ['Ряд недель → LAG → рост (урок 4.9).', 'Отсортируйте по росту по убыванию и возьмите одну строку. NULL первой недели исключите.'], why: (q, r) => col('growth')(q, r) ?? (r.rows[0]?.[1] === null ? 'Рост — NULL: это первая неделя, у неё нет прошлой. Исключите NULL перед сортировкой.' : null), ok: 'Неделя 9 ноября: +35 300 ₸. Учтите: в PostgreSQL при сортировке по убыванию NULL идёт первым — частая ловушка именно в этой задаче.' },
+  ], INS, (k) => L.goal(3, k, 3));
+  L.goal(3, 0, 3);
+
+  const TIE = "WITH o AS (\n  SELECT order_id, amount FROM orders\n  UNION ALL\n  SELECT 9999, 132000  -- представим второй заказ на 132 000\n)\n";
+  demo($('d4'), [
+    { k: 'limit', l: 'ORDER BY + LIMIT OFFSET', q: TIE + 'SELECT order_id, amount\nFROM o\nORDER BY amount DESC\nLIMIT 1 OFFSET 1;', say: () => 'Вернул второй заказ на 132 000 — второй по порядку строк, а не по величине. При равенстве это неверный ответ на вопрос «вторая по величине сумма».' },
+    { k: 'dense', l: 'DENSE_RANK = 2', q: TIE + ', r AS (\n  SELECT order_id, amount, DENSE_RANK() OVER (ORDER BY amount DESC) AS drnk FROM o\n)\nSELECT order_id, amount FROM r WHERE drnk = 2;', say: () => '76 500 — вторая по величине сумма, даже при двух равных первых. Если бы равных было несколько на втором месте, вернулись бы все.' },
+    { k: 'max', l: 'MAX меньше максимума', q: TIE + 'SELECT MAX(amount) AS second_amount\nFROM o\nWHERE amount < (SELECT MAX(amount) FROM o);', say: () => 'Тоже 76 500 — без оконных функций. Работает в любой базе, но возвращает только сумму, без номера заказа.' },
+  ], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Как лучше начать решение задачи на собеседовании?', o: ['Сразу писать запрос', 'Уточнить условие и граничные случаи, проговорить план', 'Спросить, можно ли пропустить', 'Написать SELECT *'], a: 1,
+      e: 'Уточнение и план — половина оценки.' },
+    { q: 'Почему <code class="i">ORDER BY amount DESC LIMIT 1 OFFSET 1</code> — рискованное решение «второго по величине»?', o: ['Это медленно', 'При равных максимумах вернётся второй такой же, а не вторая по величине сумма', 'OFFSET не существует', 'Нужен GROUP BY'], a: 1,
+      e: 'DENSE_RANK или «MAX меньше максимума» устойчивы к равенствам.' },
+    { q: 'Как получить дату и сумму первого заказа клиента?', o: ['MIN(order_date), MIN(amount)', 'ROW_NUMBER по клиенту по дате и rn = 1', 'MAX(order_date)', 'DISTINCT customer_id'], a: 1,
+      e: 'MIN по разным столбцам берёт значения из разных строк.' },
+    { q: 'Что вернёт <code class="i">SELECT customer_id FROM a INTERSECT SELECT customer_id FROM b</code>?', o: ['Всех клиентов из a и b', 'Клиентов, которые есть и в a, и в b', 'Клиентов только из a', 'Ошибку'], a: 1,
+      e: 'INTERSECT — пересечение. Тот же ответ даёт IN (SELECT … FROM b).' },
+  ], {
+    lessonId: '4.13', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Метод</b>Уточнить → план вслух → по шагам → проверка.</div><div><b>Второй по величине</b>DENSE_RANK или MAX &lt; MAX.</div><div><b>Строка целиком</b>ROW_NUMBER, а не MIN по столбцам.</div><div><b>Пересечение</b>INTERSECT или IN.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l413-hc{margin:0;padding-left:20px;display:grid;gap:6px;color:#dfe6ff;font-size:14px}
+ .l413-hc li::marker{color:#8fb0ff;font-weight:700}
+ .l413-sw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:14px}
+ .l413-sw b{font:600 18px "JetBrains Mono",monospace;min-width:56px}
+</style>

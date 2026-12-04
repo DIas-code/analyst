@@ -1,0 +1,107 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Арифметика и AS', 'Деление и ROUND', 'Текст', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.7" steps={steps} minutes={22}
+  lead="Запрос может не только выбирать столбцы, но и считать новые: сумму со скидкой, сумму в тысячах, подпись из нескольких полей. Вы научитесь давать таким столбцам понятные имена и обойдёте ловушку, которая есть и в SQLite, и в PostgreSQL: целочисленное деление.">
+ <Fragment slot="card">
+  <div class="l37-hc">
+   <div><code>48900 / 1000</code><span class="bad">= 48</span></div>
+   <div><code>48900 / 1000.0</code><span class="ok">= 48,9</span></div>
+   <p>Целое делить на целое — получится целое.</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Арифметика и AS" title="Новые столбцы из формул" goal="посмотрите три варианта" next="деление и ROUND">
+  <div slot="intro" class="prose">
+   <p>В SELECT можно писать выражения: <code class="i">amount * 0.9</code>, <code class="i">amount - 1500</code>. База посчитает их для каждой строки — как формула, протянутая на весь столбец в уроке 2.2.</p>
+   <p><code class="i">AS имя</code> даёт столбцу понятное имя — <b>псевдоним</b> (alias). Без него столбец называется текстом формулы. Помните ловушку с пропущенной запятой из урока 3.1? Это был псевдоним без слова AS.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Деление и ROUND" title="Целочисленное деление" goal="посмотрите три варианта" next="текст">
+  <div slot="intro" class="prose">
+   <p>Если оба числа целые, деление тоже целое: дробная часть <b>отбрасывается</b>. <code class="i">48900 / 1000</code> = 48, а не 48,9. Так ведут себя и SQLite, и PostgreSQL. Чтобы получить дробь, сделайте одно из чисел дробным: <code class="i">1000.0</code> или <code class="i">amount * 1.0</code>. В PostgreSQL ещё пишут <code class="i">amount::numeric</code>.</p>
+   <p><code class="i">ROUND(значение, знаков)</code> округляет — как ROUND в таблицах.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Текст" title="Склеить поля в подпись" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>Оператор <code class="i">||</code> склеивает текст: <code class="i">city || ', ' || status</code> — как &amp; в таблицах. <code class="i">CAST(значение AS TEXT)</code> превращает число в текст, чтобы приклеить его к строке. В PostgreSQL то же самое коротко: <code class="i">order_id::text</code>.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Напишите запросы сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Имена новых столбцов проверяются: используйте те, что указаны в задании.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'noalias', l: 'Без имени', q: 'SELECT order_id, amount, amount * 0.9\nFROM orders;', say: () => 'Новый столбец посчитан, но называется «amount * 0.9» — в отчёте это неудобно.' },
+    { k: 'alias', l: 'С AS', q: 'SELECT order_id, amount, amount * 0.9 AS discounted\nFROM orders;', say: () => 'Теперь столбец называется discounted. Имена пишут латиницей, без пробелов.' },
+    { k: 'minus', l: 'Сумма за вычетом доставки', q: 'SELECT order_id, amount, amount - 1500 AS without_delivery\nFROM orders;', say: () => 'Любая арифметика: +, −, *, /. Скобки работают как обычно.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'int', l: '/ 1000 (ловушка)', q: 'SELECT order_id, amount, amount / 1000 AS thousands\nFROM orders;', say: () => '48 900 / 1000 = 48 — дробная часть пропала без всякого предупреждения.' },
+    { k: 'float', l: '/ 1000.0', q: 'SELECT order_id, amount, amount / 1000.0 AS thousands\nFROM orders;', say: () => 'Одно дробное число — и деление дробное: 48,9.' },
+    { k: 'round', l: 'ROUND', q: 'SELECT order_id, amount, ROUND(amount / 1000.0, 1) AS thousands\nFROM orders;', say: () => 'Округление до одного знака: 6,2 и 132. В отчётах суммы часто показывают в тысячах — так их легче сравнивать.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'cat', l: 'Город и статус', q: "SELECT order_id, city || ', ' || status AS label\nFROM orders;", say: () => 'Подпись из двух полей через запятую.' },
+    { k: 'num', l: 'С номером заказа', q: "SELECT 'Заказ №' || CAST(order_id AS TEXT) AS label\nFROM orders;", say: () => 'Число превращено в текст и приклеено к строке.' },
+    { k: 'calc', l: 'Текст с расчётом', q: "SELECT order_id, customer || ': ' || CAST(ROUND(amount / 1000.0, 1) AS TEXT) || ' тыс. ₸' AS label\nFROM orders;", say: () => 'Расчёт, округление и склейка в одном выражении. Удобно для подписей на графиках.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const aliasHint = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца с именем <code>${want}</code>. Добавьте <code>AS ${want}</code> после выражения.` : null);
+  sqlTasks($('tasks'), '3.7', [
+    { id: 'disc', title: 'Скидка 10%', brief: 'Номер заказа, сумма и <b>сумма со скидкой 10%</b> в столбце с именем <code class="i">discounted</code>.', need: 'Ожидается: 10 строк × 3 столбца: order_id, amount, discounted', solution: 'SELECT order_id, amount, amount * 0.9 AS discounted FROM orders',
+      hints: ['Сумма со скидкой 10% — это 90% суммы.', '<code>amount * 0.9 AS discounted</code>'], why: aliasHint('discounted'), ok: 'Скидка посчитана для каждого заказа.' },
+    { id: 'thousands', title: 'В тысячах', brief: 'Номер заказа и сумма <b>в тысячах тенге с одним знаком после запятой</b> в столбце <code class="i">amount_k</code>.', need: 'Ожидается: 10 строк × 2 столбца: order_id, amount_k (например, 48,9)', solution: 'SELECT order_id, ROUND(amount / 1000.0, 1) AS amount_k FROM orders',
+      hints: ['Делите на 1000.0, а не на 1000.', '<code>ROUND(amount / 1000.0, 1) AS amount_k</code>'], why: (q, r) => aliasHint('amount_k')(q, r) ?? (/\/\s*1000(?![.\d])/.test(q) ? 'Получились целые числа: 48 вместо 48,9. Целое делится на целое без дробной части — пишите 1000.0.' : null), ok: '48,9; 6,2; 132 — суммы в тысячах.' },
+    { id: 'label', title: 'Подпись', brief: 'Номер заказа и подпись вида <b>«Алматы — Доставлен»</b> (город, пробел, тире, пробел, статус) в столбце <code class="i">label</code>.', need: 'Ожидается: 10 строк × 2 столбца: order_id, label', solution: "SELECT order_id, city || ' — ' || status AS label FROM orders",
+      hints: ["Склейка: <code>city || ' — ' || status</code>."], why: aliasHint('label'), ok: 'Подписи готовы.' },
+  ], ['SELECT', 'FROM', 'orders', 'AS', 'ROUND', '(', ')', '*', '/', '||', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт <code class="i">SELECT 7 / 2</code> в PostgreSQL?', o: ['3,5', '3', '4', 'Ошибку'], a: 1,
+      e: 'Целое делится на целое — результат целый, дробная часть отбрасывается. Для 3,5 нужно 7 / 2.0.' },
+    { q: 'Зачем писать <code class="i">AS discounted</code>?', o: ['Чтобы формула посчиталась', 'Чтобы у нового столбца было понятное имя', 'Чтобы ускорить запрос', 'AS обязательно в каждом запросе'], a: 1,
+      e: 'Псевдоним — имя столбца результата. Формула посчитается и без него, но читать результат станет неудобно.' },
+    { q: 'Как склеить город и статус через пробел?', o: ["city + ' ' + status", "city || ' ' || status", "city & status", "CONCAT city status"], a: 1, code: true,
+      e: 'В SQL текст склеивают оператором ||. (В PostgreSQL есть и функция CONCAT(city, \' \', status).)' },
+    { q: 'Что вернёт <code class="i">ROUND(48.94, 1)</code>?', o: ['48', '48,9', '49', '48,94'], a: 1,
+      e: 'Округление до одного знака после запятой.' },
+  ], {
+    lessonId: '3.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Выражения</b>Считаются для каждой строки.</div><div><b>AS</b>Имя нового столбца.</div><div><b>Деление</b>Целое / целое = целое. Пишите 1000.0.</div><div><b>Текст</b>|| склеивает, CAST(… AS TEXT) — число в текст.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l37-hc{display:grid;gap:8px;color:#dfe6ff}
+ .l37-hc div{display:grid;grid-template-columns:1fr auto;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06)}
+ .l37-hc code{color:#fff;font-size:15px}
+ .l37-hc .bad{color:#ffb4ab;font-weight:700}.l37-hc .ok{color:#7fe3b0;font-weight:700}
+ .l37-hc p{font-size:14px;color:#c6d3ff;margin-top:6px}
+</style>

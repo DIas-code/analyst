@@ -1,0 +1,106 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Зачем соединять', 'JOIN … ON', 'Три таблицы', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.1" steps={steps} minutes={25}
+  lead="В уроке 1.5 вы видели, что данные магазина лежат в нескольких таблицах: заказы, клиенты, товары, позиции. Они связаны ключами — customer_id, product_id, order_id. JOIN собирает нужные столбцы из разных таблиц в один результат: заказ вместе с датой регистрации клиента, позиция вместе с названием товара.">
+ <Fragment slot="card">
+  <pre class="l41-q"><span class="kw">SELECT</span> o.order_id, c.name, c.registered
+<span class="kw">FROM</span> orders <span class="kw">AS</span> o
+<span class="kw">JOIN</span> customers <span class="kw">AS</span> c
+  <span class="kw">ON</span> c.customer_id = o.customer_id;</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Зачем соединять" title="Ответ лежит в двух таблицах" goal="посмотрите три варианта" next="JOIN … ON">
+  <div slot="intro" class="prose">
+   <p>Вопрос: «Сколько новых клиентов — зарегистрированных в 2026 году — сделали заказ?» В <code class="i">orders</code> есть номер клиента, но нет даты регистрации. Она — в <code class="i">customers</code>. Нужно найти для каждого заказа строку клиента с тем же <code class="i">customer_id</code> — как XLOOKUP в уроке 2.7, только для всей таблицы сразу.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="JOIN … ON" title="Как записывается соединение" goal="посмотрите три варианта" next="три таблицы">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">FROM orders AS o JOIN customers AS c</code> — какие таблицы соединяем. Короткие псевдонимы <code class="i">o</code> и <code class="i">c</code> экономят место.</li>
+    <li><code class="i">ON c.customer_id = o.customer_id</code> — условие пары: какие строки считать «своими».</li>
+    <li>Если столбец с одним именем есть в обеих таблицах (здесь это <code class="i">city</code>), указывают, из какой он: <code class="i">o.city</code>.</li>
+   </ul>
+   <p><b>JOIN</b> и <b>INNER JOIN</b> — одно и то же: в результат попадают только строки, у которых нашлась пара. Те, у кого пары нет, выпадают молча — об этом урок 4.2.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Три таблицы" title="Позиции, товары и заказы" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>JOIN можно повторять. <code class="i">order_items</code> знает номер заказа и номер товара; название товара — в <code class="i">products</code>, статус заказа — в <code class="i">orders</code>. Каждый следующий JOIN добавляет свою таблицу со своим условием ON.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Соедините таблицы сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Схему таблиц и все столбцы можно посмотреть на странице <a href="/data/">«Учебные данные»</a>.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'orders', l: 'В заказах', q: 'SELECT order_id, customer_id, amount\nFROM orders;', say: () => 'Есть номер клиента, но не дата его регистрации.' },
+    { k: 'customers', l: 'В клиентах', q: 'SELECT customer_id, name, registered\nFROM customers;', say: () => 'Дата регистрации — здесь. Ключ customer_id связывает таблицы. Клиентов 11, у C011 нет заказов в этих десяти.' },
+    { k: 'join', l: 'Вместе', q: 'SELECT o.order_id, o.amount, c.name, c.registered\nFROM orders AS o\nJOIN customers AS c ON c.customer_id = o.customer_id;', say: () => 'Каждый заказ получил данные своего клиента. Теперь видно: у 5 заказов клиент зарегистрирован в 2026 году.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'amb', l: 'Без указания таблицы', q: 'SELECT order_id, city, name\nFROM orders AS o\nJOIN customers AS c ON c.customer_id = o.customer_id;', say: () => '' },
+    { k: 'fix', l: 'С псевдонимами', q: 'SELECT o.order_id, o.city AS delivery_city, c.city AS customer_city, c.name\nFROM orders AS o\nJOIN customers AS c ON c.customer_id = o.customer_id;', say: () => 'Город доставки и город клиента — разные по смыслу столбцы, даже если здесь совпадают. Псевдонимы столбцов (AS) делают это явным.' },
+    { k: 'where', l: 'JOIN, WHERE, GROUP BY', q: "SELECT c.registered >= '2026-01-01' AS new_customer, COUNT(*) AS orders_count, SUM(o.amount) AS total\nFROM orders AS o\nJOIN customers AS c ON c.customer_id = o.customer_id\nGROUP BY new_customer;", say: () => 'После JOIN работает всё, что вы знаете: WHERE, GROUP BY, агрегаты. 1 — новые клиенты (5 заказов), 0 — старые (5). В PostgreSQL вместо 1 и 0 будут true и false.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'two', l: 'Позиции + товары', q: 'SELECT i.order_id, p.product, i.qty, i.price\nFROM order_items AS i\nJOIN products AS p ON p.product_id = i.product_id;', say: () => '18 позиций, у каждой — название товара.' },
+    { k: 'three', l: '+ заказы', q: 'SELECT i.order_id, o.status, p.product, i.qty\nFROM order_items AS i\nJOIN products AS p ON p.product_id = i.product_id\nJOIN orders AS o ON o.order_id = i.order_id;', say: () => 'Третья таблица — третий JOIN со своим ON. Теперь у позиции есть и товар, и статус заказа.' },
+    { k: 'top', l: 'Товары по выручке', q: "SELECT p.product, SUM(i.qty * i.price) AS revenue\nFROM order_items AS i\nJOIN products AS p ON p.product_id = i.product_id\nJOIN orders AS o ON o.order_id = i.order_id\nWHERE o.status <> 'Отменён'\nGROUP BY p.product\nORDER BY revenue DESC\nLIMIT 3;", say: () => 'Топ-3 товара по выручке без отмен. Сумма позиции — количество × цена.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.1', [
+    { id: 'reg', title: 'Заказы и регистрация', brief: 'Номер заказа <code class="i">order_id</code>, сумма <code class="i">amount</code> и дата регистрации клиента <code class="i">registered</code>.', need: 'Ожидается: 10 строк × 3 столбца: order_id, amount, registered', solution: 'SELECT o.order_id, o.amount, c.registered FROM orders AS o JOIN customers AS c ON c.customer_id = o.customer_id',
+      hints: ['FROM orders AS o JOIN customers AS c ON …', 'Условие пары: <code>c.customer_id = o.customer_id</code>.'], why: (q, r) => (r.rows.length > 10 ? `Строк ${r.rows.length} — больше, чем заказов. Похоже, не хватает условия ON или оно неверное: каждая строка соединилась со многими.` : null), ok: 'Десять заказов — десять строк: у каждого заказа ровно один клиент.' },
+    { id: 'units', title: 'Штуки по названиям', brief: 'Название товара <code class="i">product</code> и сколько штук продано всего <code class="i">units</code> (все заказы, без фильтров).', need: 'Ожидается: 16 строк × 2 столбца: product, units', solution: 'SELECT p.product, SUM(i.qty) AS units FROM order_items AS i JOIN products AS p ON p.product_id = i.product_id GROUP BY p.product',
+      hints: ['Как в уроке 3.10, только вместо product_id — название из products.', 'GROUP BY p.product и SUM(i.qty).'], why: (q, r) => col('units')(q, r) ?? (/count\s*\(/i.test(q) ? 'COUNT считает позиции, а нужны штуки — SUM(i.qty).' : null), ok: 'Теперь отчёт можно отдать человеку: вместо P09 — «Подушка».' },
+    { id: 'cancel', title: 'Что было в отменённых заказах', brief: 'Номер заказа <code class="i">order_id</code>, название товара <code class="i">product</code> и количество <code class="i">qty</code> для позиций <b>отменённых</b> заказов.', need: 'Ожидается: 5 строк × 3 столбца: order_id, product, qty', solution: "SELECT i.order_id, p.product, i.qty FROM order_items AS i JOIN products AS p ON p.product_id = i.product_id JOIN orders AS o ON o.order_id = i.order_id WHERE o.status = 'Отменён'",
+      hints: ['Три таблицы: позиции, товары (название), заказы (статус).', "Два JOIN и <code>WHERE o.status = 'Отменён'</code>."], ok: 'Смартфон с чехлом и зарядкой, кружки и свечи. Такой список полезен, чтобы понять, почему отменяют.' },
+  ], ['SELECT', 'FROM', 'JOIN', 'ON', 'AS', 'orders', 'customers', 'products', 'order_items', 'o.', 'c.', 'p.', 'i.', 'WHERE', 'GROUP BY', 'SUM', '(', ')', '=', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что задаёт часть <code class="i">ON</code> в JOIN?', o: ['Какие столбцы показать', 'Условие, по которому строка одной таблицы находит пару в другой', 'Порядок строк', 'Фильтр по итогам'], a: 1,
+      e: 'Обычно это равенство ключей: c.customer_id = o.customer_id.' },
+    { q: 'Ошибка «ambiguous column name: city». Что она значит?', o: ['Столбца city нет', 'city есть в нескольких таблицах — нужно указать, из какой', 'В city есть NULL', 'Нельзя выбирать текст'], a: 1,
+      e: 'Укажите таблицу или псевдоним: o.city или c.city.' },
+    { q: 'Что происходит при INNER JOIN со строкой, у которой нет пары?', o: ['Она попадает в результат с NULL', 'Она выпадает из результата', 'Запрос выдаёт ошибку', 'Ей подбирается ближайшая пара'], a: 1,
+      e: 'INNER JOIN оставляет только строки с парой. Как сохранить строки без пары — урок 4.2.' },
+    { q: 'Нужно название товара для каждой позиции заказа. Какие таблицы соединить?', o: ['orders и customers', 'order_items и products', 'orders и products', 'customers и products'], a: 1,
+      e: 'Позиция знает product_id, название — в products.' },
+  ], {
+    lessonId: '4.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>JOIN … ON</b>Соединяет строки по условию пары — обычно по ключу.</div><div><b>Псевдонимы</b>o, c, p — и o.city вместо city.</div><div><b>INNER</b>Строки без пары выпадают.</div><div><b>Цепочка</b>Каждая таблица — свой JOIN и свой ON.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l41-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l41-q .kw{color:#8fb0ff;font-weight:700}
+</style>

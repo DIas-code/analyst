@@ -1,0 +1,68 @@
+---
+import Site from './Site.astro';
+import { byId, nextLesson, sectionById, sectionHref } from '../data/curriculum';
+import { plural } from '../lib/dom';
+
+interface Props {
+  id: string;          // номер урока из curriculum.md, например «1.3»
+  steps: string[];     // короткие названия шагов для панели
+  minutes: number;
+  lead: string;        // HTML
+}
+const { id, steps, minutes, lead } = Astro.props;
+const l = byId.get(id);
+if (!l) throw new Error(`Урок ${id} не найден в curriculum.md`);
+const s = sectionById.get(l.sectionId)!;
+const nx = nextLesson(id);
+const prereqs = l.prereqs.map((p) => byId.get(p)!).map((p) => ({ id: p.id, t: p.title, h: p.href }));
+---
+<Site title={`${l.id} ${l.title} — Аналитика данных с нуля`} compact>
+<div id="lesson" data-lesson={l.id} data-steps={JSON.stringify(steps)} data-prereqs={JSON.stringify(prereqs)}>
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <p class="ctx"><a href="/course/">Карта курса</a> · <a href={sectionHref(s.id)}>Раздел {s.id}. {s.title}</a> · Урок {l.id}</p>
+   <h1><slot name="title">{l.title}</slot></h1>
+   <p class="lead" set:html={lead} />
+   <div class="meta"><span>{steps.length} {plural(steps.length, 'шаг', 'шага', 'шагов')}</span><span>около {minutes} {plural(minutes, 'минуты', 'минут', 'минут')}</span><span>ошибаться можно — страница подскажет</span></div>
+   <button class="start" type="button" data-go="s1">Начать урок →</button>
+   <p class="prevnote" id="prevNote" hidden></p>
+   <p class="prevnote" id="preNote" hidden></p>
+  </div>
+  <div class="hcard" aria-hidden="true"><slot name="card" /></div>
+ </div>
+</header>
+
+<nav class="bar" aria-label="Шаги урока">
+ <div class="barin"><ol id="steps">{steps.map((t, i) => (
+  <li><button type="button" data-go={`s${i + 1}`} id={`st${i + 1}`}><span class="n">{i + 1}</span><span class="lb">{t}</span></button></li>
+ ))}</ol><p class="pct" id="pct"></p></div>
+ <div class="prog"><i id="progI"></i></div>
+</nav>
+
+<main>
+ <slot />
+ <section class="band zone" id="end" aria-labelledby="finishHead">
+  <div class="wrap">
+   <div class="finish" id="finish" data-next-id={nx?.id} data-next-title={nx?.title} data-next-href={nx?.href ?? undefined}>
+    <h3 id="finishHead">Чтобы закрыть урок</h3>
+    <p style="margin-top:10px" id="finishBody"></p>
+    <div class="acts" id="finishActs"></div>
+   </div>
+  </div>
+ </section>
+</main>
+</div>
+</Site>
+
+<script>
+  import * as P from '../lib/progress';
+  const root = document.getElementById('lesson')!;
+  const pre: { id: string; t: string; h: string | null }[] = JSON.parse(root.dataset.prereqs!);
+  const missing = pre.filter((p) => !P.isPassed(p.id));
+  if (missing.length && !P.isPassed(root.dataset.lesson!)) {
+    const n = document.getElementById('preNote')!;
+    n.hidden = false;
+    n.innerHTML = 'Урок опирается на ' + missing.map((p) => p.h ? `<a href="${p.h}">${p.id} ${p.t}</a>` : `${p.id} ${p.t}`).join(', ') + (missing.length > 1 ? '. Рекомендуем сначала пройти их.' : '. Рекомендуем сначала пройти его.');
+  }
+</script>

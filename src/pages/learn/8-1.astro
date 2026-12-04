@@ -1,0 +1,181 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Сначала вопрос', 'Сначала посчитать', 'Выделить главное', 'График или таблица', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.1" steps={steps} minutes={25}
+  lead="В разделе 7 графики были для себя — быстро и без оформления. Теперь — для других: руководителя, коллег, заказчика. Хороший график начинается не с выбора красивого типа, а с вопроса, на который он отвечает, и с одной мысли, которую читатель должен унести. В этом уроке вы переберёте разные графики для одних и тех же данных и увидите, как меняется ответ.">
+ <Fragment slot="card">
+  <div class="l81-hc">
+   <p>Вопрос</p><b>→</b><p>Расчёт</p><b>→</b><p>Тип графика</p><b>→</b><p>Главное выделено</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Сначала вопрос" title="Один вопрос — разные графики" goal="переберите графики для трёх вопросов" next="сначала посчитать">
+  <div slot="intro" class="prose">
+   <p>Данные — 120 заказов ноября (уроки 6.10–7.14). Выберите вопрос, затем переключайте типы графика и читайте, что каждый говорит. Лучший вариант — тот, на котором ответ виден за несколько секунд.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Вопрос" id="qc"></div>
+   <div class="chips" role="radiogroup" aria-label="Тип графика" id="tc" style="margin-top:10px"></div>
+   <div id="g1v" style="margin-top:10px"></div>
+   <p class="say" id="say1" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Сначала посчитать" title="Уровень детализации" goal="посмотрите три варианта" next="выделить главное">
+  <div slot="intro" class="prose">
+   <p>Один и тот же график может показывать дни, недели или среднее на день. Детализацию выбирают по вопросу: «есть ли тенденция» — неделями или скользящим средним; «был ли сбой 14 ноября» — днями. И помните урок 7.7: неполные недели с полными не сравнивают.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Детализация" id="lc"></div>
+   <div id="g2v" style="margin-top:10px"></div>
+   <p class="say" id="say2" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Выделить главное" title="Сортировка и один цвет-акцент" goal="посмотрите три варианта" next="график или таблица">
+  <div slot="intro" class="prose">
+   <p>Читатель смотрит на график секунды. Помогите ему: отсортируйте столбцы, выделите цветом то, о чём говорите, а остальное сделайте нейтральным. Цвет — это сигнал «смотрите сюда», а не украшение.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Оформление" id="hc"></div>
+   <div id="g3v" style="margin-top:10px"></div>
+   <p class="say" id="say3" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="График или таблица" title="Иногда лучший график — таблица" goal="подберите формат для пяти задач" next="проверка">
+  <div slot="intro" class="prose"><p>Если читателю нужны точные значения или поиск конкретной строки, график только мешает. Подберите формат.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { chartSVG, type ChartKind } from '../../lib/chart';
+  import { CLEAN } from '../../data/project211';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const valid = CLEAN.filter((o) => o.status !== 'Отменён');
+  const sumBy = (key: (o: typeof CLEAN[number]) => string, rows = valid) => { const m = new Map<string, number>(); for (const o of rows) m.set(key(o), (m.get(key(o)) ?? 0) + o.amount); return m; };
+  const cities = [...sumBy((o) => o.city)];
+  const cats = [...sumBy((o) => o.category)];
+  const wk = (d: string) => { const day = +d.slice(8); return day === 1 ? '26.10' : day === 30 ? '30.11' : ['02.11', '09.11', '16.11', '23.11'][Math.floor((day - 2) / 7)]; };
+  const weeks = [...sumBy((o) => wk(o.order_date))].sort((a, b) => (a[0] === '26.10' ? -1 : b[0] === '26.10' ? 1 : a[0] === '30.11' ? 1 : b[0] === '30.11' ? -1 : a[0].localeCompare(b[0])));
+  const fullWeeks = weeks.filter((w) => w[0] !== '26.10' && w[0] !== '30.11');
+
+  type V = { k: ChartKind; l: string; say: string; best?: boolean };
+  const Q = [
+    { l: 'В каком городе выручка больше?', data: cities, v: [
+      { k: 'bar', l: 'Полосы', say: 'Лучший вариант: подписи читаются, длины легко сравнить, после сортировки порядок виден сразу.', best: true },
+      { k: 'pie', l: 'Круговая', say: 'Насколько Алматы больше Астаны, на глаз по секторам не скажешь. Круговая годится только для 2–3 долей целого.' },
+      { k: 'line', l: 'Линия', say: 'Линия соединяет точки, будто между городами есть порядок или время. Для категорий — ошибка.' },
+    ] as V[] },
+    { l: 'Растёт ли выручка по неделям?', data: fullWeeks, v: [
+      { k: 'line', l: 'Линия', say: 'Лучший вариант для времени: видно направление. Здесь — колебания без явного роста. Взяты только полные недели.', best: true },
+      { k: 'column', l: 'Столбцы', say: 'Тоже допустимо для 4 периодов, но направление линией читается быстрее.' },
+      { k: 'pie', l: 'Круговая', say: 'Круговая про время не отвечает вовсе: порядок недель теряется.' },
+    ] as V[] },
+    { l: 'Какая категория даёт основную выручку?', data: cats, v: [
+      { k: 'bar', l: 'Полосы', say: 'Хорошо: видно, что Электроника больше всех остальных вместе.', best: true },
+      { k: 'pie', l: 'Круговая', say: 'Здесь круговая допустима: одна доля — почти три четверти, остальные малы. Но точные значения сравнить трудно.' },
+      { k: 'column', l: 'Столбцы', say: 'Тоже хорошо; при длинных названиях категорий полосы удобнее.' },
+    ] as V[] },
+  ];
+  let qi = 0, ti = 0; const seen = new Set<string>();
+  const draw1 = (focusQ = false, focusT = false) => {
+    $('qc').innerHTML = Q.map((q, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === qi}" tabindex="${i === qi ? 0 : -1}" data-i="${i}">${q.l}</button>`).join('');
+    const q = Q[qi];
+    $('tc').innerHTML = q.v.map((v, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === ti}" tabindex="${i === ti ? 0 : -1}" data-i="${i}">${v.l}</button>`).join('');
+    const v = q.v[ti];
+    $('g1v').innerHTML = chartSVG({ kind: v.k, labels: q.data.map((d) => d[0]), values: q.data.map((d) => d[1]), sort: v.k === 'bar', title: q.l, unit: ' ₸' });
+    $('say1').textContent = (v.best ? '✓ ' : '') + v.say;
+    seen.add(`${qi}-${ti}`); L.goal(1, Math.min(seen.size, 6), 6);
+    if (focusQ) $('qc').querySelector<HTMLElement>(`[data-i="${qi}"]`)!.focus();
+    if (focusT) $('tc').querySelector<HTMLElement>(`[data-i="${ti}"]`)!.focus();
+  };
+  const nav = (id: string, n: () => number, get: () => number, set: (i: number) => void, fq: boolean) => {
+    $(id).addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) { set(+b.dataset.i!); draw1(); } });
+    $(id).addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); set((get() + d + n()) % n()); draw1(fq, !fq); } });
+  };
+  nav('qc', () => Q.length, () => qi, (i) => { qi = i; ti = 0; }, true);
+  nav('tc', () => Q[qi].v.length, () => ti, (i) => { ti = i; }, false);
+  draw1(); L.goal(1, 0, 6);
+
+  const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`);
+  const daily = days.map((d) => valid.filter((o) => o.order_date === d).reduce((s, o) => s + o.amount, 0));
+  const roll = daily.map((_, i) => (i < 6 ? NaN : daily.slice(i - 6, i + 1).reduce((s, x) => s + x, 0) / 7));
+  const LV = [
+    { l: 'По дням', html: () => chartSVG({ kind: 'line', labels: days.map((d) => d.slice(8)), values: daily, title: 'Выручка по дням, ₸' }), say: 'Ряд скачет из-за отдельных дорогих заказов. Для вопроса «есть ли тенденция» слишком шумно.' },
+    { l: 'Скользящее среднее 7 дней', html: () => chartSVG({ kind: 'line', labels: days.slice(6).map((d) => d.slice(8)), values: roll.slice(6).map(Math.round), title: 'Среднее за 7 дней, ₸' }), say: 'Шум сглажен: заметна волна, но без устойчивого роста или падения.' },
+    { l: 'Полные недели', html: () => chartSVG({ kind: 'column', labels: fullWeeks.map((w) => `с ${w[0]}`), values: fullWeeks.map((w) => w[1]), title: 'Выручка по полным неделям, ₸', showValues: true }), say: 'Четыре честно сравнимых периода. Неполные недели 1 и 30 ноября исключены.' },
+  ];
+  const mount = (chips: string, plot: string, say: string, V2: { l: string; html: () => string; say: string }[], step: number) => {
+    let cur = -1; const seenL = new Set<number>();
+    const draw = (f = false) => {
+      $(chips).innerHTML = V2.map((v, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === cur}" tabindex="${i === Math.max(cur, 0) ? 0 : -1}" data-i="${i}">${v.l}</button>`).join('');
+      $(plot).innerHTML = cur < 0 ? '' : V2[cur].html(); $(say).textContent = cur < 0 ? '' : V2[cur].say;
+      if (f) $(chips).querySelector<HTMLElement>(`[data-i="${cur}"]`)!.focus();
+    };
+    const pick = (i: number, f = false) => { cur = i; seenL.add(i); draw(f); L.goal(step, seenL.size, V2.length); };
+    $(chips).addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pick(+b.dataset.i!); });
+    $(chips).addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); pick((Math.max(cur, 0) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : V2.length - 1)) % V2.length, true); } });
+    draw(); L.goal(step, 0, V2.length);
+  };
+  mount('lc', 'g2v', 'say2', LV, 2);
+
+  const cityLabels = cities.map((c) => c[0]), cityVals = cities.map((c) => c[1]);
+  const sorted = cities.slice().sort((a, b) => b[1] - a[1]);
+  const HV = [
+    { l: 'Как получилось', html: () => chartSVG({ kind: 'column', labels: cityLabels, values: cityVals, title: 'Выручка по городам' }), say: 'Порядок случайный, акцента нет — читатель сам ищет, что важно.' },
+    { l: 'Отсортировано', html: () => chartSVG({ kind: 'bar', labels: sorted.map((c) => c[0]), values: sorted.map((c) => c[1]), title: 'Выручка по городам, ₸', showValues: true }), say: 'Порядок от большего к меньшему, значения подписаны — сравнение мгновенное.' },
+    { l: 'С акцентом', html: () => chartSVG({ kind: 'bar', labels: sorted.map((c) => c[0]), values: sorted.map((c) => c[1]), title: 'Алматы — 42% выручки ноября', showValues: true, highlight: 0 }), say: 'Один цвет-акцент и заголовок-вывод: график сам говорит главное (подробнее — урок 8.4).' },
+  ];
+  mount('hc', 'g3v', 'say3', HV, 3);
+
+  const O = [{ v: 'chart', l: 'График' }, { v: 'table', l: 'Таблица' }, { v: 'number', l: 'Одно число крупно' }];
+  const W = { chart: 'Здесь важнее точные значения или одна цифра.', table: 'Здесь важна форма или сравнение, а не точные значения.', number: 'Здесь значений несколько.' };
+  classify($('cls'), {
+    lessonId: '8.1', exId: 'format', label: 'Формат', options: O,
+    items: [
+      { q: 'Бухгалтерии — выручка по 12 месяцам с точностью до тенге', a: 'table', why: W, ok: 'Точные значения — таблица.' },
+      { q: 'Руководителю — выполнен ли план месяца', a: 'number', why: W, ok: '«92% плана» крупно — и всё понятно.' },
+      { q: 'Команде — как менялась конверсия за полгода', a: 'chart', why: W, ok: 'Динамика — линия.' },
+      { q: 'Менеджеру — найти заказ клиента C138 и его статус', a: 'table', why: W, ok: 'Поиск строки — таблица с фильтром.' },
+      { q: 'Совету директоров — как распределены суммы заказов', a: 'chart', why: W, ok: 'Форма распределения видна только на графике.' },
+    ],
+    success: 'Формат выбирают под задачу читателя: увидеть форму, найти значение или запомнить одну цифру.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'С чего начинается хороший график?', o: ['С выбора цветов', 'С вопроса и одной мысли для читателя', 'С типа графика', 'С инструмента'], a: 1,
+      e: 'Тип и оформление — следствие вопроса.' },
+    { q: 'Почему линия не подходит для сравнения городов?', o: ['Она некрасивая', 'Линия подразумевает порядок или время между точками', 'Линии нельзя сортировать', 'Подходит'], a: 1,
+      e: 'Для категорий — полосы или столбцы.' },
+    { q: 'Зачем выделять один столбец цветом?', o: ['Для красоты', 'Чтобы направить внимание на главное', 'Так требует Power BI', 'Чтобы отличить ось'], a: 1,
+      e: 'Цвет — сигнал, а не украшение.' },
+    { q: 'Нужны точные значения по 40 товарам. Лучший формат?', o: ['Круговая', 'Таблица', 'Линия', 'Одно число'], a: 1,
+      e: 'Точность и поиск — задачи таблицы.' },
+  ], {
+    lessonId: '8.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Вопрос</b>Одна мысль на один график.</div><div><b>Расчёт</b>Детализация по вопросу; сравнимые периоды.</div><div><b>Акцент</b>Сортировка, один цвет, подписи.</div><div><b>Формат</b>Иногда таблица или одно число лучше.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l81-hc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#dfe6ff}
+ .l81-hc p{margin:0;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08);font-size:14px}
+ .l81-hc b{color:#8fb0ff}
+</style>

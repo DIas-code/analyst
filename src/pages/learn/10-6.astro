@@ -1,0 +1,147 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Подглядывание', 'Много метрик', 'SRM', 'Новизна и другие', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="10.6" steps={steps} minutes={35}
+  lead="Тест можно провести правильно по формулам и всё равно получить неверный вывод. Самые частые ловушки: смотреть на результат каждый день и остановиться, «как только стало значимо»; проверять двадцать метрик и радоваться одной; не заметить, что группы разного размера; принять любопытство к новому за долгосрочный эффект. Модели в этом уроке проводят сотни A/A-тестов, где эффекта точно нет, — и считают, как часто ловушка «находит» его.">
+ <Fragment slot="card">
+  <div class="l106-hc"><div><span>честно</span><b>≈ 5%</b><em>ложных побед</em></div><div><span>с подглядыванием</span><b>≈ 20%+</b><em>ложных побед</em></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Подглядывание" title="Остановиться, как только значимо" goal="запустите модель двумя способами" next="много метрик">
+  <div slot="intro" class="prose">
+   <p>Эффекта нет: обе группы покупают с конверсией 10%. 14 дней, по 500 человек в день в каждой группе. «Честный» аналитик смотрит один раз — в конце. «Нетерпеливый» проверяет p каждый день и останавливает тест в первый же день с p < 0,05. <b>Это модель</b>: 400 A/A-тестов на случайных данных.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts"><button type="button" class="btn" id="honest">Смотреть только в конце</button><button type="button" class="btn" id="peek">Смотреть каждый день</button></div>
+   <div class="l106-kpi" id="pk" aria-live="polite"></div>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Много метрик" title="Хоть одна да «значима»" goal="попробуйте три разных числа метрик" next="SRM">
+  <div slot="intro" class="prose"><p>Тот же A/A-тест, но проверяем сразу несколько независимых метрик. Доля тестов, где <b>хотя бы одна</b> метрика значима, по формуле 1 − 0,95<sup>k</sup>.</p></div>
+  <div class="panel" style="margin-top:18px">
+   <label class="l106-lbl" for="km">Метрик в отчёте: <b id="kV"></b></label>
+   <input type="range" id="km" min="1" max="30" step="1" value="1">
+   <div class="l106-kpi" id="mc" aria-live="polite"></div>
+   <p class="note">Защита: одна целевая метрика, выбранная заранее (урок 10.2). Если метрик несколько — поправка Бонферрони: порог 0,05 / k.</p>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="SRM" title="Группы разного размера — тревога" goal="проверьте два теста" next="новизна и другие">
+  <div slot="intro" class="prose">
+   <p>SRM (sample ratio mismatch) — фактическое соотношение групп не совпадает с задуманным 50/50 сильнее, чем допускает случай. Причина обычно — ошибка: версия B падает у части пользователей, или их не записывает логирование. Результатам такого теста <b>нельзя доверять</b>, какими бы они ни были.</p>
+   <p>Проверка — хи-квадрат: Σ (факт − ожидание)² / ожидание. Больше 3,84 — p < 0,05, SRM.</p>
+  </div>
+  <div class="l106-grid">
+   <div class="panel"><p class="ph">Наш тест: A = 7 949, B = 8 051. Хи-квадрат, два знака</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">Другой тест: A = 7 600, B = 8 400. Хи-квадрат</p><div id="n2"></div></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Новизна и другие" title="Назовите ловушку" goal="разберите пять историй" next="проверка">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Эффект новизны</b> — в первые дни новое привлекает любопытных, потом эффект угасает. Смотрят эффект по дням.</li>
+    <li><b>Эффект привыкания</b> — наоборот: сначала новое раздражает, потом привыкают.</li>
+    <li><b>Взаимное влияние</b> — группы влияют друг на друга: скидка в B раскупает товар, которого не хватит A.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { rng, normal } from '../../lib/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+  const pval = (cA: number, cB: number, n: number) => { const pp = (cA + cB) / (2 * n); const z = (cB - cA) / n / Math.sqrt(pp * (1 - pp) * (2 / n)); return 1 - erf(Math.abs(z) / Math.SQRT2); };
+  const K = 400, D = 14, PER = 500;
+  const sims = (() => { const r = rng(2026), out: { cA: number; cB: number }[][] = []; for (let k = 0; k < K; k++) { let a = 0, b = 0; const days: { cA: number; cB: number }[] = []; for (let d = 0; d < D; d++) { a += Math.round(PER * 0.1 + Math.sqrt(PER * 0.09) * normal(r)); b += Math.round(PER * 0.1 + Math.sqrt(PER * 0.09) * normal(r)); days.push({ cA: a, cB: b }); } out.push(days); } return out; })();
+  const done = new Set<string>();
+  const runPk = (mode: 'honest' | 'peek') => {
+    let fp = 0, sumStop = 0;
+    for (const days of sims) {
+      if (mode === 'honest') { if (pval(days[D - 1].cA, days[D - 1].cB, PER * D) < 0.05) fp++; }
+      else { const i = days.findIndex((x, d) => pval(x.cA, x.cB, PER * (d + 1)) < 0.05); if (i >= 0) { fp++; sumStop += i + 1; } }
+    }
+    const pct = Math.round((fp / K) * 100);
+    $('pk').innerHTML = `<div><span>${mode === 'honest' ? 'смотрим в конце' : 'смотрим каждый день'}</span><b>${fp} из ${K} тестов «нашли» эффект</b></div><div><span>ложных побед</span><b>${pct}%</b></div>` + (mode === 'peek' ? `<p class="mute">«Победу» объявляли в среднем на ${nf(Math.round((sumStop / Math.max(fp, 1)) * 10) / 10)}-й день. Эффекта нет ни в одном тесте: каждая такая «победа» — ложная.</p>` : '<p class="mute">Около 5% — ровно столько, сколько разрешает порог α.</p>');
+    done.add(mode); L.goal(1, done.size, 2);
+  };
+  $('honest').addEventListener('click', () => runPk('honest'));
+  $('peek').addEventListener('click', () => runPk('peek'));
+  L.goal(1, 0, 2);
+
+  const triedK = new Set<number>();
+  const mc = () => {
+    const k = +($('km') as HTMLInputElement).value; $('kV').textContent = String(k);
+    const r = rng(k * 101 + 7); let any = 0;
+    for (let t = 0; t < K; t++) { let hit = false; for (let m = 0; m < k; m++) if (r() < 0.05) hit = true; if (hit) any++; }
+    $('mc').innerHTML = `<div><span>модель: тестов с «находкой»</span><b>${Math.round((any / K) * 100)}%</b></div><div><span>формула 1 − 0,95<sup>${k}</sup></span><b>${Math.round((1 - 0.95 ** k) * 100)}%</b></div>`;
+    triedK.add(k); L.goal(2, Math.min(triedK.size - 1, 3), 3);
+  };
+  $('km').addEventListener('input', mc); mc(); L.goal(2, 0, 3);
+
+  let got = 0; const g3 = () => L.goal(3, ++got, 2);
+  const base = { lessonId: '10.6', checkLabel: 'Проверить', onSolved: g3 };
+  numberAnswer($('n1'), { ...base, exId: 'srm1', label: 'χ² =', answer: 0.65, tol: 0.01,
+    wrong: [{ v: 0.33, msg: 'Это одно слагаемое. Сложите обе группы: (7 949 − 8 000)² / 8 000 + (8 051 − 8 000)² / 8 000.', tol: 0.01 }],
+    fallback: 'Ожидание — по 8 000 в каждой группе.', success: '0,65 < 3,84 — SRM нет, разбиение в порядке.' });
+  numberAnswer($('n2'), { ...base, exId: 'srm2', label: 'χ² =', answer: 40, tol: 0.05,
+    fallback: '(7 600 − 8 000)² / 8 000 × 2.', success: '40 — намного больше 3,84: SRM. Сначала найти причину, потом смотреть результаты.' });
+  L.goal(3, 0, 2);
+
+  const O = [{ v: 'peek', l: 'Подглядывание' }, { v: 'multi', l: 'Множественные сравнения' }, { v: 'srm', l: 'SRM' }, { v: 'novel', l: 'Эффект новизны' }, { v: 'inter', l: 'Взаимное влияние групп' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Это другая ловушка.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '10.6', exId: 'traps', label: 'Ловушка', options: O,
+    items: [
+      { q: 'На 4-й день p = 0,03 — тест остановили и объявили победу', a: 'peek', why: W, ok: 'Ждать заранее заданного срока.' },
+      { q: 'Целевая не изменилась, но «время на странице у пользователей Android из Шымкента выросло, p = 0,04»', a: 'multi', why: W, ok: 'Перебор срезов — гарантированные случайные находки.' },
+      { q: 'В B на 6% меньше пользователей, чем в A', a: 'srm', why: W, ok: 'Ищите ошибку разбиения или логирования.' },
+      { q: 'Новая лента: в первую неделю +15% кликов, во вторую — +1%', a: 'novel', why: W, ok: 'Любопытство угасло; долгосрочный эффект — около второй недели.' },
+      { q: 'Группа B получила скидку и раскупила популярный товар — у A его не осталось', a: 'inter', why: W, ok: 'Группы делят общий склад — разница завышена.' },
+    ],
+    success: 'Пять ловушек — пять пунктов проверки перед выводом.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему нельзя останавливать тест, как только p < 0,05?', o: ['Так дольше', 'Каждая проверка — новый шанс случайной значимости; ложных побед становится в разы больше 5%', 'p перестанет считаться', 'Можно'], a: 1,
+      e: 'Срок фиксируют заранее (урок 10.3).' },
+    { q: 'Проверили 20 метрик, одна значима. Вывод?', o: ['Эффект найден', 'Ожидаемо и без эффекта: 1 − 0,95²⁰ ≈ 64%', 'Нужно 40 метрик', 'Ошибка расчёта'], a: 1,
+      e: 'Решение — по целевой метрике.' },
+    { q: 'Обнаружен SRM. Что делать с результатом?', o: ['Внедрять, если хороший', 'Не доверять, искать причину неравного разбиения', 'Поделить пополам', 'Игнорировать'], a: 1,
+      e: 'SRM — признак технической ошибки, которая может исказить всё.' },
+    { q: 'Как заметить эффект новизны?', o: ['Никак', 'Посмотреть эффект по дням или неделям: угасает ли он', 'Увеличить α', 'Сравнить с прошлым годом'], a: 1,
+      e: 'Если угасает — оценивайте по последней неделе или продлите тест.' },
+  ], {
+    lessonId: '10.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Подглядывание</b>Срок заранее, решение в конце.</div><div><b>Много метрик</b>Одна целевая или порог 0,05 / k.</div><div><b>SRM</b>χ² > 3,84 — результату не доверять.</div><div><b>Новизна</b>Эффект по дням.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l106-hc{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#dfe6ff}
+ .l106-hc div{padding:12px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+ .l106-hc span,.l106-hc em{font-size:12px;color:#98a6d6;font-style:normal}.l106-hc b{font-size:24px;color:#fff}
+ .l106-lbl{display:block;font-size:15px;margin-bottom:4px}
+ .l106-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+ .l106-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l106-kpi span{font-size:13px;color:var(--mute)}.l106-kpi b{font-size:18px}.l106-kpi p{grid-column:1/-1;margin:0}
+ .l106-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+</style>

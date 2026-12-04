@@ -1,0 +1,280 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Что такое строка', 'Двойной счёт', 'Повтор суммы', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="1.4" steps={steps} minutes={20}
+  lead="Сколько заказов в Астане — 4 или 7? Оба ответа можно получить из данных магазина, но верен один. Разница в <b>гранулярности</b> (по-английски granularity): что именно описывает одна строка таблицы. Это понятие спасает от самой частой ошибки в подсчётах — двойного счёта.">
+ <Fragment slot="card">
+  <p class="l14-q">Сколько заказов в Астане?</p>
+  <div class="l14-cmp">
+   <div><span class="mono">orders</span><b>4</b><small>одна строка — заказ</small></div>
+   <div><span class="mono">order_items</span><b>7</b><small>одна строка — товар в заказе</small></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Что такое строка" title="У каждой таблицы своя «единица»" goal="определите, что описывает строка, для четырёх таблиц" next="двойной счёт">
+  <div slot="intro" class="prose">
+   <p><b>Гранулярность</b> — ответ на вопрос «что описывает одна строка?». Заказ, товар в заказе, клиент, день — это разные уровни детализации. Чем мельче единица, тем больше строк.</p>
+   <p>Переключайте таблицы магазина и посмотрите, что повторяется в строках, а что нет.</p>
+  </div>
+  <div class="chips" role="group" aria-label="Таблица" id="tabs1" style="margin-top:20px"></div>
+  <div class="tw">
+   <div class="tcap"><span class="mono" id="t1name"></span><span class="c" id="t1n"></span></div>
+   <div class="scroll" id="t1"></div>
+  </div>
+  <h3 class="l14-h3">Задание: одна строка — это…</h3>
+  <div id="ex1"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Двойной счёт" title="Сколько заказов в Астане?" goal="попробуйте все три способа подсчёта" next="повтор суммы">
+  <div slot="intro" class="prose">
+   <p>Вопрос простой, а способов посчитать — три. Нажимайте и смотрите, какие строки попадают в подсчёт.</p>
+  </div>
+  <div class="chips" role="group" aria-label="Способ подсчёта" id="ways"></div>
+  <div class="lab">
+   <div class="panel" id="wayInfo" aria-live="polite"></div>
+   <div class="l14-big" id="wayNum" aria-hidden="true"></div>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono" id="t2name"></span><span class="c">строки Астаны выделены</span></div>
+   <div class="scroll" id="t2"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Повтор суммы" title="Сумма, которая «размножилась»" goal="сравните оба способа посчитать сумму" next="практика">
+  <div slot="intro" class="prose">
+   <p>Часто в таблицу позиций для удобства добавляют поля заказа: город, дату, <b>сумму всего заказа</b>. Сумма заказа — свойство заказа, а не товара. Поэтому она копируется в каждую строку-товар.</p>
+   <p>Нужна сумма заказов Астаны. Какой столбец сложить?</p>
+  </div>
+  <div class="chips" role="group" aria-label="Что складываем" id="sums"></div>
+  <div class="lab">
+   <div class="panel" id="sumInfo" aria-live="polite"></div>
+   <div class="l14-big" id="sumNum" aria-hidden="true"></div>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">order_items + данные заказа</span><span class="c">только Астана</span></div>
+   <div class="scroll" id="t3"></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Посчитайте сами" goal="решите три задачи" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Перед вами обе таблицы. Для каждой задачи сначала решите, <b>какая гранулярность нужна</b>, потом считайте. Калькулятор — можно.</p>
+  </div>
+  <div class="chips" role="group" aria-label="Таблица" id="tabs4" style="margin-top:20px"></div>
+  <div class="tw">
+   <div class="tcap"><span class="mono" id="t4name"></span><span class="c" id="t4n"></span></div>
+   <div class="scroll" id="t4" style="max-height:440px;overflow:auto"></div>
+  </div>
+  <div class="l14-tasks">
+   <div class="panel"><p class="ph">Задача 1</p><p class="ex-brief">Сколько <b>штук товаров</b> заказали в категории «Дом»?</p><div id="ex4a"></div></div>
+   <div class="panel"><p class="ph">Задача 2</p><p class="ex-brief">Какая <b>средняя сумма заказа</b> (средний чек) у заказов из Астаны?</p><div id="ex4b"></div></div>
+   <div class="panel"><p class="ph">Задача 3</p><p class="ex-brief">В скольких <b>заказах</b> есть товар «Подушка» (P09)?</p><div id="ex4c"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { table, type TCol } from '../../lib/table';
+  import { $, nf } from '../../lib/dom';
+  import { orders, orderItems, products, customers } from '../../data/shop';
+
+  const L = createLesson();
+  const P = new Map(products.map((p) => [p.product_id, p]));
+  const O = new Map(orders.map((o) => [o.order_id, o]));
+  const items = orderItems.map((i) => ({ ...i, product: P.get(i.product_id)!.product }));
+  const itemsWide = orderItems.map((i) => { const o = O.get(i.order_id)!; return { item_id: i.item_id, order_id: i.order_id, city: o.city, product: P.get(i.product_id)!.product, category: P.get(i.product_id)!.category, qty: i.qty, price: i.price, order_amount: o.amount }; });
+  const daily = orders.map((o) => ({ day: o.order_date, city: o.city, orders: 1, amount: o.amount }));
+  const C = {
+    orders: { cols: [{ k: 'order_id', t: 'num' }, { k: 'customer' }, { k: 'city' }, { k: 'amount', t: 'num' }, { k: 'status' }, { k: 'order_date', t: 'date' }] as TCol[], rows: orders },
+    order_items: { cols: [{ k: 'item_id', t: 'num' }, { k: 'order_id', t: 'num' }, { k: 'product_id' }, { k: 'product' }, { k: 'qty', t: 'num' }, { k: 'price', t: 'num' }] as TCol[], rows: items },
+    customers: { cols: [{ k: 'customer_id' }, { k: 'name' }, { k: 'city' }, { k: 'registered', t: 'date' }] as TCol[], rows: customers },
+    sales_by_day: { cols: [{ k: 'day', t: 'date' }, { k: 'city' }, { k: 'orders', t: 'num' }, { k: 'amount', t: 'num' }] as TCol[], rows: daily },
+  };
+  type K = keyof typeof C;
+
+  /* ---------- шаг 1 ---------- */
+  let cur1: K = 'orders';
+  function draw1() {
+    $('tabs1').innerHTML = (Object.keys(C) as K[]).map((k) => `<button type="button" class="chip mono" data-t="${k}" aria-pressed="${k === cur1}">${k}</button>`).join('');
+    const t = C[cur1];
+    $('t1name').textContent = cur1;
+    $('t1n').textContent = `${t.rows.length} строк`;
+    const rep = cur1 === 'order_items' ? new Set(items.filter((i) => items.filter((x) => x.order_id === i.order_id).length > 1).map((i) => i.order_id)) : null;
+    $('t1').innerHTML = table(t.cols, t.rows, { hl: cur1 === 'order_items' ? 'order_id' : null, cell: (k, r) => (rep && k === 'order_id' && rep.has(r.order_id) ? 'l14-rep' : null) });
+  }
+  $('tabs1').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); if (b) { cur1 = b.dataset.t as K; draw1(); $('tabs1').querySelector<HTMLElement>(`[data-t="${cur1}"]`)?.focus(); } });
+  draw1();
+  const G = [{ v: 'order', l: 'один заказ' }, { v: 'item', l: 'один товар в заказе' }, { v: 'cust', l: 'один клиент' }, { v: 'day', l: 'один день в одном городе' }];
+  classify($('ex1'), {
+    lessonId: '1.4', exId: 'grain', options: G, label: 'Одна строка',
+    items: [
+      { q: '<code class="i">orders</code>', a: 'order', why: 'Номер заказа в orders не повторяется: каждая строка — отдельный заказ.', ok: 'Ключ order_id уникален — строка = заказ.' },
+      { q: '<code class="i">order_items</code>', a: 'item', why: { order: 'Посмотрите на order_id: заказ 1004 встречается три раза — по строке на каждый товар. Значит, строка мельче заказа.', '*': 'В строке один товар (product_id) с количеством qty, а заказ повторяется — строка = товар в заказе.' }, ok: 'Заказ повторяется, товар в строке один — строка = позиция заказа.' },
+      { q: '<code class="i">customers</code>', a: 'cust', why: 'customer_id в таблице не повторяется — строка описывает одного клиента.', ok: 'Справочник клиентов: строка = клиент.' },
+      { q: '<code class="i">sales_by_day</code>', a: 'day', why: { order: 'Это уже собранные итоги: в строке число заказов и сумма за день в городе. В ноябре так совпало, что в каждый день был один заказ, но столбец orders — это счётчик, а не номер заказа.', '*': 'В строке дата, город и итоги за них. Строка = день в одном городе.' }, ok: 'Таблица итогов: строка = день × город. Отдельных заказов в ней уже не видно.' },
+    ],
+    hints: ['Найдите столбец, значения которого не повторяются. Он и говорит, что такое строка.', 'В order_items повторяется order_id, но не item_id.'],
+    success: 'Прежде чем считать, всегда задавайте вопрос «что такое одна строка?». Его задают на любом собеседовании по SQL.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- шаг 2 ---------- */
+  const astItemsWide = itemsWide.filter((i) => i.city === 'Астана');
+  const WAYS = [
+    { k: 'o', l: 'Строки в orders', n: 4, t: 'orders', ok: true,
+      txt: 'В <code class="i">orders</code> одна строка — один заказ. Строк Астаны 4 — значит, и заказов 4. <b>Верно.</b>' },
+    { k: 'i', l: 'Строки в order_items', n: 7, t: 'order_items', ok: false,
+      txt: 'В <code class="i">order_items</code> строка — товар в заказе. Заказ 1004 из трёх товаров даёт три строки, заказ 1010 — две. Вы посчитали <b>товарные позиции, а не заказы</b>. Это и есть двойной счёт.' },
+    { k: 'd', l: 'Разные order_id в order_items', n: 4, t: 'order_items', ok: true,
+      txt: 'Если считать <b>разные</b> номера заказов, повторы схлопываются: 4 заказа. <b>Тоже верно.</b> В SQL это <code class="i">COUNT(DISTINCT order_id)</code> — вы встретите его в разделе 3.' },
+  ];
+  let way = '';
+  const tried2 = new Set<string>();
+  function draw2() {
+    $('ways').innerHTML = WAYS.map((w) => `<button type="button" class="chip" data-w="${w.k}" aria-pressed="${w.k === way}">${w.l}</button>`).join('');
+    const w = WAYS.find((x) => x.k === way);
+    if (!w) {
+      $('wayInfo').innerHTML = '<p class="mute">Выберите способ подсчёта.</p>'; $('wayNum').innerHTML = '';
+      $('t2name').textContent = 'orders';
+      $('t2').innerHTML = table(C.orders.cols, orders, { sel: (r) => r.city === 'Астана' });
+      return;
+    }
+    $('wayInfo').innerHTML = `<p class="ph">${w.l}</p><p>${w.txt}</p>`;
+    $('wayNum').innerHTML = `<b class="${w.ok ? 'ok' : 'bad'}">${w.n}</b><span>${w.ok ? 'заказов' : 'строк — не заказов'}</span>`;
+    if (w.t === 'orders') {
+      $('t2name').textContent = 'orders';
+      $('t2').innerHTML = table(C.orders.cols, orders, { sel: (r) => r.city === 'Астана', dim: (r) => r.city !== 'Астана' });
+    } else {
+      $('t2name').textContent = 'order_items + город заказа';
+      const firsts = new Set<number>();
+      const isFirst = (r: any) => { if (firsts.has(r.item_id)) return true; return false; };
+      const seenO = new Set<number>();
+      astItemsWide.forEach((r) => { if (!seenO.has(r.order_id)) { seenO.add(r.order_id); firsts.add(r.item_id); } });
+      $('t2').innerHTML = table([{ k: 'item_id', t: 'num' }, { k: 'order_id', t: 'num' }, { k: 'city' }, { k: 'product' }, { k: 'qty', t: 'num' }], itemsWide,
+        { hl: 'order_id', sel: (r) => r.city === 'Астана', dim: (r) => r.city !== 'Астана' || (way === 'd' && !isFirst(r)), cell: (k, r) => (k === 'order_id' && r.city === 'Астана' && !isFirst(r) ? 'l14-rep' : null) });
+    }
+    tried2.add(way);
+    L.goal(2, tried2.size, 3);
+  }
+  $('ways').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-w]'); if (b) { way = b.dataset.w!; draw2(); $('ways').querySelector<HTMLElement>(`[data-w="${way}"]`)?.focus(); } });
+  draw2(); L.goal(2, 0, 3);
+
+  /* ---------- шаг 3 ---------- */
+  const SUMS = [
+    { k: 'oa', l: 'Сложить order_amount', v: astItemsWide.reduce((a, r) => a + r.order_amount, 0), ok: false,
+      txt: () => `Заказ 1004 на 132 000 ₸ попал в сумму <b>трижды</b> — по разу на каждый товар, заказ 1010 — дважды. Получилось <b>${nf(465400)} ₸</b> вместо ${nf(185500)} ₸: в 2,5 раза больше правды.` },
+    { k: 'qp', l: 'Сложить qty × price', v: astItemsWide.reduce((a, r) => a + r.qty * r.price, 0), ok: true,
+      txt: () => `qty × price — сумма <b>этой позиции</b>, она относится к строке-товару. Сложив их, получаем ${nf(185500)} ₸ — ровно сумму заказов Астаны из таблицы orders.` },
+  ];
+  let sumK = '';
+  const tried3 = new Set<string>();
+  function draw3() {
+    $('sums').innerHTML = SUMS.map((s) => `<button type="button" class="chip" data-s="${s.k}" aria-pressed="${s.k === sumK}">${s.l}</button>`).join('');
+    const s = SUMS.find((x) => x.k === sumK);
+    $('sumInfo').innerHTML = s ? `<p class="ph">${s.l}</p><p>${s.txt()}</p>` : '<p class="mute">Выберите, что складывать.</p>';
+    $('sumNum').innerHTML = s ? `<b class="${s.ok ? 'ok' : 'bad'}">${nf(s.v)} ₸</b><span>${s.ok ? 'верная сумма' : 'двойной счёт'}</span>` : '';
+    const seen = new Set<number>();
+    $('t3').innerHTML = table([{ k: 'item_id', t: 'num' }, { k: 'order_id', t: 'num' }, { k: 'product' }, { k: 'qty', t: 'num' }, { k: 'price', t: 'num' }, { k: 'qty × price', t: 'num', fmt: (_v, r) => nf(r.qty * r.price) }, { k: 'order_amount', t: 'num' }], astItemsWide,
+      { hl: sumK === 'oa' ? 'order_amount' : sumK === 'qp' ? 'qty × price' : null,
+        cell: (k, r) => { if (k !== 'order_amount' || sumK !== 'oa') return null; const rep = seen.has(r.order_id); seen.add(r.order_id); return rep ? 'l14-rep' : null; } });
+    if (s) { tried3.add(sumK); L.goal(3, tried3.size, 2); }
+  }
+  $('sums').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-s]'); if (b) { sumK = b.dataset.s!; draw3(); $('sums').querySelector<HTMLElement>(`[data-s="${sumK}"]`)?.focus(); } });
+  draw3(); L.goal(3, 0, 2);
+
+  /* ---------- шаг 4 ---------- */
+  const T4 = {
+    orders: { cols: [{ k: 'order_id', t: 'num' }, { k: 'city' }, { k: 'category' }, { k: 'amount', t: 'num' }, { k: 'status' }] as TCol[], rows: orders },
+    'order_items + данные заказа': { cols: [{ k: 'item_id', t: 'num' }, { k: 'order_id', t: 'num' }, { k: 'city' }, { k: 'category' }, { k: 'product_id' }, { k: 'product' }, { k: 'qty', t: 'num' }, { k: 'price', t: 'num' }, { k: 'order_amount', t: 'num' }] as TCol[], rows: itemsWide.map((r) => ({ ...r, product_id: orderItems.find((i) => i.item_id === r.item_id)!.product_id })) },
+  };
+  type K4 = keyof typeof T4;
+  let cur4: K4 = 'orders';
+  function draw4() {
+    $('tabs4').innerHTML = (Object.keys(T4) as K4[]).map((k) => `<button type="button" class="chip mono" data-t="${k}" aria-pressed="${k === cur4}">${k}</button>`).join('');
+    $('t4name').textContent = cur4; $('t4n').textContent = `${T4[cur4].rows.length} строк`;
+    $('t4').innerHTML = table(T4[cur4].cols, T4[cur4].rows);
+  }
+  $('tabs4').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); if (b) { cur4 = b.dataset.t as K4; draw4(); $('tabs4').querySelector<HTMLElement>(`[data-t="${b.dataset.t}"]`)?.focus(); } });
+  draw4();
+  const solved4 = new Set<string>();
+  const s4 = (k: string) => () => { solved4.add(k); L.goal(4, solved4.size, 3); };
+  numberAnswer($('ex4a'), {
+    lessonId: '1.4', exId: 'units', label: 'Штук:', unit: 'шт.', answer: 10,
+    wrong: [
+      { v: 3, msg: 'Вы посчитали <b>заказы</b> категории «Дом» (их 3). А спрашивают про штуки товаров — нужна таблица позиций и столбец qty.' },
+      { v: 6, msg: 'Вы посчитали <b>строки позиций</b> (их 6). Но в строке может быть несколько штук: у подушек qty = 2, у кружек — 3. Сложите qty.' },
+    ],
+    fallback: 'Возьмите order_items, оставьте строки категории «Дом» и сложите столбец qty.',
+    hints: ['Единица ответа — штука товара. В какой таблице есть количество штук?', 'Заказы 1005, 1008 и 1010 — категория «Дом». Сложите qty их позиций.'],
+    success: '3 + 5 + 2 = 10 штук. Вопрос «сколько штук» требует самой мелкой гранулярности — позиций заказа, и суммы qty, а не числа строк.',
+    onSolved: s4('a'),
+  });
+  numberAnswer($('ex4b'), {
+    lessonId: '1.4', exId: 'avg', label: 'Средний чек:', unit: '₸', answer: 46375, tol: 1,
+    wrong: [
+      { v: 66486, tol: 1, msg: 'Это среднее по столбцу order_amount в таблице позиций: дорогой заказ 1004 повторился трижды и «перетянул» среднее. Средний чек считают по таблице, где строка — заказ.' },
+      { v: 26500, msg: 'Вы поделили сумму 185 500 ₸ на 7 — число <b>позиций</b>. А средний чек — это сумма, делённая на число <b>заказов</b>.' },
+      { v: 185500, msg: 'Это сумма заказов Астаны. Теперь разделите её на число заказов.' },
+      { v: 465400, msg: 'Это сумма order_amount по позициям — с двойным счётом. Нужна таблица orders.' },
+    ],
+    fallback: 'Средний чек = сумма заказов ÷ число заказов. Берите таблицу orders, где строка — заказ.',
+    hints: ['Средний чек считают по заказам. Какая таблица на уровне заказа?', 'В orders у Астаны 4 заказа на 185 500 ₸.'],
+    success: '185 500 ÷ 4 = 46 375 ₸. Если бы усредняли по позициям, получили бы 66 486 ₸ — на 43% больше. Такая ошибка легко проходит незамеченной.',
+    onSolved: s4('b'),
+  });
+  numberAnswer($('ex4c'), {
+    lessonId: '1.4', exId: 'pillow', label: 'Заказов:', answer: 2,
+    wrong: [
+      { v: 3, msg: 'Вы сложили qty подушек (2 + 1 = 3) — это штуки. А спрашивают, в скольких <b>заказах</b> подушка есть.' },
+      { v: 1, msg: 'Подушка встречается в двух разных строках позиций: в заказах 1005 и 1010.' },
+    ],
+    fallback: 'Найдите строки с product_id P09 и посчитайте разные order_id.',
+    hints: ['Найдите в order_items строки с P09.', 'Считайте разные номера заказов, а не штуки.'],
+    success: 'Подушка есть в заказах 1005 и 1010 — в двух. Это «разные order_id», как в шаге 2: на одних и тех же строках можно посчитать штуки (3), строки (2) и заказы (2) — и это разные вопросы.',
+    onSolved: s4('c'),
+  });
+  L.goal(4, 0, 3);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'В таблице <code class="i">order_items</code> 18 строк. Сколько в ней заказов?', o: ['18', 'Не больше 18, а точно — по числу разных order_id', 'Ровно 10, всегда', 'Нельзя узнать'], a: 1,
+      e: 'Строка — позиция, поэтому заказов не больше, чем строк. Точное число — количество разных order_id (здесь 10).' },
+    { q: 'Почему сумма столбца <code class="i">order_amount</code> в таблице позиций завышена?', o: ['В данных ошибка', 'Сумма заказа копируется в каждую строку-товар и складывается несколько раз', 'В позициях есть отменённые заказы', 'Так считает только Excel'], a: 1,
+      e: 'order_amount — свойство заказа. На уровне позиций оно повторяется столько раз, сколько товаров в заказе. Это классический двойной счёт.' },
+    { q: 'Нужно посчитать, сколько клиентов сделали заказ. Что верно?', o: ['Посчитать строки в orders', 'Посчитать разные customer_id в orders', 'Посчитать строки в order_items', 'Посчитать строки в customers'], a: 1,
+      e: 'Один клиент может сделать несколько заказов (Айгерим С. — три заказа за ноябрь). А в customers есть и клиенты без заказов. Нужны разные customer_id среди заказов.' },
+    { q: 'Какой вопрос стоит задать первым, получив новую таблицу?', o: ['Сколько в ней столбцов?', 'Что описывает одна строка?', 'Кто её выгрузил?', 'Какого она размера в мегабайтах?'], a: 1,
+      e: 'Гранулярность определяет, что можно считать простым подсчётом строк, а где нужны «разные» значения или суммы.' },
+  ], {
+    lessonId: '1.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Гранулярность</b>Что описывает одна строка: заказ, позиция, клиент, день.</div><div><b>Двойной счёт</b>Строк больше, чем объектов, — считайте разные ключи.</div><div><b>Повтор значения</b>Свойство «крупного» уровня копируется в «мелкие» строки — не складывайте его.</div><div><b>Средние</b>Усредняйте на том уровне, о котором вопрос.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l14-q{font-size:20px;color:#fff;margin:0}
+ .l14-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+ .l14-cmp div{background:rgba(255,255,255,.08);border-radius:12px;padding:12px}
+ .l14-cmp span{font-size:13px;color:#c6d3ff}
+ .l14-cmp b{display:block;font-size:40px;color:#fff;line-height:1.1}
+ .l14-cmp small{color:#98a6d6;font-size:13px}
+ .l14-h3{margin-top:32px;font-size:22px}
+ td.l14-rep{background:var(--wnb)!important;color:var(--wn);font-weight:700}
+ .l14-big{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8px 4px}
+ .l14-big b{font-size:clamp(44px,6vw,64px);line-height:1;font-variant-numeric:tabular-nums}
+ .l14-big b.ok{color:var(--ok)}.l14-big b.bad{color:var(--bad)}
+ .l14-big span{color:var(--mute);margin-top:6px}
+ .l14-tasks{display:grid;gap:14px;margin-top:22px}
+</style>

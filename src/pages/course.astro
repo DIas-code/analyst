@@ -1,0 +1,192 @@
+---
+import Site from '../layouts/Site.astro';
+import RouteIndex from '../components/RouteIndex.astro';
+import { coreSections, specSections, lessons, sectionHref, sectionGoals, sectionById } from '../data/curriculum';
+import { plural } from '../lib/dom';
+
+const core = coreSections.flatMap((s) => s.lessons);
+const ready = lessons.filter((l) => l.status === 'ready').length;
+const wip = lessons.filter((l) => l.status === 'wip').length;
+const secName = (id: string) => `${id}. ${sectionById.get(id)!.title}`;
+const specN = specSections.reduce((a, s) => a + s.lessons.length, 0);
+const lw = (n: number) => plural(n, 'урок', 'урока', 'уроков');
+---
+<Site title="Карта курса — Аналитика данных с нуля" nav="course">
+<RouteIndex />
+<section class="band head">
+ <div class="wrap">
+  <p class="kick">Программа целиком</p>
+  <h1>Карта курса</h1>
+  <p class="intro">Все разделы и уроки в порядке прохождения. Открываются только готовые уроки; запланированные видны, чтобы вы знали весь путь заранее.</p>
+  <div class="stats">
+   <div><b>{core.length}</b><span>{lw(core.length)} в основе</span></div>
+   <div><b>{specN}</b><span>{lw(specN)} в специализациях</span></div>
+   <div><b>{ready}</b><span>{plural(ready, 'урок готов', 'урока готово', 'уроков готово')} к прохождению</span></div>
+   <div><b id="passedN">0</b><span id="passedL">уроков пройдено вами</span></div>
+  </div>
+  <ul class="legend" aria-label="Статусы уроков">
+   <li><span class="st st-ready">готов</span> можно открыть и пройти</li>
+   <li><span class="st st-done">✓ пройден</span> вы закончили урок</li>
+   {wip > 0 && <li><span class="st st-wip">в разработке</span> пишется сейчас</li>}
+   <li><span class="st st-planned">запланирован</span> есть в программе, ещё не написан</li>
+   <li><span class="lvl">обзор</span> понимать, не настраивать</li>
+   <li><span class="lvl pf">портфолио</span> законченная работа для портфолио</li>
+  </ul>
+ </div>
+</section>
+
+<nav class="jump" aria-label="Быстрый переход по разделам">
+ <div class="jumpin">
+  <a class="btn jcur" id="jumpCur" href="#sec-1">К текущему разделу</a>
+  <ol>
+   {coreSections.map((s) => <li><a href={`#sec-${s.id}`} data-jump={s.id} title={s.title}>{s.id}</a></li>)}
+   <li class="jsep" aria-hidden="true"></li>
+   {specSections.map((s) => <li><a href={`#sec-${s.id.toLowerCase()}`} data-jump={s.id} title={`Специализация: ${s.title}`}>{s.id}</a></li>)}
+  </ol>
+ </div>
+</nav>
+
+<section class="band zone">
+ <div class="wrap">
+  <h2 class="h">Основной маршрут</h2>
+  <p class="intro">Обязательная основа для первой работы аналитиком. Разделы идут по порядку: каждый опирается на предыдущие.</p>
+  <ol class="route">
+   {coreSections.map((s) => (
+    <li class="sec" data-sec={s.id} id={`sec-${s.id}`}>
+     <div class="sechead">
+      <span class="secn" aria-hidden="true">{s.id}</span>
+      <div class="sectxt">
+       <h3><a href={sectionHref(s.id)}>{s.title}</a></h3>
+       <p class="sgoal">{sectionGoals[s.id]}</p>
+       <p class="smeta">
+        <span>{s.lessons.length} {lw(s.lessons.length)} · готово {s.lessons.filter((l) => l.status === 'ready').length}</span>
+        <span class="scount"></span>
+        {s.dependsOn.length > 0 && <span>опирается на: {s.dependsOn.map((d) => `раздел ${d}`).join(', ')}</span>}
+       </p>
+       <div class="sbar" aria-hidden="true"><i></i></div>
+      </div>
+      <span class="sstate"></span>
+     </div>
+     <ol class="ls">
+      {s.lessons.map((l) => (
+       <li data-row={l.id} class:list={['lrow', l.status]}>
+        <span class="lid">{l.id}</span>
+        {l.href ? <a class="lt" href={l.href}>{l.title}</a> : <span class="lt">{l.title}</span>}
+        {l.level === 'обзор' && <span class="lvl">обзор</span>}
+        {l.portfolio && <span class="lvl pf">портфолио</span>}
+        <span class="badge"></span>
+       </li>
+      ))}
+     </ol>
+    </li>
+   ))}
+  </ol>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 class="h">Специализации</h2>
+  <p class="intro">Выбираются после основы — одна или несколько. Каждая опирается на уроки основного маршрута, указанные на странице специализации.</p>
+  <div class="specs">
+   {specSections.map((s) => (
+    <section class="spec" data-sec={s.id} id={`sec-${s.id.toLowerCase()}`} aria-labelledby={`sp${s.id}`}>
+     <h3 id={`sp${s.id}`}><a href={sectionHref(s.id)}>{s.id}. {s.title}</a></h3>
+     <p class="sgoal">{sectionGoals[s.id]}</p>
+     <p class="smeta"><span>опирается на: {s.dependsOn.map((d) => secName(d)).join('; ')}</span></p>
+     <ol class="ls">
+      {s.lessons.map((l) => (
+       <li data-row={l.id} class:list={['lrow', l.status]}>
+        <span class="lid">{l.id}</span>
+        {l.href ? <a class="lt" href={l.href}>{l.title}</a> : <span class="lt">{l.title}</span>}
+        {l.level === 'обзор' && <span class="lvl">обзор</span>}
+        <span class="badge"></span>
+       </li>
+      ))}
+     </ol>
+    </section>
+   ))}
+  </div>
+  <div class="infra">
+   <h3>Kafka, Airflow и загрузка данных</h3>
+   <p>Аналитику важно понимать, как данные попадают в отчёт: поэтому путь данных есть в основе (урок 1.6), а причины расхождений, задержек и дублей — в обзорном уроке 11.8. Чтение задач Airflow и устройство потоков Kafka — обзорные уроки специализации E. Установка и настройка этой инфраструктуры — работа инженера данных, и в курс она не входит.</p>
+  </div>
+ </div>
+</section>
+</Site>
+
+<script>
+  import { readIndex, paintRoute, nextUp } from '../lib/route';
+  import * as P from '../lib/progress';
+  import { plural } from '../lib/dom';
+  const idx = readIndex();
+  const paint = () => {
+    paintRoute(idx);
+    const n = P.passedIds().filter((id) => idx.some((l) => l.id === id)).length;
+    document.getElementById('passedN')!.textContent = String(n);
+    document.getElementById('passedL')!.textContent = plural(n, 'урок пройден вами', 'урока пройдено вами', 'уроков пройдено вами');
+  };
+  paint();
+  window.addEventListener('da-progress', paint);
+
+  // «К текущему разделу»: раздел следующего урока по маршруту или последнего открытого
+  const nx = nextUp(idx);
+  const last = P.load().last;
+  const curSec = (last && !P.isPassed(last.id) ? idx.find((l) => l.id === last.id)?.s : undefined) ?? nx?.s ?? idx[0].s;
+  const jc = document.getElementById('jumpCur') as HTMLAnchorElement;
+  jc.href = `#sec-${curSec.toLowerCase()}`;
+  jc.textContent = `К текущему разделу: ${curSec}`;
+  document.querySelector(`[data-jump="${curSec}"]`)?.setAttribute('aria-current', 'location');
+  // подсветка раздела, который сейчас на экране
+  const links = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-jump]')].map((a) => [a.dataset.jump!, a]));
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { links.forEach((a) => a.classList.remove('vis')); links.get((e.target as HTMLElement).dataset.sec!)?.classList.add('vis'); } }), { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll<HTMLElement>('[data-sec]').forEach((el) => io.observe(el));
+</script>
+
+<style>
+ .head h1{font-size:clamp(34px,5vw,52px)}
+ .jump{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+ .jumpin{max-width:calc(1240px + 10vw);margin:0 auto;padding:8px var(--gut);display:flex;align-items:center;gap:12px;overflow-x:auto}
+ .jcur{flex:none;min-height:40px;padding:8px 14px;font-size:14px}
+ .jump ol{list-style:none;margin:0;padding:0;display:flex;gap:4px;align-items:center}
+ .jump a[data-jump]{display:grid;place-items:center;min-width:36px;height:36px;border-radius:10px;font-weight:600;font-size:14px;color:var(--mute);text-decoration:none;border:1.5px solid transparent}
+ .jump a[data-jump]:hover{background:var(--zone);color:var(--ink)}
+ .jump a.vis{border-color:var(--coi);color:var(--coi)}
+ .jump a[aria-current]{background:var(--co);color:#fff}
+ .jsep{width:1px;height:22px;background:var(--line);margin:0 6px}
+ .sec,.spec{scroll-margin-top:70px}
+ .h{font-size:clamp(26px,3vw,34px)}
+ .stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+ .stats div{border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-width:150px;background:var(--card)}
+ .stats b{display:block;font-size:28px;font-variant-numeric:tabular-nums;line-height:1.1}
+ .stats span{font-size:14px;color:var(--mute)}
+ .legend{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--mute)}
+ .legend li{display:flex;align-items:center;gap:8px}
+ .route{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:16px;counter-reset:none}
+ .sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+ .sechead{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:start}
+ .secn{width:44px;height:44px;border-radius:12px;background:var(--zone);color:var(--coi);display:grid;place-items:center;font-weight:700;font-size:18px}
+ .sec h3 a,.spec h3 a{color:var(--ink);text-decoration:none}
+ .sec h3 a:hover,.spec h3 a:hover{color:var(--coi);text-decoration:underline}
+ .sgoal{color:var(--mute);font-size:15px;margin-top:6px;max-width:60em}
+ .smeta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin-top:8px}
+ .sbar{height:4px;border-radius:2px;background:var(--line);margin-top:10px;max-width:320px;overflow:hidden}
+ .sbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .5s}
+ .ls{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:4px 16px}
+ .lrow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;font-size:15px;min-height:40px}
+ .lrow .lid{flex:none;width:36px;font:600 13px "JetBrains Mono",monospace;color:var(--mute)}
+ .lrow .lt{flex:1}
+ .lrow.planned .lt,.lrow.wip .lt{color:var(--mute)}
+ .lrow a.lt{color:var(--ink);font-weight:500;text-decoration:none}
+ .lrow a.lt:hover{color:var(--coi);text-decoration:underline}
+ .lrow.ready{background:var(--zone)}
+ .lrow[data-view=done]{background:var(--okb)}
+ .lrow.nextup{box-shadow:inset 0 0 0 1.5px var(--co)}
+ .lrow .badge{flex:none;display:flex;gap:4px}
+ .specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;margin-top:24px}
+ .spec{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--card)}
+ .spec .ls{grid-template-columns:minmax(0,1fr)}
+ .infra{margin-top:28px;border:1.5px dashed var(--line);border-radius:16px;padding:18px 20px;max-width:900px}
+ .infra p{margin-top:8px;color:var(--mute)}
+ @media(max-width:600px){.sechead{grid-template-columns:minmax(0,1fr)}.secn{display:none}.ls{grid-template-columns:minmax(0,1fr)}}
+</style>

@@ -1,0 +1,154 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Колокол', 'Средние становятся колоколом', 'Стандартная ошибка', 'Посчитайте сами', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="5.8" steps={steps} minutes={25}
+  lead="Суммы заказов скошены вправо, совсем не «колокол». Но если много раз брать выборки и считать их средние, средние выстроятся в почти идеальный колокол — нормальное распределение. Это центральная предельная теорема (ЦПТ), и на ней держатся доверительные интервалы и A/B-тесты из следующих уроков.">
+ <Fragment slot="card">
+  <div id="cardBell" class="l58-card"></div>
+  <p class="l58-cap">Нормальное распределение: ±1 SD — около 68%, ±2 SD — около 95%.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Колокол" title="Нормальное распределение" goal="посмотрите три ширины" next="средние становятся колоколом">
+  <div slot="intro" class="prose">
+   <p>Нормальное распределение задаётся двумя числами: средним (где вершина) и стандартным отклонением (насколько широкий колокол). Оно симметрично, и доля значений в пределах ±k SD от среднего всегда одна и та же:</p>
+   <ul><li>±1 SD — около 68%;</li><li>±2 SD — около 95%;</li><li>±3 SD — около 99,7%.</li></ul>
+   <p>Так распределены многие естественные величины — например, время доставки из урока 5.3. Но не деньги: суммы, зарплаты и доходы обычно скошены.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Сколько SD от среднего" id="kc"></div>
+   <div id="bell"></div>
+   <p class="say" id="say1" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Средние становятся колоколом" title="Центральная предельная теорема" goal="сравните четыре размера выборки" next="стандартная ошибка">
+  <div slot="intro" class="prose">
+   <p>Берём 1 000 случайных выборок по n заказов из 500 декабрьских и строим гистограмму их средних. При n = 1 это просто исходные суммы — скошены. С ростом n средние собираются в симметричный колокол вокруг истинного среднего, хотя сами суммы скошены.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Размер выборки" id="nc"></div>
+   <div id="h2"></div>
+   <p class="say" id="say2" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Стандартная ошибка" title="Насколько точно среднее выборки" goal="сравните расчёт и симуляцию" next="посчитайте сами">
+  <div slot="intro" class="prose">
+   <p>Разброс средних выборок называется <b>стандартной ошибкой</b> (SE). Её не нужно моделировать — она считается по формуле:</p>
+   <p class="l58-f">SE = SD / √n</p>
+   <p>Отсюда главное следствие: чтобы уменьшить ошибку вдвое, нужно в <b>четыре</b> раза больше данных. Поэтому в уроке 5.6 рост выборки в 20 раз сузил разброс только примерно в 4,5 раза.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="tw"><div class="scroll"><table id="seT"></table></div></div>
+   <div class="actions" style="margin-top:12px"><button class="primary" type="button" id="seen3">Сравнил(а) формулу и симуляцию</button></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте сами" title="Три вопроса о точности" goal="ответьте на три вопроса" next="проверка">
+  <div slot="intro" class="prose"><p>Стандартное отклонение сумм заказов — 12 645 ₸.</p></div>
+  <div class="l58-grid">
+   <div class="panel"><p class="ph">SE среднего для выборки из 100 заказов, ₸ (до тенге)</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">Во сколько раз увеличить выборку, чтобы SE стала втрое меньше?</p><div id="q2"></div></div>
+   <div class="panel"><p class="ph">Какой процент средних выборок лежит в пределах ±2 SE от истинного?</p><div id="q3"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { numberAnswer } from '../../lib/exercises';
+  import { histSVG, mean, sd, rng } from '../../lib/stats';
+  import { DEC_AMOUNTS } from '../../data/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+  const within = (k: number) => erf(k / Math.SQRT2);
+  const bell = (k: number, small = false) => {
+    const W = 640, H = small ? 200 : 240, l = 20, r = 20, t = 14, b = 34, pw = W - l - r, ph = H - t - b;
+    const sx = (z: number) => l + ((z + 4) / 8) * pw, pdf = (z: number) => Math.exp(-z * z / 2), sy = (y: number) => t + ph - y * ph;
+    const pts: string[] = []; for (let z = -4; z <= 4.001; z += 0.05) pts.push(`${sx(z)},${sy(pdf(z))}`);
+    const area: string[] = [`${sx(-k)},${sy(0)}`]; for (let z = -k; z <= k + 0.001; z += 0.05) area.push(`${sx(z)},${sy(pdf(z))}`); area.push(`${sx(k)},${sy(0)}`);
+    const ticks = [-3, -2, -1, 0, 1, 2, 3].map((z) => `<line x1="${sx(z)}" y1="${sy(0)}" x2="${sx(z)}" y2="${sy(0) + 5}" stroke="var(--mute)"/><text x="${sx(z)}" y="${H - 12}" font-size="11" text-anchor="middle" fill="var(--mute)">${z === 0 ? 'среднее' : `${z > 0 ? '+' : '−'}${Math.abs(z)} SD`}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Нормальная кривая; в пределах ±${k} SD — ${nf(Math.round(within(k) * 1000) / 10)}% значений" style="width:100%;height:auto;display:block;font-family:Onest,sans-serif"><polygon points="${area.join(' ')}" fill="color-mix(in srgb,var(--coi) 40%,transparent)"/><polyline points="${pts.join(' ')}" fill="none" stroke="var(--co)" stroke-width="2.5"/><line x1="${l}" y1="${sy(0)}" x2="${l + pw}" y2="${sy(0)}" stroke="var(--line)"/>${ticks}<text x="${sx(0)}" y="${sy(0.45)}" font-size="${small ? 16 : 18}" font-weight="700" text-anchor="middle" fill="var(--ink)">${nf(Math.round(within(k) * 1000) / 10)}%</text></svg>`;
+  };
+  $('cardBell').innerHTML = bell(1, true);
+
+  const KS = [1, 2, 3]; let ki = -1; const seenK = new Set<number>();
+  const drawK = (f = false) => {
+    $('kc').innerHTML = KS.map((k, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === ki}" tabindex="${i === Math.max(ki, 0) ? 0 : -1}" data-i="${i}">±${k} SD</button>`).join('');
+    const k = KS[Math.max(ki, 0)];
+    $('bell').innerHTML = bell(k);
+    $('say1').textContent = ki < 0 ? '' : `В пределах ±${k} SD — ${nf(Math.round(within(k) * 1000) / 10)}% значений. За пределами — ${nf(Math.round((1 - within(k)) * 1000) / 10)}%, поровну с каждой стороны.`;
+    if (f) $('kc').querySelector<HTMLElement>(`[data-i="${ki}"]`)!.focus();
+  };
+  const pickK = (i: number, f = false) => { ki = i; seenK.add(i); drawK(f); L.goal(1, seenK.size, 3); };
+  $('kc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pickK(+b.dataset.i!); });
+  $('kc').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pickK((Math.max(ki, 0) + 1) % 3, true); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pickK((Math.max(ki, 0) + 2) % 3, true); } });
+  drawK(); L.goal(1, 0, 3);
+
+  // ЦПТ: выборки с возвращением
+  const POP = DEC_AMOUNTS, MU = mean(POP), SD = sd(POP);
+  const NS = [1, 5, 30, 100];
+  const sims = NS.map((n, j) => { const r = rng(900 + j); return Array.from({ length: 1000 }, () => { let s = 0; for (let i = 0; i < n; i++) s += POP[Math.floor(r() * POP.length)]; return s / n; }); });
+  let ni = -1; const seenN = new Set<number>();
+  const tg = (v: number) => `${nf(Math.round(v / 1000))}k`;
+  const drawN = (f = false) => {
+    $('nc').innerHTML = NS.map((n, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === ni}" tabindex="${i === Math.max(ni, 0) ? 0 : -1}" data-i="${i}">n = ${n}</button>`).join('');
+    if (ni < 0) return;
+    const m = sims[ni], w = ni === 0 ? 5000 : ni === 1 ? 2000 : 1000;
+    $('h2').innerHTML = histSVG({ values: m, width: w, from: 0, xmax: ni === 0 ? 85000 : 45000, unit: ni === 0 ? 'сумма одного заказа, ₸' : `среднее ${NS[ni]} заказов, ₸`, fmt: tg, marks: [{ x: MU, label: 'истинное среднее', color: 'var(--ok)' }] });
+    $('say2').textContent = [`n = 1: это просто суммы заказов — длинный хвост вправо.`, `n = 5: хвост короче, вершина сдвигается к среднему.`, `n = 30: почти симметричный колокол. Разброс средних — ${nf(Math.round(sd(m)))} ₸.`, `n = 100: узкий колокол вокруг истинного среднего ${nf(Math.round(MU))} ₸. Разброс средних — ${nf(Math.round(sd(m)))} ₸.`][ni];
+    if (f) $('nc').querySelector<HTMLElement>(`[data-i="${ni}"]`)!.focus();
+  };
+  const pickN = (i: number, f = false) => { ni = i; seenN.add(i); drawN(f); L.goal(2, Math.min(seenN.size, 4), 4); };
+  $('nc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pickN(+b.dataset.i!); });
+  $('nc').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pickN((Math.max(ni, 0) + 1) % 4, true); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pickN((Math.max(ni, 0) + 3) % 4, true); } });
+  drawN(); L.goal(2, 0, 4);
+
+  $('seT').innerHTML = `<thead><tr><th>n</th><th class="r">SE по формуле SD / √n, ₸</th><th class="r">разброс 1 000 средних в симуляции, ₸</th></tr></thead><tbody>${NS.map((n, i) => `<tr><td>${n}</td><td class="r">${nf(Math.round(SD / Math.sqrt(n)))}</td><td class="r">${nf(Math.round(sd(sims[i])))}</td></tr>`).join('')}</tbody>`;
+  $('seen3').addEventListener('click', () => { L.goal(3, 1, 1); $('seen3').textContent = 'Отмечено'; });
+  L.goal(3, 0, 1);
+
+  let g4 = 0; const d4 = () => L.goal(4, ++g4, 3);
+  numberAnswer($('q1'), { lessonId: '5.8', exId: 'se100', label: 'SE:', unit: '₸', answer: 1265, tol: 1,
+    wrong: [{ v: 126, msg: 'Это SD / 100. Делите на корень из n: √100 = 10.', tol: 1 }],
+    success: '12 645 / √100 = 12 645 / 10 ≈ 1 265 ₸. В таблице шага 3 — 1 264: там SD взято без округления.', onSolved: d4 });
+  numberAnswer($('q2'), { lessonId: '5.8', exId: 'nine', label: 'В раз:', answer: 9,
+    wrong: [{ v: 3, msg: 'SE зависит от √n: втрое больше данных уменьшат ошибку только в √3 ≈ 1,7 раза.' }],
+    success: 'В 9 раз: √9 = 3. Точность дорожает квадратично.', onSolved: d4 });
+  numberAnswer($('q3'), { lessonId: '5.8', exId: 'two', label: '%:', answer: 95, tol: 0.5,
+    wrong: [{ v: 68, msg: '68% — это ±1 SE. В пределах ±2 SE — около 95%.' }],
+    success: 'Около 95% — на этом построен 95%-й доверительный интервал (урок 5.9).', onSolved: d4 });
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что утверждает центральная предельная теорема?', o: ['Все данные нормальны', 'Средние достаточно больших случайных выборок распределены почти нормально, даже если исходные данные — нет', 'Медиана равна среднему', 'Выборка из 30 всегда точна'], a: 1,
+      e: 'Нормальными становятся средние выборок, а не сами данные.' },
+    { q: 'SD сумм — 12 000 ₸, выборка — 400 заказов. Какая SE среднего?', o: ['30 ₸', '600 ₸', '12 000 ₸', '1 200 ₸'], a: 1,
+      e: '12 000 / √400 = 12 000 / 20 = 600 ₸.' },
+    { q: 'Чтобы уменьшить ошибку среднего вдвое, выборку нужно…', o: ['увеличить вдвое', 'увеличить вчетверо', 'уменьшить вдвое', 'не менять'], a: 1,
+      e: 'SE ∝ 1/√n: √4 = 2.' },
+    { q: 'Можно ли сказать, что суммы заказов распределены нормально, раз средние выборок — колокол?', o: ['Да', 'Нет: колоколом становятся средние, сами суммы остаются скошенными', 'Да, если n > 30', 'Только для Алматы'], a: 1,
+      e: 'Частая путаница. Форма данных и форма распределения средних — разные вещи.' },
+  ], {
+    lessonId: '5.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Нормальное</b>Симметричный колокол: 68–95–99,7.</div><div><b>ЦПТ</b>Средние выборок → колокол, даже для скошенных данных.</div><div><b>SE</b>SD / √n — точность среднего.</div><div><b>Цена точности</b>Вдвое точнее — вчетверо больше данных.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l58-card{background:var(--card);border-radius:10px;padding:6px}
+ .l58-cap{margin-top:10px;font-size:14px;color:#c6d3ff}
+ .l58-f{font:700 20px "JetBrains Mono",monospace;margin:8px 0}
+ .l58-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:18px}
+</style>

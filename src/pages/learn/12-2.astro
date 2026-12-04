@@ -1,0 +1,134 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Из чего проект', 'Новый вопрос', 'Репозиторий', 'Готовность', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.2" steps={steps} minutes={90}
+  lead="Первый проект портфолио объединяет SQL-отчёт урока 4.14 и дашборд урока 8.11 в одну историю: «Как прошёл ноябрь в интернет-магазине и что делать дальше». Чтобы проект был вашим, а не учебным упражнением, добавьте новый вопрос и ответьте на него сами. Затем оформите репозиторий так, чтобы работодатель за минуту понял, что вы сделали.">
+ <Fragment slot="card">
+  <div class="l122-hc"><span>SQL-отчёт 4.14</span><b>+</b><span>дашборд 8.11</span><b>+</b><span>новый вопрос</span><b>=</b><span>проект 1</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Из чего проект" title="Одна история вместо двух упражнений" goal="отметьте, что войдёт в проект" next="новый вопрос">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Новый вопрос" title="Категории и повторные клиенты" goal="решите два задания" next="репозиторий">
+  <div slot="intro" class="prose">
+   <p>Руководитель спрашивает: «Какие категории приносят деньги и возвращаются ли клиенты?» Ноябрь — это orders (1–15) и orders_late (16–30), выручка — без отменённых (карточка урока 11.4). Запросы сохраните в queries/ своего репозитория.</p>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Репозиторий" title="Структура проекта 1" goal="разложите файлы" next="готовность">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Готовность" title="Проверьте проект перед публикацией" goal="отметьте все критерии и откройте пример README" next="проверка">
+  <fieldset class="panel l122-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт ваш репозиторий не видит</legend>
+   <label class="sw"><input type="checkbox"> README: вопрос, 3 вывода с цифрами, рекомендация, данные, как повторить</label>
+   <label class="sw"><input type="checkbox"> Все запросы — в queries/, с комментариями «почему» (урок 11.4)</label>
+   <label class="sw"><input type="checkbox"> Контрольные суммы сделаны: сумма по категориям = общая выручка (урок 11.7)</label>
+   <label class="sw"><input type="checkbox"> Скриншот дашборда в README и ссылка на него, если он опубликован</label>
+   <label class="sw"><input type="checkbox"> Указано, что данные учебные и вымышленные</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+  <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать пример README</button></div>
+  <div id="example" hidden><pre class="panel l122-md"># Ноябрь в интернет-магазине: где деньги и возвращаются ли клиенты
+
+**Выводы**
+1. Выручка ноября без отменённых — … ₸; …% даёт одна категория.
+2. Повторных клиентов — …; …
+3. Отмены сосредоточены в …
+
+**Рекомендация:** …
+
+**Данные:** учебная база магазина (вымышленная): заказы, клиенты, товары за ноябрь 2026.
+**Инструменты:** PostgreSQL, Looker Studio.
+**Как повторить:** выполнить sql/schema.sql, затем queries/01_… → 05_….
+**Дашборд:** ссылка · скриншот: reports/dashboard.png</pre>
+   <p class="note">Многоточия — ваши числа из заданий и проекта 4.14. Не копируйте пример: пишите свои выводы.</p></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '12.2', exId: 'scope', seed: 5,
+    items: [
+      { q: 'Запросы и выводы SQL-отчёта (4.14)', correct: true, why: 'Основа проекта.' },
+      { q: 'Дашборд и его скриншот (8.11)', correct: true, why: 'Визуальная часть.' },
+      { q: 'Новый вопрос, на который вы ответили сами', correct: true, why: 'Отличает проект от учебного упражнения.' },
+      { q: 'Все упражнения курса подряд', correct: false, why: 'Проект — одна история, а не архив.' },
+    ],
+    success: 'Одна история: вопрос → запросы → дашборд → выводы.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const U = "SELECT customer_id, category, amount, status FROM orders UNION ALL SELECT customer_id, category, amount, status FROM orders_late";
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '12.2', [
+    { id: 'cat', title: 'Выручка по категориям', brief: 'Категория <code class="i">category</code> и выручка без отменённых <code class="i">revenue</code> за весь ноябрь, по убыванию.', need: 'Ожидается: столбцы category, revenue — по строке на категорию, по убыванию revenue', ordered: true,
+      solution: `SELECT category, SUM(amount) AS revenue FROM (${U}) AS nov WHERE status <> 'Отменён' GROUP BY category ORDER BY revenue DESC`,
+      hints: ['UNION ALL в подзапросе, WHERE status <> \'Отменён\', GROUP BY category, ORDER BY revenue DESC.'], why: col('revenue'), ok: 'Проверьте контрольную сумму: сложите категории — должна получиться выручка из урока 11.4.' },
+    { id: 'repeat', title: 'Повторные клиенты', brief: 'Сколько клиентов сделали в ноябре два и больше неотменённых заказа — <code class="i">repeat_customers</code>.', need: 'Ожидается: 1 строка × 1 столбец: repeat_customers',
+      solution: `SELECT COUNT(*) AS repeat_customers FROM (SELECT customer_id FROM (${U}) AS nov WHERE status <> 'Отменён' GROUP BY customer_id HAVING COUNT(*) >= 2) AS r`,
+      hints: ['Внутри: GROUP BY customer_id HAVING COUNT(*) >= 2. Снаружи: COUNT(*) по подзапросу.'], why: (q, r) => col('repeat_customers')(q, r) ?? (r.rows.length > 1 ? 'Получилось несколько строк — посчитайте строки подзапроса снаружи.' : null), ok: 'Повторные клиенты — вывод для README.' },
+  ], ['SELECT', 'FROM', 'orders', 'orders_late', 'UNION ALL', 'WHERE', 'GROUP BY', 'HAVING', 'ORDER BY', 'DESC', 'SUM', 'COUNT', '(', ')', '*', 'AS', '<>', '>=', "'Отменён'", 'customer_id', 'category', 'amount', ',', ';'], (k) => L.goal(2, k, 2));
+  L.goal(2, 0, 2);
+
+  const O = [{ v: 'q', l: 'queries/' }, { v: 'sql', l: 'sql/' }, { v: 'rep', l: 'reports/' }, { v: 'root', l: 'корень' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Этому файлу место в другой папке.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '12.2', exId: 'tree', label: 'Папка', options: O,
+    items: [
+      { q: 'schema.sql — скрипт создания и заполнения таблиц', a: 'sql', why: W, ok: 'Чтобы любой мог воссоздать базу.' },
+      { q: '03_revenue_by_category.sql', a: 'q', why: W, ok: 'Запросы — с номером порядка.' },
+      { q: 'dashboard.png', a: 'rep', why: W, ok: 'Результаты и скриншоты.' },
+      { q: 'README.md', a: 'root', why: W, ok: 'Лицо проекта.' },
+    ],
+    success: 'Та же структура, что в уроке 11.3.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  let opened = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, (n === all.length ? 1 : 0) + (opened ? 1 : 0), 2); P.setEx('12.2', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); rub(); });
+  rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Чем проект портфолио отличается от учебного задания?', o: ['Ничем', 'Своим вопросом, выводами и оформлением как для заказчика', 'Объёмом кода', 'Числом графиков'], a: 1,
+      e: 'Работодатель ищет ваше мышление.' },
+    { q: 'Зачем schema.sql в репозитории?', o: ['Для красоты', 'Чтобы любой мог воссоздать базу и повторить запросы', 'Для GitHub', 'Незачем'], a: 1,
+      e: 'Воспроизводимость (урок 11.3).' },
+    { q: 'Как проверить выручку по категориям?', o: ['На глаз', 'Сумма категорий = общая выручка без отменённых', 'Спросить ассистента', 'Никак'], a: 1,
+      e: 'Контрольная сумма (урок 11.7).' },
+  ], {
+    lessonId: '12.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>История</b>SQL + дашборд + новый вопрос.</div><div><b>Структура</b>sql, queries, reports, README.</div><div><b>Проверки</b>Контрольные суммы.</div><div><b>README</b>Вывод сверху, данные честно.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l122-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:#dfe6ff}
+ .l122-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}.l122-hc b{color:#8fb0ff}
+ .l122-rub{margin-top:6px;display:grid;gap:2px}
+ .l122-md{font:13px/1.6 "JetBrains Mono",monospace;white-space:pre-wrap;margin:12px 0 0}
+</style>

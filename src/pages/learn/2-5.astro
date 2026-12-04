@@ -1,0 +1,307 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Чистка текста', 'Части текста', 'Даты — числа', 'Ключ месяца', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="2.5" steps={steps} minutes={30}
+  lead="В уроке 1.7 вы видели, как «астана» и «Астана» разбивают итог на части. Здесь вы научитесь исправлять это формулами, вытаскивать нужную часть из кода или почты и работать с датами: день недели, конец месяца, ключ месяца для группировки.">
+ <Fragment slot="card">
+  <div class="l25-hc">
+   <div><span class="in">"  астана "</span><span class="ar">→</span><code>PROPER(TRIM(A2))</code><span class="out">Астана</span></div>
+   <div><span class="in">ELEC-0042-KZ</span><span class="ar">→</span><code>LEFT(A3; 4)</code><span class="out">ELEC</span></div>
+   <div><span class="in">02.11.2026</span><span class="ar">→</span><code>TEXT(B2; "yyyy-mm")</code><span class="out">2026-11</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Чистка текста" title="Пробелы и регистр" goal="приведите все города к одному виду" next="части текста">
+  <div slot="intro" class="prose">
+   <p>Текст из разных систем приходит «грязным»: лишние пробелы по краям и внутри, разный регистр. Для человека «астана» и «Астана» — одно и то же, для таблицы — разные значения.</p>
+   <ul>
+    <li><code class="i">TRIM</code> (СЖПРОБЕЛЫ) — убирает пробелы по краям и сжимает двойные внутри;</li>
+    <li><code class="i">UPPER</code>, <code class="i">LOWER</code> — все буквы заглавные или строчные;</li>
+    <li><code class="i">PROPER</code> (ПРОПНАЧ) — каждое слово с заглавной буквы.</li>
+   </ul>
+   <p>Функции можно вкладывать: <code class="i">=PROPER(TRIM(A2))</code> — сначала убрать пробелы, потом поправить регистр.</p>
+   <p><b>Задание.</b> В B2 напишите формулу, которая приводит город из A2 к виду «Астана», и протяните до B9. Справа — сколько разных написаний в каждом столбце.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill1">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF1"> Показать формулы</label>
+  </div>
+  <div class="lab">
+   <div id="grid1"></div>
+   <div class="panel l25-uniq" id="uniq1" aria-live="polite"></div>
+  </div>
+  <div id="ex1"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Части текста" title="Вытащить нужный кусок" goal="извлеките код телефона и домен почты" next="даты">
+  <div slot="intro" class="prose">
+   <p>Часто нужна только часть значения: код категории из артикула, домен из почты, код из телефона.</p>
+   <ul>
+    <li><code class="i">LEFT(текст; n)</code> и <code class="i">RIGHT(текст; n)</code> — первые или последние n знаков;</li>
+    <li><code class="i">MID(текст; с какого; сколько)</code> — кусок из середины. Знаки считаются с 1;</li>
+    <li><code class="i">FIND("@"; текст)</code> — позиция знака. Помогает, когда длина части меняется: имена в почте разной длины;</li>
+    <li><code class="i">LEN(текст)</code> — длина; <code class="i">VALUE(текст)</code> — превратить «0042» в число 42.</li>
+   </ul>
+   <p>Попробуйте формулы на артикуле в ячейке B1 — меняйте числа в формулах в столбце B и смотрите результат.</p>
+  </div>
+  <div id="grid2a"></div>
+  <div class="prose" style="margin-top:28px">
+   <p><b>Задание.</b> В B2:B7 — код из трёх цифр после «+7 » (например, 701). В C2:C7 — домен почты, всё после «@». Напишите формулы в B2 и C2 и протяните. Подсказка по позициям: в «+7 701 555 01 12» код начинается с 4-го знака.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill2">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF2"> Показать формулы</label>
+  </div>
+  <div id="grid2"></div>
+  <div id="ex2"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Даты — числа" title="Что можно делать с датами" goal="поменяйте дату дважды и посчитайте день недели и дни до конца месяца" next="ключ месяца">
+  <div slot="intro" class="prose">
+   <p>Вы уже знаете из урока 2.1: дата — это номер дня. Поэтому разность дат — количество дней, а функции разбирают дату на части:</p>
+   <ul>
+    <li><code class="i">YEAR</code>, <code class="i">MONTH</code>, <code class="i">DAY</code> — год, месяц, число;</li>
+    <li><code class="i">WEEKDAY(дата; 2)</code> — день недели, где понедельник = 1, воскресенье = 7. Без второго аргумента неделя начинается с воскресенья — частая ошибка;</li>
+    <li><code class="i">EOMONTH(дата; 0)</code> — последний день того же месяца, <code class="i">EOMONTH(дата; -1) + 1</code> — первый день;</li>
+    <li><code class="i">DATE(год; месяц; день)</code> — собрать дату из частей.</li>
+   </ul>
+   <p>Введите в B1 любую дату в формате <code class="i">дд.мм.гггг</code> — все формулы ниже пересчитаются.</p>
+  </div>
+  <div id="grid3a"></div>
+  <div class="prose" style="margin-top:28px">
+   <p><b>Задание.</b> Для каждого заказа посчитайте в C — день недели (понедельник = 1), в D — сколько дней осталось до конца месяца заказа.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill3">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF3"> Показать формулы</label>
+  </div>
+  <div id="grid3"></div>
+  <div id="ex3"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ключ месяца" title="TEXT: дата в виде подписи" goal="постройте ключ месяца для всех заказов" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Чтобы посчитать итоги по месяцам, каждой строке нужен <b>ключ месяца</b>: «2026-10», «2026-11». Его делает функция <code class="i">TEXT(значение; "формат")</code>: <code class="i">"yyyy-mm"</code> — год и месяц, <code class="i">"mmmm"</code> — название месяца, <code class="i">"dddd"</code> — день недели словом.</p>
+   <p>Почему «2026-11», а не «ноябрь»? Такой ключ правильно сортируется по алфавиту и не путает ноябрь 2025 с ноябрём 2026.</p>
+   <p><b>Важно:</b> результат TEXT — <b>текст</b>. Ключ «2026-11» удобно группировать, но вычитать из него дни уже нельзя.</p>
+   <p><b>Задание.</b> В C2 постройте ключ месяца для даты из B2 и протяните до C9. Даты охватывают октябрь и ноябрь — следите, чтобы ключи различались.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill4">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF4"> Показать формулы</label>
+  </div>
+  <div id="grid4"></div>
+  <div id="ex4"></div>
+  <p class="gnote" id="note4"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { gridTask, wrongRows } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { createGrid, GRID_NOTE, toSerial, type Grid } from '../../lib/grid';
+  import { isErr } from '../../lib/formula';
+  import { $, esc, msg } from '../../lib/dom';
+
+  const L = createLesson();
+  const fillBtn = (btn: string, g: Grid) => $(btn).addEventListener('click', () => g.fillDown());
+  const showBtn = (box: string, g: Grid) => $(box).addEventListener('change', (e) => { g.showFormulas = (e.target as HTMLInputElement).checked; g.render(); });
+  const errV = (g: Grid, r: number, c: number) => { const v = g.value(r, c) as any; return isErr(v) ? v : null; };
+  const errVerdict = (g: Grid, r: number, c: number) => { const v = errV(g, r, c); return v ? { ok: false as const, kind: 'bad' as const, title: `Ошибка ${v.err}`, body: esc(v.why) } : null; };
+
+  /* ---------- шаг 1 ---------- */
+  const DIRTY = ['  астана', 'Астана ', 'АСТАНА', 'алматы', ' Алматы  ', 'шымкент', 'Шымкент', 'КАРАГАНДА '];
+  const CLEAN = ['Астана', 'Астана', 'Астана', 'Алматы', 'Алматы', 'Шымкент', 'Шымкент', 'Караганда'];
+  const g1 = createGrid($('grid1'), {
+    rows: 9, cols: 2, header: true, label: 'Города с лишними пробелами и разным регистром',
+    data: [['город как в выгрузке', 'город чистый'], ...DIRTY.map((d) => ["'" + d, ''])], colWidths: [170, 150],
+    locked: (r, c) => !(c === 1 && r >= 1), onChange: () => drawUniq(),
+  });
+  g1.select(1, 1, 1, 1, false);
+  fillBtn('fill1', g1); showBtn('showF1', g1);
+  function drawUniq() {
+    const u = (c: number) => new Set([1, 2, 3, 4, 5, 6, 7, 8].map((r) => String(g1.value(r, c) ?? '')).filter(Boolean));
+    const a = u(0), b = u(1);
+    $('uniq1').innerHTML = `<p class="ph">Разных написаний</p><div class="l25-n"><div><b>${a.size}</b><span>в выгрузке</span></div><div><b class="${b.size === 4 ? 'ok' : ''}">${b.size || '—'}</b><span>после формулы</span></div></div><p class="say">${b.size === 4 ? 'Четыре города — как и должно быть. Теперь итог по городам не развалится.' : 'Пробелы по краям в таблице не видны глазом, но для сравнения это другой текст. Поэтому «Астана» и «Астана » — разные значения.'}</p>`;
+  }
+  drawUniq();
+  const R8 = [1, 2, 3, 4, 5, 6, 7, 8];
+  gridTask($('ex1'), {
+    lessonId: '2.5', exId: 'clean',
+    hints: ['Нужны две функции: одна убирает пробелы, другая исправляет регистр.', '<code>=PROPER(TRIM(A2))</code>'],
+    check: () => {
+      if (!g1.raw(1, 1)) return { ok: false, title: 'B2 пустая', body: 'Напишите формулу в B2.' };
+      const e = errVerdict(g1, 1, 1); if (e) return e;
+      const bad = wrongRows(R8, (r) => g1.value(r, 1), (r) => CLEAN[r - 1]);
+      if (!bad.length) return { ok: true };
+      if (g1.raw(2, 1) === '') return { ok: false, title: 'B2 готова', body: 'Протяните формулу до B9.' };
+      const onlyCase = R8.every((r) => String(g1.value(r, 1)).trim() === CLEAN[r - 1]);
+      if (onlyCase) return { ok: false, title: 'Остались пробелы', body: 'Регистр исправлен, но по краям остались пробелы — их не видно, но «Астана » не равна «Астана». Добавьте TRIM.' };
+      const onlyTrim = R8.every((r) => String(g1.value(r, 1)).toLowerCase() === CLEAN[r - 1].toLowerCase());
+      if (onlyTrim) return { ok: false, title: 'Остался разный регистр', body: `Пробелы убраны, но есть «${esc(String(g1.value(bad[0], 1)))}». Для сравнения в формулах регистр не важен, но в отчёте и сводной таблице «АСТАНА» и «Астана» будут выглядеть по-разному. Добавьте PROPER.` };
+      return { ok: false, title: `Неверно в ${bad.length} строках`, body: `Строки: ${bad.map((r) => r + 1).join(', ')}.` };
+    },
+    solve: () => { for (const r of R8) g1.setRaw(r, 1, `=PROPER(TRIM(A${r + 1}))`, r === 1); },
+    success: 'Восемь написаний превратились в четыре города. В Google Sheets для этого же есть меню «Данные → Очистка данных → Удалить пробелы» — но формула показывает, что именно изменилось.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- шаг 2а: песочница ---------- */
+  createGrid($('grid2a'), {
+    rows: 7, cols: 3, header: true, label: 'Песочница: части текста',
+    data: [['формула', 'результат', 'что делает'], ['артикул', 'ELEC-0042-KZ', 'исходный текст'], ['=LEFT(B2;4)', '=LEFT(B2;4)', 'первые 4 знака'], ['=RIGHT(B2;2)', '=RIGHT(B2;2)', 'последние 2 знака'], ['=MID(B2;6;4)', '=MID(B2;6;4)', 'с 6-го знака взять 4'], ['=VALUE(MID(B2;6;4))', '=VALUE(MID(B2;6;4))', 'то же, но число'], ['=LEN(B2)', '=LEN(B2)', 'длина']].map((r, i) => (i >= 2 ? ["'" + r[0], r[1], r[2]] : r)),
+    colWidths: [190, 140, 200], locked: (r, c) => !(c === 1 && r >= 1),
+  });
+
+  /* ---------- шаг 2б ---------- */
+  const PE = [['+7 701 555 01 12', 'aigerim.s@example.com'], ['+7 702 555 23 40', 'daniil.k@example.com'], ['+7 705 555 31 08', 'maria@mail.example.kz'], ['+7 747 555 71 31', 'asel.b@example.com'], ['+7 777 555 83 64', 'igor@company.example.org'], ['+7 708 555 92 46', 'dana.m@example.com']];
+  const g2 = createGrid($('grid2'), {
+    rows: 7, cols: 4, header: true, label: 'Телефоны и почта',
+    data: [['телефон', 'код', 'домен почты', 'почта'], ...PE.map(([t, e]) => [t, '', '', e])],
+    colWidths: [160, 80, 190, 230], locked: (r, c) => !((c === 1 || c === 2) && r >= 1),
+  });
+  g2.select(1, 1, 1, 1, false);
+  fillBtn('fill2', g2); showBtn('showF2', g2);
+  const R6 = [1, 2, 3, 4, 5, 6];
+  gridTask($('ex2'), {
+    lessonId: '2.5', exId: 'parts',
+    hints: ['Код: <code>=MID(A2; 4; 3)</code> — с 4-го знака три знака.', 'Домен: найдите позицию «@» через FIND и возьмите всё после неё: <code>=MID(D2; FIND("@"; D2) + 1; 100)</code>. 100 — «с запасом до конца».'],
+    check: () => {
+      if (!g2.raw(1, 1) || !g2.raw(1, 2)) return { ok: false, title: 'Не хватает формул', body: 'Нужны формулы в B2 (код) и C2 (домен).' };
+      const e = errVerdict(g2, 1, 1) ?? errVerdict(g2, 1, 2); if (e) return e;
+      const badB = wrongRows(R6, (r) => String(g2.value(r, 1) ?? ''), (r) => PE[r - 1][0].slice(3, 6));
+      const badC = wrongRows(R6, (r) => String(g2.value(r, 2) ?? ''), (r) => PE[r - 1][1].split('@')[1]);
+      if (!badB.length && !badC.length) return { ok: true };
+      if (badB.includes(1)) {
+        const got = String(g2.value(1, 1));
+        return { ok: false, title: 'Код телефона', body: `Сейчас в B2 — «${esc(got)}». ${got.includes(' ') || got.startsWith('+') ? 'Похоже, начальная позиция сдвинута: «+», «7» и пробел — это знаки 1–3, код начинается с 4-го.' : 'Нужно три знака, начиная с 4-го.'}` };
+      }
+      if (badC.includes(1) || badC.includes(3) || badC.includes(5)) {
+        const fixed = R6.filter((r) => String(g2.value(r, 2)) === 'example.com').length;
+        if (fixed && badC.length) return { ok: false, title: 'Домен работает не для всех адресов', body: 'Для «example.com» результат верный, но домены разной длины — «mail.example.kz», «company.example.org». Если брать фиксированное число знаков с конца (RIGHT(D2; 11)), длинные домены обрежутся. Найдите позицию «@» через FIND.' };
+        return { ok: false, title: 'Домен почты', body: `Сейчас в C2 — «${esc(String(g2.value(1, 2) ?? ''))}». Нужно всё, что после «@»: начало — FIND("@"; D2) + 1.` };
+      }
+      return { ok: false, title: 'Протяните формулы', body: `Неверно в строках: ${[...new Set([...badB, ...badC])].map((r) => r + 1).join(', ')}. Выделите B2:C7 и нажмите Ctrl + D.` };
+    },
+    solve: () => { for (const r of R6) { g2.setRaw(r, 1, `=MID(A${r + 1};4;3)`, r === 1); g2.setRaw(r, 2, `=MID(D${r + 1};FIND("@";D${r + 1})+1;100)`, false); } },
+    success: 'Код взят по фиксированной позиции, а домен — по найденной «@», поэтому формула работает для адресов любой длины. Правило: если длина части меняется — ищите разделитель через FIND. В Google Sheets для разрезания по разделителю есть ещё функция SPLIT — в мини-таблице её нет.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- шаг 3а: песочница дат ---------- */
+  const seenDates = new Set<string>();
+  let solved3 = false;
+  const g3a = createGrid($('grid3a'), {
+    rows: 9, cols: 3, header: false, label: 'Песочница: функции дат',
+    data: [['дата', '02.11.2026', 'введите любую дату'], ['=YEAR(B1)', '=YEAR(B1)', 'год'], ['=MONTH(B1)', '=MONTH(B1)', 'месяц'], ['=WEEKDAY(B1;2)', '=WEEKDAY(B1;2)', 'день недели, пн = 1'], ['=WEEKDAY(B1)', '=WEEKDAY(B1)', 'без второго аргумента: вс = 1'], ['=TEXT(B1;"dddd")', '=TEXT(B1;"dddd")', 'день недели словом'], ['=EOMONTH(B1;0)', '=EOMONTH(B1;0)', 'последний день месяца'], ['=EOMONTH(B1;-1)+1', '=EOMONTH(B1;-1)+1', 'первый день месяца'], ['=EOMONTH(B1;0)-B1', '=EOMONTH(B1;0)-B1', 'дней до конца месяца']].map((r, i) => (i >= 1 ? ["'" + r[0], r[1], r[2]] : r)),
+    colWidths: [190, 140, 220], locked: (r, c) => !(r === 0 && c === 1),
+    onChange: () => { seenDates.add(g3a.raw(0, 1)); goal3(); },
+  });
+  g3a.select(0, 1, 0, 1, false);
+  const goal3 = () => L.goal(3, (seenDates.size >= 2 ? 1 : 0) + (solved3 ? 1 : 0), 2);
+
+  /* ---------- шаг 3б ---------- */
+  const OD = [['1001', '02.11.2026'], ['1003', '05.11.2026'], ['1005', '08.11.2026'], ['1007', '11.11.2026'], ['1009', '14.11.2026'], ['1010', '15.11.2026']];
+  const ser = (d: string) => { const [dd, mm, yy] = d.split('.').map(Number); return toSerial(dd, mm, yy); };
+  const wd = (d: string) => { const [dd, mm, yy] = d.split('.').map(Number); return ((new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay() + 6) % 7) + 1; };
+  const g3 = createGrid($('grid3'), {
+    rows: 7, cols: 4, header: true, label: 'Заказы: дни недели и конец месяца',
+    data: [['order_id', 'order_date', 'день недели', 'дней до конца месяца'], ...OD.map(([o, d]) => [o, d, '', ''])],
+    colWidths: [80, 120, 120, 180], locked: (r, c) => !((c === 2 || c === 3) && r >= 1),
+  });
+  g3.select(1, 2, 1, 2, false);
+  fillBtn('fill3', g3); showBtn('showF3', g3);
+  gridTask($('ex3'), {
+    lessonId: '2.5', exId: 'dates',
+    hints: ['День недели с понедельника: <code>=WEEKDAY(B2; 2)</code>.', 'Дни до конца месяца: <code>=EOMONTH(B2; 0) - B2</code>.'],
+    check: () => {
+      if (!g3.raw(1, 2) || !g3.raw(1, 3)) return { ok: false, title: 'Не хватает формул', body: 'Нужны формулы в C2 и D2.' };
+      const e = errVerdict(g3, 1, 2) ?? errVerdict(g3, 1, 3); if (e) return e;
+      const badC = wrongRows(R6, (r) => g3.value(r, 2), (r) => wd(OD[r - 1][1]));
+      const badD = wrongRows(R6, (r) => g3.value(r, 3), (r) => 30 - +OD[r - 1][1].slice(0, 2));
+      if (!badC.length && !badD.length) return { ok: true };
+      if (badC.length && R6.every((r) => g3.value(r, 2) === (wd(OD[r - 1][1]) % 7) + 1)) return { ok: false, title: 'Неделя начинается с воскресенья', body: '2 ноября 2026 — понедельник, а у вас 2. Без второго аргумента WEEKDAY считает с воскресенья. Используйте <code>WEEKDAY(B2; 2)</code>.' };
+      if (badD.length && R6.every((r) => g3.value(r, 3) === 31 - +OD[r - 1][1].slice(0, 2))) return { ok: false, title: 'В ноябре 30 дней', body: 'Похоже, конец месяца взят как 31 число. Не считайте вручную — используйте EOMONTH(B2; 0): она знает длину каждого месяца.' };
+      if (badD.length && R6.every((r) => g3.value(r, 3) === ser('30.11.2026'))) return { ok: false, title: 'Получилась дата, а не число дней', body: 'EOMONTH даёт дату конца месяца. Чтобы получить число дней, вычтите дату заказа: <code>=EOMONTH(B2; 0) - B2</code>.' };
+      return { ok: false, title: 'Не во всех строках', body: `Проверьте строки: ${[...new Set([...badC, ...badD])].map((r) => r + 1).join(', ')}. Возможно, формулы не протянуты.` };
+    },
+    solve: () => { for (const r of R6) { g3.setRaw(r, 2, `=WEEKDAY(B${r + 1};2)`, r === 1); g3.setRaw(r, 3, `=EOMONTH(B${r + 1};0)-B${r + 1}`, false); } },
+    success: 'День недели помогает искать недельную сезонность (по выходным заказов больше?), а «дней до конца месяца» — оценивать, успеет ли заказ попасть в отчёт за месяц.',
+    onSolved: () => { solved3 = true; goal3(); },
+  });
+  goal3();
+
+  /* ---------- шаг 4 ---------- */
+  const MD = [['1201', '28.10.2026'], ['1202', '31.10.2026'], ['1001', '02.11.2026'], ['1004', '06.11.2026'], ['1008', '12.11.2026'], ['1010', '15.11.2026'], ['1012', '21.11.2026'], ['1014', '27.11.2026']];
+  const g4 = createGrid($('grid4'), {
+    rows: 9, cols: 3, header: true, label: 'Заказы октября и ноября: ключ месяца',
+    data: [['order_id', 'order_date', 'месяц'], ...MD.map(([o, d]) => [o, d, ''])],
+    colWidths: [80, 120, 120], locked: (r, c) => !(c === 2 && r >= 1),
+  });
+  g4.select(1, 2, 1, 2, false);
+  fillBtn('fill4', g4); showBtn('showF4', g4);
+  $('note4').textContent = GRID_NOTE;
+  const R8b = [1, 2, 3, 4, 5, 6, 7, 8];
+  gridTask($('ex4'), {
+    lessonId: '2.5', exId: 'monthkey',
+    hints: ['<code>=TEXT(B2; "yyyy-mm")</code>'],
+    check: () => {
+      if (!g4.raw(1, 2)) return { ok: false, title: 'C2 пустая', body: 'Напишите формулу в C2.' };
+      const e = errVerdict(g4, 1, 2); if (e) return e;
+      const want = (r: number) => `${MD[r - 1][1].slice(6)}-${MD[r - 1][1].slice(3, 5)}`;
+      const bad = wrongRows(R8b, (r) => g4.value(r, 2), want);
+      if (!bad.length) return { ok: true };
+      const v = g4.value(1, 2);
+      if (typeof v === 'number') return { ok: false, title: 'Получилось число', body: `В C2 — ${esc(g4.text(1, 2))}. Функция MONTH даёт только номер месяца — октябрь 2025 и октябрь 2026 сольются. Нужен ключ с годом: TEXT(B2; "yyyy-mm").` };
+      if (typeof v === 'string' && /^[а-я]+$/.test(v)) return { ok: false, title: 'Название месяца без года', body: `«${esc(v)}» нельзя правильно отсортировать: по алфавиту «ноябрь» идёт раньше «октября», и годы смешаются. Нужен формат "yyyy-mm".` };
+      if (typeof v === 'string' && /^\d{2}-\d{4}$/.test(v)) return { ok: false, title: 'Порядок частей', body: `«${esc(v)}» — месяц перед годом. По алфавиту «01-2027» окажется раньше «11-2026», хотя январь 2027 года позже. Ставьте год первым: "yyyy-mm".` };
+      if (g4.raw(2, 2) === '') return { ok: false, title: 'C2 верна', body: 'Протяните формулу до C9.' };
+      return { ok: false, title: `Неверно в ${bad.length} строках`, body: `Строки: ${bad.map((r) => r + 1).join(', ')}.` };
+    },
+    solve: () => { for (const r of R8b) g4.setRaw(r, 2, `=TEXT(B${r + 1};"yyyy-mm")`, r === 1); },
+    success: 'Ключи «2026-10» и «2026-11» готовы. В уроке 2.6 по такому ключу вы посчитаете итоги месяцев одной формулой, а в 2.8 — сводной таблицей.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'В столбце города «Астана» и «Астана » (с пробелом в конце). Что сделает с ними сводная таблица без чистки?', o: ['Объединит, пробел не важен', 'Покажет как два разных города', 'Выдаст ошибку', 'Удалит строку с пробелом'], a: 1,
+      e: 'Пробел — такой же знак, как буква. Для таблицы это разные значения. TRIM убирает такие пробелы.' },
+    { q: 'Нужен домен из адресов почты разной длины. Какая формула надёжнее?', o: ['<code>=RIGHT(D2; 11)</code>', '<code>=MID(D2; FIND("@"; D2) + 1; 100)</code>', '<code>=LEFT(D2; 11)</code>', '<code>=LEN(D2)</code>'], a: 1,
+      e: 'Длина домена меняется, поэтому фиксированное число знаков ломается. Позиция «@» найдётся в любом адресе.' },
+    { q: 'Что вернёт <code class="i">=WEEKDAY(B2)</code> для понедельника без второго аргумента?', o: ['1', '2', '0', '7'], a: 1,
+      e: 'Без второго аргумента неделя начинается с воскресенья (= 1), поэтому понедельник — 2. Для привычной недели пишите WEEKDAY(B2; 2).' },
+    { q: 'Почему для группировки по месяцам лучше ключ «2026-11», а не MONTH(B2)?', o: ['MONTH работает медленнее', 'MONTH даёт только номер месяца: ноябрь разных лет сольётся в один', 'MONTH возвращает текст', 'Разницы нет'], a: 1,
+      e: 'MONTH(B2) = 11 и для 2025, и для 2026 года. Ключ «год-месяц» различает их и правильно сортируется.' },
+  ], {
+    lessonId: '2.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Чистка</b>PROPER(TRIM(…)) — пробелы и регистр.</div><div><b>Части</b>LEFT, RIGHT, MID; позиция разделителя — FIND.</div><div><b>Даты</b>WEEKDAY(…; 2), EOMONTH(…; 0), разность — дни.</div><div><b>Ключ месяца</b>TEXT(дата; "yyyy-mm") — это текст.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l25-hc{display:grid;gap:8px;font:13px "JetBrains Mono",monospace;color:#dfe6ff}
+ .l25-hc div{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1.2fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.06)}
+ .l25-hc .in{color:#ffcf7a;white-space:pre}
+ .l25-hc .ar{color:#98a6d6}
+ .l25-hc code{color:#fff}
+ .l25-hc .out{color:#7fe3b0;font-weight:700}
+ .l25-uniq{align-self:start;margin-top:22px}
+ .l25-n{display:flex;gap:14px}
+ .l25-n div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:110px}
+ .l25-n b{display:block;font-size:32px;line-height:1.1}
+ .l25-n b.ok{color:var(--ok)}
+ .l25-n span{font-size:13px;color:var(--mute)}
+</style>

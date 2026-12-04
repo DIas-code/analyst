@@ -1,0 +1,248 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Путь заказа', 'Источники', 'Задержки', 'Расследование', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="1.6" steps={steps} minutes={20}
+  lead="Покупка в приложении попадает в дашборд не сразу и не напрямую: по дороге данные копируются, чистятся и собираются в итоги. Аналитик не строит этот путь сам, но должен понимать его — иначе не объяснить, почему «вчерашних заказов нет» или «цифры не сходятся».">
+ <Fragment slot="card">
+  <ol class="l16-hp">
+   <li>Покупка</li><li>База приложения</li><li>Загрузка в 03:00</li><li>Хранилище</li><li>Витрина</li><li>Дашборд в 06:00</li>
+  </ol>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Путь заказа" title="Шесть остановок одного заказа" goal="откройте все шесть этапов" next="источники данных">
+  <p slot="intro" class="intro">14 ноября в 19:42 Дана М. из Шымкента купила колонку за 76 500 ₸. Это заказ 1009 из таблицы orders. Пройдите его путь до дашборда руководителя.</p>
+  <div class="l16-pipe" role="tablist" aria-label="Этапы пути данных" id="pipe"></div>
+  <div class="panel l16-stage" id="stage" role="tabpanel" aria-live="polite"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Источники" title="Где искать ответ" goal="подберите источник для пяти вопросов" next="задержки">
+  <div slot="intro" class="prose">
+   <p>Данные в хранилище собираются из разных систем компании. Знать источник важно: когда цифра кажется странной, вы проверяете её в первоисточнике.</p>
+  </div>
+  <div class="l16-src">
+   <div class="panel"><p class="tagt">Приложение</p><p>База заказов сайта и приложения: заказы, корзины, статусы.</p></div>
+   <div class="panel"><p class="tagt">События</p><p>Действия пользователей: просмотры, клики, поиск. Очень много строк.</p></div>
+   <div class="panel"><p class="tagt">CRM</p><p>Работа с клиентами: обращения, звонки, причины отмен.</p></div>
+   <div class="panel"><p class="tagt">1С</p><p>Учётная система: склад, закупки, бухгалтерия.</p></div>
+   <div class="panel"><p class="tagt">Платёжная система</p><p>Оплаты, отказы банков, возвраты денег.</p></div>
+  </div>
+  <h3 class="l16-h3">Задание: откуда взять данные?</h3>
+  <div id="ex2"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Задержки" title="Почему сегодняшних заказов нет в отчёте" goal="найдите момент, когда заказ 1010 видно в приложении, но не на дашборде, и момент, когда он появился на дашборде" next="расследование">
+  <div slot="intro" class="prose">
+   <p>В учебном магазине загрузка в хранилище идёт <b>раз в сутки, в 03:00</b>: забирает все заказы до полуночи. Дашборд обновляется в <b>06:00</b>. Такая загрузка порциями называется <b>пакетной</b> (batch).</p>
+   <p>Двигайте время и следите за двумя заказами.</p>
+  </div>
+  <div class="panel" style="margin-top:22px">
+   <p class="ph"><label for="clock">Сейчас</label>: <span id="clockTxt" class="mono"></span></p>
+   <input type="range" id="clock" min="18" max="72" step="1" value="18" aria-describedby="clockTxt">
+   <div class="l16-scale" aria-hidden="true"><span>14 нояб.</span><span>15 нояб.</span><span>16 нояб.</span><span>17 нояб.</span></div>
+   <div class="scroll"><table class="l16-tl" id="tl"></table></div>
+   <p class="say" id="tlSay" aria-live="polite"></p>
+  </div>
+  <div class="prose l16-aside">
+   <p><b>А как же «в реальном времени»?</b> Часть данных может идти <b>потоком</b> (streaming): события приложения передаются за секунды через системы вроде Kafka. Но большинство отчётов аналитика строится на пакетной загрузке — раз в день или раз в час. Поэтому первое, что стоит узнать о любом отчёте: <b>когда он обновляется и по какой момент в нём данные</b>.</p>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Расследование" title="Где потерялась Караганда?" goal="найдите этап с ошибкой и выберите верные действия" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Утро 22 ноября. Руководитель пишет: <b>«На дашборде вчера в Караганде 0 заказов. Обычно 30–40. Что случилось?»</b> Вы открываете журнал загрузки — в нём записано, что происходило на каждом этапе.</p>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">журнал загрузки · данные за 21.11.2026</span><span class="c">5 этапов</span></div>
+   <div class="scroll" id="log"></div>
+  </div>
+  <h3 class="l16-h3">1. На каком этапе пропали заказы Караганды?</h3>
+  <div id="ex4a"></div>
+  <h3 class="l16-h3">2. Что вы сделаете?</h3>
+  <div id="ex4b"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { table } from '../../lib/table';
+  import { $, esc } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- шаг 1 ---------- */
+  const code = (s: string) => `<pre class="sql l16-code">${esc(s)}</pre>`;
+  const ST = [
+    { k: 'Покупка', who: 'Приложение', when: 'в момент покупки',
+      t: 'Приложение записывает событие', b: `<p>Нажатие «Оплатить» порождает <b>событие</b> — короткую запись о том, что произошло:</p>${code('{"event": "purchase", "order_id": 1009,\n "customer_id": "C009", "total": 76500,\n "ts": "2026-11-14T19:42:11+05:00"}')}<p>Формат JSON — текст из пар «ключ: значение». В таблицу он превратится позже.</p>` },
+    { k: 'База приложения', who: 'Разработчики', when: 'постоянно, каждую секунду',
+      t: 'Рабочая (операционная) база', b: `<p>Заказ сохраняется в базе, с которой работает само приложение. Здесь хранится только <b>текущее</b> состояние: статус «Оплачен» завтра перезапишется на «Доставлен».</p>${code('order_id | customer_id | total | status\n1009     | C009        | 76500 | Оплачен')}<p>Аналитиков в рабочую базу обычно не пускают: тяжёлые запросы могут замедлить приложение для покупателей.</p>` },
+    { k: 'Загрузка', who: 'Инженеры данных', when: 'каждую ночь в 03:00',
+      t: 'Копирование в хранилище — ETL', b: `<p>Ночью программа загрузки забирает новые и изменённые строки. Этот процесс называют <b>ETL</b>: Extract — извлечь, Transform — преобразовать, Load — загрузить. Иногда порядок другой — ELT: сначала загрузить, потом преобразовать.</p><p>Расписанием таких задач управляют специальные системы — например, <b>Airflow</b>. Аналитику достаточно знать, когда загрузка идёт и где смотреть, прошла ли она.</p>` },
+    { k: 'Хранилище', who: 'Инженеры данных', when: 'после загрузки',
+      t: 'Хранилище данных (DWH)', b: `<p>В хранилище данные из всех систем лежат вместе и <b>с историей</b>: видно, что заказ 1009 был «Оплачен», а потом стал «Доставлен». Здесь же их чистят: приводят статусы и города к единому виду.</p>${code('order_id | customer_id | city    | amount | status    | order_date\n1009     | C009        | Шымкент | 76500  | Доставлен | 2026-11-14')}<p>Это и есть таблица <code class="i">orders</code>, с которой вы работали в прошлых уроках.</p>` },
+    { k: 'Витрина', who: 'Инженеры и аналитики', when: 'после хранилища',
+      t: 'Витрина данных — готовые итоги', b: `<p><b>Витрина</b> (data mart) — таблица с готовыми итогами под конкретную задачу. Например, продажи по дням и городам:</p>${code('day        | city    | orders | amount\n2026-11-14 | Шымкент | 1      | 76500')}<p>Из одной витрины быстро строятся отчёты: не нужно каждый раз считать всё заново. Витрины часто пишут сами аналитики — на SQL.</p>` },
+    { k: 'Дашборд', who: 'Аналитики', when: 'каждый день в 06:00',
+      t: 'Дашборд руководителя', b: `<p>BI-система (например, Power BI) в 06:00 берёт данные из витрины и обновляет графики. Руководитель утром видит продажи <b>по вчерашний день включительно</b>.</p><div class="l16-kpi"><span>Выручка за ноябрь по Шымкенту</span><b>95 000 ₸</b><small>обновлено 15.11 в 06:00 · данные по 14.11</small></div>` },
+  ];
+  const seen = new Set<number>();
+  let act = -1;
+  function drawPipe() {
+    $('pipe').innerHTML = ST.map((s, i) => `<button type="button" role="tab" id="pt${i}" aria-selected="${i === act}" aria-controls="stage" tabindex="${i === Math.max(act, 0) ? 0 : -1}" class="l16-node${i === act ? ' on' : ''}${seen.has(i) ? ' seen' : ''}" data-i="${i}"><span class="l16-n">${seen.has(i) ? '✓' : i + 1}</span><span>${s.k}</span></button>`).join('');
+    const s = ST[act];
+    $('stage').innerHTML = s ? `<div class="l16-sh"><h3>${s.t}</h3><span class="l16-meta"><b>Кто отвечает:</b> ${s.who} · <b>Когда:</b> ${s.when}</span></div><div class="prose" style="font-size:16px">${s.b}</div>` : '<p class="mute">Нажмите «Покупка», чтобы начать.</p>';
+  }
+  const open1 = (i: number, f = false) => { act = i; seen.add(i); drawPipe(); L.goal(1, seen.size, 6); if (f) $('pt' + i).focus(); };
+  $('pipe').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) open1(+b.dataset.i!); });
+  $('pipe').addEventListener('keydown', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (!b) return;
+    const i = +b.dataset.i!;
+    if (e.key === 'ArrowRight') { e.preventDefault(); open1((i + 1) % 6, true); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); open1((i + 5) % 6, true); }
+  });
+  drawPipe(); L.goal(1, 0, 6);
+
+  /* ---------- шаг 2 ---------- */
+  classify($('ex2'), {
+    lessonId: '1.6', exId: 'sources', label: 'Источник',
+    options: [{ v: 'app', l: 'Приложение' }, { v: 'ev', l: 'События' }, { v: 'crm', l: 'CRM' }, { v: '1c', l: '1С' }, { v: 'pay', l: 'Платёжная система' }],
+    items: [
+      { q: 'Сколько худи осталось на складе?', a: '1c', why: 'Остатки на складе ведёт учётная система — 1С. Приложение знает только, что худи можно заказать.', ok: 'Склад и бухгалтерия — в 1С.' },
+      { q: 'Сколько раз смотрели страницу смартфона перед покупкой?', a: 'ev', why: 'Просмотры страниц — это события. В базе заказов их нет: там только итог — заказ.', ok: 'Просмотры и клики — данные событий.' },
+      { q: 'Что клиент сказал оператору, когда отменял заказ?', a: 'crm', why: 'Разговоры и обращения клиентов хранятся в CRM.', ok: 'Причины отмен со слов клиента — в CRM.' },
+      { q: 'Сколько оплат картой отклонили банки за неделю?', a: 'pay', why: 'Отказ банка случается до создания заказа и виден в данных платёжной системы.', ok: 'Отказы банков — у платёжной системы.' },
+      { q: 'Сколько заказов оформили вчера?', a: 'app', why: 'Заказы создаются в приложении — это их первоисточник.', ok: 'Заказы — из базы приложения.' },
+    ],
+    hints: ['Спросите себя: в какой системе это событие происходит впервые?'],
+    success: 'В хранилище всё это собирается вместе. Но когда цифра вызывает сомнения, сверку делают с первоисточником.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- шаг 3 ---------- */
+  // время в часах от 14.11 00:00
+  const O = [{ id: 1009, who: 'Дана М., Шымкент', t: 19 + 42 / 60 }, { id: 1010, who: 'Руслан Ж., Астана', t: 24 + 10 + 20 / 60 }];
+  const loadAt = (t: number) => Math.ceil(t / 24) * 24 + 3;   // ближайшая ночная загрузка после полуночи
+  const dashAt = (t: number) => loadAt(t) + 3;
+  const DAY = ['14', '15', '16', '17'];
+  const clock = (h: number) => `${DAY[Math.floor(h / 24)]} ноября, ${String(h % 24).padStart(2, '0')}:00`;
+  const seen3 = { gap: false, shown: false };
+  function draw3() {
+    const h = +($('clock') as HTMLInputElement).value;
+    $('clockTxt').textContent = clock(h);
+    const cell = (ok: boolean, when: number) => ok ? `<td class="l16-yes">есть</td>` : `<td class="l16-no">нет<small>появится ${clock(Math.ceil(when))}</small></td>`;
+    $('tl').innerHTML = `<thead><tr><th>заказ</th><th>оформлен</th><th>база приложения</th><th>хранилище</th><th>дашборд</th></tr></thead><tbody>${O.map((o) => {
+      const exists = h >= o.t;
+      if (!exists) return `<tr class="dim"><td>${o.id}</td><td>${clock(Math.floor(o.t)).replace(':00', ':' + String(Math.round((o.t % 1) * 60)).padStart(2, '0'))}</td><td colspan="3" class="mutecell">заказ ещё не оформлен</td></tr>`;
+      return `<tr><td>${o.id}<small class="l16-who">${o.who}</small></td><td>${clock(Math.floor(o.t)).replace(':00', ':' + String(Math.round((o.t % 1) * 60)).padStart(2, '0'))}</td><td class="l16-yes">есть</td>${cell(h >= loadAt(o.t), loadAt(o.t))}${cell(h >= dashAt(o.t), dashAt(o.t))}</tr>`;
+    }).join('')}</tbody>`;
+    const o = O[1];
+    let say = '';
+    if (h >= o.t && h < dashAt(o.t)) { seen3.gap = true; say = `Заказ 1010 уже есть в приложении, но руководитель на дашборде его не видит. Если сейчас спросить «сколько заказов сегодня?», дашборд ответит неполно — и это не ошибка, а расписание загрузки.`; }
+    else if (h >= dashAt(o.t)) { seen3.shown = true; say = `Заказ 1010 появился на дашборде через ${Math.round(dashAt(o.t) - o.t)} часов после оформления. Задержка до суток — нормальная для пакетной загрузки.`; }
+    else say = 'Сдвигайте время вправо.';
+    $('tlSay').innerHTML = say;
+    L.goal(3, +seen3.gap + +seen3.shown, 2);
+  }
+  $('clock').addEventListener('input', draw3);
+  draw3();
+
+  /* ---------- шаг 4 ---------- */
+  const LOG = [
+    { stage: '1. База приложения', time: '21.11, весь день', rows: '312 заказов, из них Караганда — 34', note: 'норма' },
+    { stage: '2. Загрузка (raw)', time: '22.11, 03:00', rows: '312 строк загружено', note: 'успешно' },
+    { stage: '3. Очистка', time: '22.11, 03:20', rows: '278 строк', note: 'предупреждение: 34 строки отброшены — неизвестное значение city «Qaraghandy»' },
+    { stage: '4. Витрина продаж', time: '22.11, 04:00', rows: '278 строк', note: 'успешно' },
+    { stage: '5. Дашборд', time: '22.11, 06:00', rows: 'обновлён', note: 'успешно' },
+  ];
+  $('log').innerHTML = table([{ k: 'stage', ru: 'этап' }, { k: 'time', ru: 'когда' }, { k: 'rows', ru: 'строк' }, { k: 'note', ru: 'статус' }], LOG);
+  const solved4 = new Set<string>();
+  const d4 = (k: string) => () => { solved4.add(k); L.goal(4, solved4.size, 2); };
+  pickMany($('ex4a'), {
+    lessonId: '1.6', exId: 'where',
+    items: [
+      { q: 'База приложения', correct: false, why: 'В приложении все 34 заказа Караганды на месте.' },
+      { q: 'Загрузка', correct: false, why: 'Загружено 312 строк из 312 — ничего не потеряно.' },
+      { q: 'Очистка', correct: true, why: 'После очистки 278 строк вместо 312. Разница — ровно 34 заказа Караганды: город пришёл в новом написании «Qaraghandy», и правило очистки его отбросило.' },
+      { q: 'Витрина продаж', correct: false, why: 'Витрина получила 278 строк и честно их посчитала. Ошибка случилась раньше.' },
+      { q: 'Дашборд', correct: false, why: 'Дашборд показал то, что было в витрине. Сам он не ошибся.' },
+    ],
+    hints: ['Сравните число строк на соседних этапах: где оно уменьшилось?'],
+    success: 'Найти этап — половина расследования. Правило аналитика: идти по пути данных назад от дашборда и сверять количество строк на каждом этапе.',
+    onSolved: d4('a'),
+  });
+  pickMany($('ex4b'), {
+    lessonId: '1.6', exId: 'act', seed: 9,
+    items: [
+      { q: 'Сообщить инженеру данных: на этапе очистки отброшены 34 строки с городом «Qaraghandy»', correct: true, why: 'Чинить загрузку — работа инженера. Ваша задача — точно описать проблему: этап, дату, число строк и причину.' },
+      { q: 'Предупредить руководителя, что цифра по Караганде за 21.11 неверна, и назвать, когда её исправят', correct: true, why: 'Пока данные не исправлены, по ним могут принять неверное решение. Честное предупреждение важнее, чем молчание до починки.' },
+      { q: 'Сверить итог с базой приложения после исправления', correct: true, why: 'Проверка «на выходе»: после починки в витрине должны быть те же 312 заказов, что в приложении.' },
+      { q: 'Самостоятельно отключить правило очистки на рабочем сервере', correct: false, why: 'Это чужая зона ответственности, и без проверки можно сломать загрузку для всех. Аналитик сообщает о проблеме, а не правит рабочий процесс сам.' },
+      { q: 'Написать в отчёте, что продажи в Караганде вчера упали до нуля', correct: false, why: 'Падения не было — заказы есть в приложении. Это сбой данных, а не событие бизнеса.' },
+    ],
+    hints: ['Какие действия в зоне ответственности аналитика, а какие — инженера данных?'],
+    success: 'Так выглядит грамотная реакция на сбой данных: найти этап, сообщить ответственным, предупредить пользователей отчёта, проверить исправление. Подробнее — в уроке 11.8.',
+    onSolved: d4('b'),
+  });
+  L.goal(4, 0, 2);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Загрузка в хранилище идёт в 03:00, дашборд обновляется в 06:00. В 15:00 руководитель смотрит дашборд. Какие данные он видит?', o: ['Все заказы до текущей минуты', 'Заказы по вчерашний день включительно', 'Только позавчерашние заказы', 'Только заказы, оформленные до 06:00 сегодня'], a: 1,
+      e: 'Ночная загрузка забирает заказы до полуночи. Сегодняшние заказы попадут в отчёт только завтра утром.' },
+    { q: 'Почему аналитиков обычно не пускают в рабочую базу приложения?', o: ['Там нет нужных данных', 'Тяжёлые запросы могут замедлить приложение для покупателей, и там нет истории изменений', 'Там данные зашифрованы', 'Это запрещено законом'], a: 1,
+      e: 'Рабочая база обслуживает покупателей в реальном времени. Для анализа данные копируют в хранилище — там можно считать сколько угодно и видна история.' },
+    { q: 'Что такое витрина данных?', o: ['Главная страница интернет-магазина', 'Таблица с готовыми итогами под конкретную задачу', 'Резервная копия базы', 'Список всех таблиц компании'], a: 1,
+      e: 'Витрина (data mart) — подготовленные данные, например продажи по дням и городам. Из неё быстро строятся отчёты.' },
+    { q: 'На дашборде вчерашняя выручка вдвое ниже обычной. С чего аналитику начать?', o: ['Сразу сообщить руководству о падении продаж', 'Проверить, полностью ли прошла загрузка: сверить число строк по этапам с первоисточником', 'Перестроить дашборд', 'Подождать неделю'], a: 1,
+      e: 'Резкое изменение за один день — повод сначала проверить данные. Часто это незавершённая или сбойная загрузка, а не реальное событие бизнеса.' },
+  ], {
+    lessonId: '1.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Путь</b>Событие → база приложения → загрузка → хранилище → витрина → дашборд.</div><div><b>Пакетная загрузка</b>Отчёты отстают от жизни: узнайте расписание.</div><div><b>Источники</b>Сомнительную цифру сверяют с первоисточником.</div><div><b>Сбой</b>Идти назад по пути, сверяя число строк.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l16-hp{list-style:none;padding:0;margin:0;display:grid;gap:6px;counter-reset:h}
+ .l16-hp li{counter-increment:h;display:flex;align-items:center;gap:10px;font-size:15px;color:#dfe6ff}
+ .l16-hp li::before{content:counter(h);width:24px;height:24px;border-radius:50%;background:rgba(143,176,255,.22);display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+ .l16-pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:22px}
+ .l16-node{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px;min-height:88px;text-align:left;font-weight:600;font-size:15px;position:relative}
+ .l16-node:hover{border-color:var(--coi)}
+ .l16-node.on{border-color:var(--co);background:var(--co);color:#fff}
+ .l16-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--zone);color:var(--coi);font-size:13px}
+ .l16-node.on .l16-n{background:#fff;color:#1240e0}
+ .l16-node.seen:not(.on) .l16-n{background:var(--okb);color:var(--ok)}
+ .l16-stage{margin-top:16px;min-height:240px}
+ .l16-sh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:baseline}
+ .l16-sh h3{font-size:22px}
+ .l16-meta{font-size:14px;color:var(--mute)}
+ .l16-code{font-size:14px;margin:12px 0}
+ .l16-kpi{display:inline-block;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:12px}
+ .l16-kpi span{display:block;font-size:14px;color:var(--mute)}
+ .l16-kpi b{display:block;font-size:30px}
+ .l16-kpi small{color:var(--mute)}
+ .l16-src{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px}
+ .l16-src p:last-child{font-size:14px;color:var(--mute);margin-top:8px}
+ .l16-h3{margin-top:32px;font-size:22px}
+ .l16-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:-2px 2px 14px}
+ .l16-tl td,.l16-tl th{white-space:nowrap}
+ .l16-tl small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+ .l16-who{color:var(--mute)}
+ td.l16-yes{color:var(--ok);font-weight:700}
+ td.l16-no{color:var(--bad);font-weight:700}
+ #log td{white-space:normal;min-width:110px}
+ .l16-aside{margin-top:22px;padding:16px 18px;border:1.5px dashed var(--line);border-radius:14px}
+ @media(max-width:900px){.l16-pipe{grid-template-columns:repeat(3,minmax(0,1fr))}.l16-src{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:600px){.l16-pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

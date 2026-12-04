@@ -1,0 +1,115 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Строки о проектах', 'Структура резюме', 'Навыки честно', 'Ваше резюме', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.6" steps={steps} minutes={30}
+  lead="Рекрутер смотрит резюме меньше минуты и ищет ответ на один вопрос: справится ли человек с задачами вакансии. Список «знаю SQL, Python, Excel» есть у всех. Выделяет описание того, что вы сделали и что из этого вышло: «нашёл, что падение покупателей на 27% вызвано остановкой притока новых, и предложил перераспределить бюджет». Резюме на hh.kz и профиль LinkedIn строят по одним правилам.">
+ <Fragment slot="card">
+  <div class="l126-hc"><p class="w">Знаю SQL, Python, pandas</p><p class="s">SQL + pandas: нашёл причину падения покупателей на 27% и предложил перераспределить бюджет</p></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Строки о проектах" title="Действие + результат + цифра" goal="оцените шесть строк резюме" next="структура резюме">
+  <div slot="intro" class="prose"><p>Формула строки: <b>что сделали</b> (глагол) + <b>каким инструментом</b> + <b>что получилось</b> (цифра или решение). Учебный проект так и называйте — честность здесь обязательна.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Структура резюме" title="Порядок разделов" goal="расставьте разделы" next="навыки честно">
+  <div slot="intro" class="prose"><p>Для начинающего аналитика проекты важнее опыта, не связанного с данными: ставьте их выше. Одна страница.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Навыки честно" title="Что писать и чего не писать" goal="отметьте верное" next="ваше резюме">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ваше резюме" title="Соберите резюме и профиль" goal="отметьте все критерии" next="проверка">
+  <fieldset class="panel l126-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт ваше резюме не видит</legend>
+   <label class="sw"><input type="checkbox"> Заголовок: «Аналитик данных (Junior)» — должность, на которую откликаетесь</label>
+   <label class="sw"><input type="checkbox"> 2–4 проекта со ссылками на GitHub, каждая строка — действие + результат</label>
+   <label class="sw"><input type="checkbox"> Навыки сгруппированы: SQL, Python (pandas), BI, статистика и A/B</label>
+   <label class="sw"><input type="checkbox"> Нет лишних личных данных: ИИН, номер удостоверения, полный адрес</label>
+   <label class="sw"><input type="checkbox"> Одна страница, без опечаток; прочитал кто-то другой</label>
+   <label class="sw"><input type="checkbox"> Профиль LinkedIn или hh.kz совпадает с резюме</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems, pickMany } from '../../lib/exercises';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'strong', l: 'Сильная строка' }, { v: 'weak', l: 'Слабая' }];
+  classify($('cls'), {
+    lessonId: '12.6', exId: 'bullets', label: 'Оценка', options: O,
+    items: [
+      { q: 'Работал с данными', a: 'weak', why: { strong: 'Что сделано? Каким инструментом? С каким результатом?' }, ok: 'Ни действия, ни результата.' },
+      { q: 'Учебный проект: проанализировал A/B-тест экрана оплаты (pandas): +1,2 п. п. конверсии, интервал от 0,2 до 2,1; рекомендовал внедрение с контрольной группой', a: 'strong', why: { weak: 'Действие, инструмент, результат и честная пометка «учебный».' }, ok: 'Сильно.' },
+      { q: 'Ответственный, коммуникабельный, стрессоустойчивый', a: 'weak', why: { strong: 'Есть у всех; покажите это через проекты.' }, ok: 'Пустые слова.' },
+      { q: 'Собрал дашборд продаж в Looker Studio: 6 показателей, сверены с SQL-отчётом', a: 'strong', why: { weak: 'Конкретно и с проверкой.' }, ok: 'Сильно.' },
+      { q: 'Знаю SQL', a: 'weak', why: { strong: 'Что именно умеете? Покажите задачей.' }, ok: 'Лучше: «SQL: JOIN, оконные функции, CTE — проект с анализом продаж».' },
+      { q: 'Оптимизировал отчётность и увеличил прибыль компании на 300%', a: 'weak', why: { strong: 'Неправдоподобно и непроверяемо — на собеседовании спросят подробности.' }, ok: 'Преувеличение вредит.' },
+    ],
+    success: 'Глагол + инструмент + результат, честно.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  orderItems($('ord'), {
+    lessonId: '12.6', exId: 'sections',
+    items: ['Имя, город, контакты, ссылка на GitHub', 'Заголовок и 2–3 строки о себе', 'Проекты', 'Навыки', 'Опыт работы', 'Образование и курсы'],
+    why: ['Как связаться и где посмотреть работы.', 'Кто вы и что ищете.', 'Главное доказательство для новичка.', 'Сгруппированные.', 'Любой опыт: подчеркните задачи с данными.', 'В конце.'],
+    success: 'Проекты — выше опыта, если опыт не связан с данными.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  pickMany($('pick'), {
+    lessonId: '12.6', exId: 'skills', seed: 3,
+    items: [
+      { q: 'Писать только то, о чём сможете ответить на собеседовании', correct: true, why: 'Каждую строку могут попросить объяснить.' },
+      { q: 'Добавить машинное обучение, раз видел один урок', correct: false, why: 'Спросят — и доверие к остальному упадёт.' },
+      { q: 'Указать уровень: «SQL — уверенно: JOIN, окна, CTE»', correct: true, why: 'Конкретика вместо оценки «5 из 5».' },
+      { q: 'Казахский, русский, английский — с честным уровнем', correct: true, why: 'Языки важны многим работодателям в Казахстане.' },
+      { q: 'Скопировать все ключевые слова из вакансии, даже незнакомые', correct: false, why: 'Пройдёт фильтр, но не собеседование.' },
+    ],
+    success: 'Честность и конкретика.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, n === all.length ? 1 : 0, 1); P.setEx('12.6', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Формула сильной строки резюме?', o: ['Список инструментов', 'Действие + инструмент + результат', 'Личные качества', 'Должность'], a: 1,
+      e: 'Глагол в начале, цифра в конце.' },
+    { q: 'Можно ли указывать учебные проекты?', o: ['Нет', 'Да, честно помечая «учебный»', 'Только платные курсы', 'Да, выдавая за рабочие'], a: 1,
+      e: 'Выдавать учебное за рабочее — обман, который вскроется.' },
+    { q: 'Что не стоит указывать в резюме?', o: ['Ссылку на GitHub', 'ИИН и номер удостоверения', 'Город', 'Навыки'], a: 1,
+      e: 'Лишние персональные данные — риск для вас.' },
+  ], {
+    lessonId: '12.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Строка</b>Действие + инструмент + результат.</div><div><b>Порядок</b>Проекты выше несвязанного опыта.</div><div><b>Честно</b>Только то, что объясните.</div><div><b>Данные</b>Без ИИН и лишнего.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l126-hc{display:grid;gap:8px}
+ .l126-hc p{margin:0;padding:10px 12px;border-radius:10px;font-size:14px}
+ .l126-hc .w{background:rgba(255,255,255,.06);color:#98a6d6;text-decoration:line-through}
+ .l126-hc .s{background:rgba(255,255,255,.12);color:#fff}
+ .l126-rub{margin-top:6px;display:grid;gap:2px}
+</style>

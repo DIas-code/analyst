@@ -1,0 +1,102 @@
+---
+import Site from '../../layouts/Site.astro';
+import RouteIndex from '../../components/RouteIndex.astro';
+import { sections, sectionGoals, byId, sectionById, sectionHref } from '../../data/curriculum';
+import { plural } from '../../lib/dom';
+
+export function getStaticPaths() {
+  return sections.map((s) => ({ params: { id: s.id.toLowerCase() }, props: { sid: s.id } }));
+}
+const { sid } = Astro.props as { sid: string };
+const s = sectionById.get(sid)!;
+const i = sections.indexOf(s);
+const prev = sections[i - 1], next = sections[i + 1];
+const ready = s.lessons.filter((l) => l.status === 'ready').length;
+const link = (id: string) => {
+  const l = byId.get(id)!;
+  return l.href ? `<a href="${l.href}">${l.id}</a>` : (l.sectionId !== s.id ? `<a href="${sectionHref(l.sectionId)}">${l.id}</a>` : l.id);
+};
+---
+<Site title={`${s.kind === 'core' ? 'Раздел' : 'Специализация'} ${s.id}. ${s.title} — Аналитика данных с нуля`} nav="course">
+<RouteIndex />
+<section class="band head" data-sec={s.id}>
+ <div class="wrap">
+  <p class="kick"><a href="/course/">Карта курса</a> · {s.kind === 'core' ? `Основной маршрут, раздел ${s.id} из 12` : 'Специализация'}</p>
+  <h1>{s.id}. {s.title}</h1>
+  <p class="intro"><b>Результат раздела.</b> {sectionGoals[s.id]}</p>
+  <div class="facts">
+   <span>{s.lessons.length} {plural(s.lessons.length, 'урок', 'урока', 'уроков')}</span>
+   <span>готово к прохождению: {ready} из {s.lessons.length}</span>
+   <span class="scount"></span>
+   <span class="sstate"></span>
+  </div>
+  <div class="sbar" aria-hidden="true"><i></i></div>
+  {s.dependsOn.length > 0
+    ? <p class="deps">Опирается на разделы: {s.dependsOn.map((d, k) => <Fragment>{k > 0 && ', '}<a href={sectionHref(d)}>{d}. {sectionById.get(d)!.title}</a></Fragment>)}</p>
+    : <p class="deps">Начинается с нуля: подготовка не нужна.</p>}
+ </div>
+</section>
+
+<section class="band zone">
+ <div class="wrap">
+  <h2 class="h">Уроки по порядку</h2>
+  <ol class="cards">
+   {s.lessons.map((l) => (
+    <li class:list={['card', l.status]} data-row={l.id}>
+     <div class="ch">
+      <span class="lid">{l.id}</span>
+      <h3>{l.href ? <a href={l.href}>{l.title}</a> : l.title}</h3>
+      {l.portfolio && <span class="lvl pf">портфолио</span>}
+      <span class="badge"></span>
+     </div>
+     <dl>
+      <div><dt>Чему научитесь</dt><dd set:html={l.outcome} /></div>
+      <div><dt>Нужно знать</dt><dd set:html={l.prereqs.length ? l.prereqText.replace(/[\w]+\.\d+/g, (m) => link(m)) : 'можно начинать без подготовки'} /></div>
+      <div><dt>Практика</dt><dd set:html={l.practice} /></div>
+      <div><dt>Уровень</dt><dd>{l.level === 'основа' ? 'основа — обязательно' : l.level === 'обзор' ? 'обзор — понимать, не настраивать' : 'специализация'}</dd></div>
+     </dl>
+     {l.href && <a class="btn open" href={l.href}>Открыть урок</a>}
+    </li>
+   ))}
+  </ol>
+  <nav class="pn" aria-label="Соседние разделы">
+   {prev ? <a class="ghost" href={sectionHref(prev.id)}>← {prev.id}. {prev.title}</a> : <span></span>}
+   {next && <a class="ghost" href={sectionHref(next.id)}>{next.id}. {next.title} →</a>}
+  </nav>
+ </div>
+</section>
+</Site>
+
+<script>
+  import { readIndex, paintRoute } from '../../lib/route';
+  const idx = readIndex();
+  paintRoute(idx);
+  window.addEventListener('da-progress', () => paintRoute(idx));
+</script>
+
+<style>
+ .head h1{font-size:clamp(32px,4.6vw,50px)}
+ .kick a{color:inherit}
+ .h{font-size:clamp(26px,3vw,34px)}
+ .facts{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:18px;color:var(--mute);font-size:15px}
+ .sbar{height:4px;border-radius:2px;background:var(--line);margin-top:12px;max-width:360px;overflow:hidden}
+ .sbar i{display:block;height:100%;width:0;background:var(--ok)}
+ .deps{margin-top:14px;font-size:15px;color:var(--mute)}
+ .cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+ .card.planned,.card.wip{background:transparent;border-style:dashed}
+ .card[data-view=done]{border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+ .card.nextup{box-shadow:0 0 0 2px var(--co)}
+ .ch{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+ .ch h3{flex:1;font-size:19px}
+ .ch h3 a{color:var(--ink)}
+ .card.planned h3,.card.wip h3{color:var(--mute)}
+ .lid{font:600 14px "JetBrains Mono",monospace;color:var(--mute)}
+ .badge{display:flex;gap:4px}
+ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px;margin:12px 0 0}
+ dt{font-size:13px;color:var(--mute);font-weight:600}
+ dd{margin:2px 0 0;font-size:15px}
+ dd :global(code){font-size:.9em;background:var(--zone);padding:1px 5px;border-radius:5px}
+ .open{margin-top:14px;min-height:42px;padding:9px 16px}
+ .pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px}
+</style>

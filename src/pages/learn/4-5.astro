@@ -1,0 +1,103 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Число из запроса', 'Список из запроса', 'Таблица из запроса', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.5" steps={steps} minutes={30}
+  lead="«Заказы дороже среднего» — в одном запросе нужно сначала узнать среднее, а потом сравнить с ним каждый заказ. Подзапрос — это SELECT в скобках внутри другого запроса. Он может вернуть одно число, список значений или целую таблицу, и в каждом случае ставится в своё место.">
+ <Fragment slot="card">
+  <pre class="l45-q"><span class="kw">SELECT</span> order_id, amount
+<span class="kw">FROM</span> orders
+<span class="kw">WHERE</span> amount &gt; <span class="sub">(<span class="kw">SELECT AVG</span>(amount) <span class="kw">FROM</span> orders)</span>;</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Число из запроса" title="Подзапрос, который возвращает одно значение" goal="посмотрите три варианта" next="список из запроса">
+  <div slot="intro" class="prose">
+   <p>Если подзапрос возвращает одну строку и один столбец, его можно ставить туда же, где стоит обычное число: в WHERE для сравнения или в SELECT как столбец. База сначала выполняет подзапрос, потом подставляет результат.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Список из запроса" title="IN, NOT IN и связанный подзапрос" goal="посмотрите три варианта" next="таблица из запроса">
+  <div slot="intro" class="prose">
+   <p>Подзапрос с одним столбцом и многими строками — это список. Его используют с <code class="i">IN</code> (урок 3.4): «клиенты, чьи заказы есть в списке заказов с электроникой». В отличие от JOIN, IN не размножает строки (урок 4.3).</p>
+   <p><b>Ловушка NOT IN:</b> если в списке есть NULL, <code class="i">NOT IN</code> не вернёт ничего. Сравнение с NULL не даёт «истину» (урок 3.5). Для «чего нет» надёжнее LEFT JOIN … IS NULL из урока 4.2 или NOT EXISTS.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Таблица из запроса" title="Сначала посчитать, потом использовать" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>Подзапрос в FROM — временная таблица: <code class="i">FROM (SELECT …) AS t</code>. Псевдоним обязателен. Так делают «расчёт в два этапа»: сначала итоги по группам, затем фильтр, доля или соединение уже по итогам. Это же — надёжная защита от двойного счёта: сначала свернуть до нужного зерна, потом соединять.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Напишите подзапросы" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Где удобно — используйте подзапрос; сайт сравнивает результат, а не способ.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'avg', l: 'Само среднее', q: 'SELECT ROUND(AVG(amount)) AS avg_amount\nFROM orders;', say: () => '37 620 ₸. Одна строка, один столбец — такой результат можно подставить как число.' },
+    { k: 'where', l: 'Дороже среднего', q: 'SELECT order_id, amount\nFROM orders\nWHERE amount > (SELECT AVG(amount) FROM orders);', say: () => 'Три заказа. Если завтра данные изменятся, среднее пересчитается само — число не зашито в запрос.' },
+    { k: 'select', l: 'Как столбец', q: 'SELECT order_id, amount,\n  amount - (SELECT ROUND(AVG(amount)) FROM orders) AS diff_from_avg\nFROM orders;', say: () => 'Отклонение каждого заказа от среднего. Подзапрос вычисляется один раз и подставляется в каждую строку.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'in', l: 'IN (подзапрос)', q: "SELECT customer_id, customer\nFROM orders\nWHERE order_id IN (\n  SELECT i.order_id\n  FROM order_items AS i\n  JOIN products AS p ON p.product_id = i.product_id\n  WHERE p.category = 'Электроника'\n);", say: () => 'Три клиента, по одной строке — хотя в заказе 1004 три электронных товара. IN проверяет «есть ли в списке», а не соединяет.' },
+    { k: 'notin', l: 'NOT IN и NULL', q: "SELECT order_id, city\nFROM orders\nWHERE city NOT IN ('Алматы', NULL);", say: () => 'Пусто — хотя заказов не из Алматы семь. Для каждой строки «city ≠ NULL» — «неизвестно», и строка не проходит. В подзапросе NULL может появиться незаметно.' },
+    { k: 'corr', l: 'Связанный подзапрос', q: 'SELECT o.order_id, o.city, o.amount\nFROM orders AS o\nWHERE o.amount > (\n  SELECT AVG(o2.amount) FROM orders AS o2 WHERE o2.city = o.city\n);', say: () => 'Заказы дороже среднего по своему городу. Подзапрос ссылается на внешнюю строку (o.city) и считается для каждой строки заново — поэтому на больших таблицах он бывает медленным.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'from', l: 'Итоги, затем фильтр', q: "SELECT t.city, t.revenue\nFROM (\n  SELECT city, SUM(amount) AS revenue\n  FROM orders\n  WHERE status <> 'Отменён'\n  GROUP BY city\n) AS t\nWHERE t.revenue > 50000;", say: () => 'Внешний WHERE видит готовые итоги, поэтому здесь можно сравнивать revenue — это уже столбец таблицы t. Тот же результат, что HAVING в уроке 3.11.' },
+    { k: 'share', l: 'Доля от общего', q: "SELECT t.city, t.revenue,\n  ROUND(100.0 * t.revenue / (SELECT SUM(revenue) FROM (\n    SELECT SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city\n  ) AS x), 1) AS share_pct\nFROM (\n  SELECT city, SUM(amount) AS revenue\n  FROM orders\n  WHERE status <> 'Отменён'\n  GROUP BY city\n) AS t;", say: () => 'Работает, но читать тяжело: один и тот же подзапрос написан дважды. В следующем уроке это перепишется через WITH — коротко и по шагам.' },
+    { k: 'grain', l: 'Свернуть, потом соединить', q: 'SELECT o.order_id, o.amount, t.items_count\nFROM orders AS o\nJOIN (\n  SELECT order_id, COUNT(*) AS items_count\n  FROM order_items\n  GROUP BY order_id\n) AS t ON t.order_id = o.order_id;', say: () => '10 строк, а не 18: позиции сначала свёрнуты до одной строки на заказ, а потом присоединены. Сумма amount здесь не задвоится.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.5', [
+    { id: 'above', title: 'Дороже среднего', brief: 'Номер <code class="i">order_id</code> и сумма <code class="i">amount</code> заказов дороже среднего заказа (среднее — по всем заказам таблицы orders).', need: 'Ожидается: 3 строки × 2 столбца: order_id, amount', solution: 'SELECT order_id, amount FROM orders WHERE amount > (SELECT AVG(amount) FROM orders)',
+      hints: ['Среднее — <code>(SELECT AVG(amount) FROM orders)</code>.'], why: (q, r) => (/37620|37\s*620/.test(q) ? 'Результат верный по числу, но среднее зашито в запрос. Завтра данные изменятся — а число нет. Подставьте подзапрос.' : null), ok: 'Три заказа, и среднее не зашито в запрос.' },
+    { id: 'books', title: 'Покупатели книг', brief: 'Номер <code class="i">customer_id</code> и имя <code class="i">customer</code> (из orders) клиентов, в чьих заказах есть товары категории «Книги» по таблице products. Каждый клиент — один раз.', need: 'Ожидается: 2 строки × 2 столбца: customer_id, customer', solution: "SELECT customer_id, customer FROM orders WHERE order_id IN (SELECT i.order_id FROM order_items AS i JOIN products AS p ON p.product_id = i.product_id WHERE p.category = 'Книги')",
+      hints: ['Подзапрос: номера заказов с книгами — позиции + товары.', 'Внешний запрос: <code>WHERE order_id IN (…)</code>.'], why: (q, r) => (r.rows.length === 3 ? 'Клиент C006 повторяется: в заказе 1006 две книги, и JOIN размножил строку (урок 4.3). IN проверяет «есть ли в списке» и не размножает.' : null), ok: 'C002 и C006. Через IN — без дублей и без DISTINCT.' },
+    { id: 'share', title: 'Доля города в выручке', brief: 'Город <code class="i">city</code>, выручка без отмен <code class="i">revenue</code> и доля города в общей выручке без отмен <code class="i">share_pct</code> — в процентах, один знак после запятой.', need: 'Ожидается: 4 строки × 3 столбца: city, revenue, share_pct', solution: "SELECT city, SUM(amount) AS revenue, ROUND(100.0 * SUM(amount) / (SELECT SUM(amount) FROM orders WHERE status <> 'Отменён'), 1) AS share_pct FROM orders WHERE status <> 'Отменён' GROUP BY city",
+      hints: ['Общая выручка — подзапрос с одним числом: <code>(SELECT SUM(amount) FROM orders WHERE status &lt;&gt; \'Отменён\')</code>.', 'Доля: <code>ROUND(100.0 * SUM(amount) / (подзапрос), 1)</code>.'], why: (q, r) => col('share_pct')(q, r) ?? (r.rows.some((x) => x[0] === 'Шымкент' && x[2] === 25.3) ? 'Доля Шымкента 25,3% — делите на общую выручку с отменами. В подзапросе тоже нужен WHERE по статусу.' : r.rows.some((x) => x[2] === 0 || x[2] === 40 || x[2] === 41) ? 'Доли целые — деление целых чисел (урок 3.7). Умножьте на 100.0.' : null),
+      ok: 'Шымкент — 41%, Алматы — 31,7%, Астана — 23,1%, Караганда — 4,2%. В сумме 100% — хорошая контрольная проверка.' },
+  ], ['SELECT', 'FROM', 'WHERE', 'IN', 'JOIN', 'ON', 'AS', 'AVG', 'SUM', 'ROUND', 'GROUP BY', '(', ')', '>', '<>', '=', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Какой подзапрос можно поставить в <code class="i">WHERE amount &gt; (…)</code>?', o: ['Любой', 'Возвращающий одно значение: одна строка, один столбец', 'Возвращающий таблицу', 'Только с GROUP BY'], a: 1,
+      e: 'Сравнение «больше» требует одно число. Список — для IN, таблица — для FROM.' },
+    { q: "Почему <code class=\"i\">WHERE city NOT IN ('Алматы', NULL)</code> возвращает пустой результат?", o: ['Ошибка в синтаксисе', 'Сравнение с NULL даёт «неизвестно», и ни одна строка не проходит', 'NOT IN не работает с текстом', 'Нет заказов вне Алматы'], a: 1,
+      e: 'Поэтому для поиска «чего нет» надёжнее LEFT JOIN … IS NULL или NOT EXISTS.' },
+    { q: 'Что обязательно у подзапроса в FROM?', o: ['ORDER BY', 'Псевдоним: (SELECT …) AS t', 'GROUP BY', 'LIMIT'], a: 1,
+      e: 'Временной таблице нужно имя, чтобы обращаться к её столбцам.' },
+    { q: 'Чем IN (подзапрос) удобнее JOIN для вопроса «какие клиенты покупали книги»?', o: ['Он всегда быстрее', 'Не размножает строки, если в заказе несколько книг', 'Позволяет не писать WHERE', 'Ничем'], a: 1,
+      e: 'JOIN дал бы строку на каждую книгу. IN только проверяет наличие.' },
+  ], {
+    lessonId: '4.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Число</b>(SELECT AVG…) — в WHERE и SELECT.</div><div><b>Список</b>IN (SELECT …); NOT IN и NULL — ловушка.</div><div><b>Таблица</b>FROM (SELECT …) AS t — расчёт в два этапа.</div><div><b>Зерно</b>Свернуть, потом соединять.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l45-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l45-q .kw{color:#8fb0ff;font-weight:700}
+ .l45-q .sub{background:rgba(143,176,255,.18);border-radius:4px;padding:1px 2px}
+</style>

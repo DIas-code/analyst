@@ -1,0 +1,130 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Зачем A/A', 'Модель: p-значения', 'Тревожные признаки', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="10.7" steps={steps} minutes={30}
+  lead="A/A-тест — эксперимент, в котором обе группы видят одно и то же. Разницы быть не должно. Если система экспериментов честная, такой тест «значим» лишь в 5% случаев, а p-значения много раз повторённых A/A-тестов распределены равномерно от 0 до 1. Если нет — в системе ошибка: неправильное разбиение, логирование или расчёт. Проверить это нужно до того, как ей доверят решения на миллионы.">
+ <Fragment slot="card">
+  <div class="l107-hc"><div><span>A</span><b>старый экран</b></div><div><span>A′</span><b>старый экран</b></div><p>Ждём: разницы нет, «значимо» ≈ в 5% тестов</p></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Зачем A/A" title="Что ловит A/A-тест" goal="отметьте верное" next="модель: p-значения">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Модель: p-значения" title="Равномерно — значит, честно" goal="запустите оба расчёта" next="тревожные признаки">
+  <div slot="intro" class="prose">
+   <p>300 A/A-тестов, по 1 000 пользователей в группе. Пользователи разные: одни заходят 10 раз и часто покупают, другие — один раз. Посчитаем p двумя способами: <b>по пользователям</b> (купил ли хоть раз) и <b>по визитам</b> (каждый визит — как отдельное наблюдение). Единица разбиения — пользователь (урок 10.2). <b>Это модель</b> на случайных данных.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts"><button type="button" class="btn" id="byU">Считать по пользователям</button><button type="button" class="btn" id="byV">Считать по визитам</button></div>
+   <div class="l107-kpi" id="ak" aria-live="polite"></div>
+   <div id="hist"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Тревожные признаки" title="Результаты A/A-проверки" goal="оцените пять результатов" next="практика">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Проверка системы в цифрах" goal="посчитайте два числа" next="проверка">
+  <div slot="intro" class="prose"><p>Команда прогнала 200 A/A-тестов при α = 5%.</p></div>
+  <div class="l107-grid">
+   <div class="panel"><p class="ph">Сколько «значимых» тестов ожидается при честной системе?</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">Получилось 31 «значимый» из 200. Доля, %</p><div id="n2"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, numberAnswer } from '../../lib/exercises';
+  import { rng, histSVG } from '../../lib/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '10.7', exId: 'why', seed: 5,
+    items: [
+      { q: 'Ошибки разбиения: группы получились разного размера или состава (SRM)', correct: true, why: 'Группы одинаковы по замыслу — любые систематические различия выдают ошибку.' },
+      { q: 'Ошибки расчёта: неверная единица анализа или формула дисперсии', correct: true, why: 'Тогда «значимых» A/A-тестов заметно больше 5%.' },
+      { q: 'Насколько новая версия лучше старой', correct: false, why: 'В A/A новой версии нет.' },
+      { q: 'Ошибки логирования: события одной группы теряются', correct: true, why: 'Метрики разойдутся, хотя версии одинаковы.' },
+    ],
+    success: 'A/A проверяет саму систему экспериментов, а не продукт.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+  const pz = (cA: number, nA: number, cB: number, nB: number) => { const pp = (cA + cB) / (nA + nB); const z = (cB / nB - cA / nA) / Math.sqrt(pp * (1 - pp) * (1 / nA + 1 / nB)); return 1 - erf(Math.abs(z) / Math.SQRT2); };
+  const N = 300, U = 1000;
+  const sim = (() => { const r = rng(707), pu: number[] = [], pv: number[] = [];
+    for (let k = 0; k < N; k++) {
+      const g = [0, 1].map(() => { let cu = 0, v = 0, cv = 0; for (let i = 0; i < U; i++) { const q = r() < 0.3 ? 0.3 : 0.02; const n = 1 + Math.floor(-Math.log(1 - r()) * 4); let any = 0; for (let j = 0; j < n; j++) if (r() < q) { cv++; any = 1; } v += n; cu += any; } return { cu, v, cv }; });
+      pu.push(pz(g[0].cu, U, g[1].cu, U)); pv.push(pz(g[0].cv, g[0].v, g[1].cv, g[1].v));
+    } return { pu, pv }; })();
+  const done = new Set<string>();
+  const show = (k: 'u' | 'v') => {
+    const ps = k === 'u' ? sim.pu : sim.pv, fp = ps.filter((p) => p < 0.05).length, pct = Math.round((fp / N) * 1000) / 10;
+    $('ak').innerHTML = `<div><span>${k === 'u' ? 'по пользователям' : 'по визитам'}</span><b>${fp} из ${N} «значимы»</b></div><div><span>доля</span><b>${nf(pct)}%</b></div><p class="mute">${k === 'u' ? 'Около 5% — система честная. p-значения разложены по всему отрезку ровно.' : 'В разы больше 5%. Визиты одного человека похожи между собой — расчёт считает их независимыми и занижает разброс. Столбик у нуля — признак ошибки.'}</p>`;
+    $('hist').innerHTML = histSVG({ values: ps, width: 0.05, from: 0, xmax: 1, ymax: 70, title: `p-значения ${N} A/A-тестов`, fmt: (v) => nf(Math.round(v * 100) / 100), highlight: (b) => b.from < 0.05 });
+    done.add(k); L.goal(2, done.size, 2);
+  };
+  $('byU').addEventListener('click', () => show('u'));
+  $('byV').addEventListener('click', () => show('v'));
+  L.goal(2, 0, 2);
+
+  const O = [{ v: 'norm', l: 'Норма' }, { v: 'alarm', l: 'Тревога' }];
+  classify($('cls'), {
+    lessonId: '10.7', exId: 'signs', label: 'Оценка', options: O,
+    items: [
+      { q: '100 A/A-тестов, «значимы» 6', a: 'norm', why: { alarm: '6% — в пределах случайности вокруг 5%.' }, ok: 'Норма.' },
+      { q: '100 A/A-тестов, «значимы» 19', a: 'alarm', why: { norm: '19% — почти вчетверо больше 5%.' }, ok: 'Ищите ошибку в единице анализа или дисперсии.' },
+      { q: 'Гистограмма p-значений A/A ровная от 0 до 1', a: 'norm', why: { alarm: 'Так и должно быть.' }, ok: 'Норма.' },
+      { q: 'В A/A группа A′ стабильно на 3% меньше A', a: 'alarm', why: { norm: 'Это SRM (урок 10.6).' }, ok: 'Ошибка разбиения.' },
+      { q: 'Метрика выручки в A′ всегда немного выше — во всех 50 тестах', a: 'alarm', why: { norm: 'Случайная разница не бывает всегда в одну сторону.' }, ok: 'Систематический сдвиг — ошибка логирования или разбиения.' },
+    ],
+    success: 'Норма — около 5% значимых и ровные p. Всё остальное — повод искать ошибку.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  let got = 0; const g4 = () => L.goal(4, ++got, 2);
+  const base = { lessonId: '10.7', checkLabel: 'Проверить', onSolved: g4 };
+  numberAnswer($('n1'), { ...base, exId: 'exp', label: 'Тестов:', answer: 10, tol: 0, fallback: '200 × 5%.', success: 'Около 10 — плюс-минус случайность (обычно от 4 до 16).' });
+  numberAnswer($('n2'), { ...base, exId: 'obs', label: 'Доля:', unit: '%', answer: 15.5, tol: 0.05, fallback: '31 / 200 × 100.', success: '15,5% — втрое больше нормы. Система врёт: тестам доверять нельзя, пока не найдена причина.' });
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что такое A/A-тест?', o: ['Тест двух новых версий', 'Тест, где обе группы видят одно и то же', 'Повтор A/B-теста', 'Тест на одной группе'], a: 1,
+      e: 'Проверяет систему, а не продукт.' },
+    { q: 'Сколько A/A-тестов должны быть «значимы» при α = 5%?', o: ['0', 'Около 5%', '50%', '100%'], a: 1,
+      e: 'Ровно столько допускает порог.' },
+    { q: 'Почему расчёт по визитам вместо пользователей даёт много ложных находок?', o: ['Визитов больше', 'Визиты одного человека зависимы, а формула считает их независимыми — разброс занижен', 'Визиты не важны', 'Из-за SRM'], a: 1,
+      e: 'Анализируйте в той же единице, в которой разбивали.' },
+    { q: 'Как должны выглядеть p-значения многих A/A-тестов?', o: ['Все около 0', 'Равномерно от 0 до 1', 'Все около 1', 'Как колокол у 0,5'], a: 1,
+      e: 'Горб у нуля — тревога.' },
+  ], {
+    lessonId: '10.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>A/A</b>Одинаковые группы — проверка системы.</div><div><b>Норма</b>≈ 5% значимых, p ровно от 0 до 1.</div><div><b>Единица</b>Анализ — в единице разбиения.</div><div><b>Тревога</b>Много значимых, SRM, сдвиг в одну сторону.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l107-hc{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#dfe6ff}
+ .l107-hc div{padding:12px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+ .l107-hc span{font-size:12px;color:#98a6d6}.l107-hc b{color:#fff}.l107-hc p{grid-column:1/3;margin:0;font-size:13px;color:#c6d3ff}
+ .l107-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+ .l107-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l107-kpi span{font-size:13px;color:var(--mute)}.l107-kpi b{font-size:18px}.l107-kpi p{grid-column:1/-1;margin:0}
+ .l107-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+</style>

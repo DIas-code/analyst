@@ -1,0 +1,128 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Обрезанная ось', 'Нечестные периоды', 'Перегруз', 'Найдите проблему', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.3" steps={steps} minutes={25}
+  lead="График может не содержать ни одного неверного числа и всё равно обманывать: ось начинается не с нуля, сравниваются неравные периоды, накопительная сумма выдаётся за рост, а десять цветов прячут главное. Часто это не злой умысел, а настройки по умолчанию. В этом уроке вы будете переключать «как получилось» и «как честно» на данных ноября.">
+ <Fragment slot="card">
+  <div class="l83-hc"><span>«Продажи 16–22 ноября выросли в разы!»</span><em>…если ось начинается с 570 000 ₸</em></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Обрезанная ось" title="Ось столбцов — с нуля" goal="сравните два варианта" next="нечестные периоды">
+  <div slot="intro" class="prose">
+   <p>Высота столбца — это величина. Если ось начинается не с нуля, разница 5% выглядит как разница в разы. Для столбцов ось всегда с нуля. У линии ось можно начинать не с нуля — там читают изменение, а не высоту, — но это нужно подписать.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div class="chips" role="radiogroup" aria-label="Вариант" id="c1"></div><div id="v1" style="margin-top:10px"></div><p class="say" id="s1t" aria-live="polite"></p></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Нечестные периоды" title="Неполные периоды и накопление" goal="посмотрите три варианта" next="перегруз">
+  <div slot="intro" class="prose">
+   <p>Две частые ловушки во времени: включить неполные периоды (неделя из одного дня «обвалилась») и показать накопительный итог там, где спрашивают о динамике (накопление растёт всегда, даже когда продажи падают).</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div class="chips" role="radiogroup" aria-label="Вариант" id="c2"></div><div id="v2" style="margin-top:10px"></div><p class="say" id="s2t" aria-live="polite"></p></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Перегруз" title="Когда на графике слишком много" goal="сравните два варианта" next="найдите проблему">
+  <div slot="intro" class="prose">
+   <p>16 сочетаний «город × категория» на круговой — радуга, в которой ничего не найти. Тот же ответ в отсортированных полосах с одним акцентом читается за секунды. Правило: убирайте всё, что не помогает ответить на вопрос.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div class="chips" role="radiogroup" aria-label="Вариант" id="c3"></div><div id="v3" style="margin-top:10px"></div><p class="say" id="s3t" aria-live="polite"></p></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Найдите проблему" title="Что не так с графиком" goal="определите проблему пяти графиков" next="проверка">
+  <div slot="intro" class="prose"><p>Описания реальных графиков из рабочих презентаций. Найдите главную проблему каждого.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { chartSVG } from '../../lib/chart';
+  import { CLEAN } from '../../data/project211';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const valid = CLEAN.filter((o) => o.status !== 'Отменён');
+  const wk = (d: string) => { const day = +d.slice(8); return day === 1 ? 0 : day === 30 ? 5 : 1 + Math.floor((day - 2) / 7); };
+  const WL = ['26.10–01.11', '02–08.11', '09–15.11', '16–22.11', '23–29.11', '30.11–06.12'];
+  const weeks = WL.map((_, i) => valid.filter((o) => wk(o.order_date) === i).reduce((s, o) => s + o.amount, 0));
+  const full = [1, 2, 3, 4];
+  const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`);
+  const daily = days.map((d) => valid.filter((o) => o.order_date === d).reduce((s, o) => s + o.amount, 0));
+  let acc = 0; const cum = daily.map((v) => (acc += v));
+  const second = daily.slice(15).reduce((s, x) => s + x, 0), first = daily.slice(0, 15).reduce((s, x) => s + x, 0);
+
+  type V = { l: string; html: () => string; say: string };
+  const V1: V[] = [
+    { l: 'Как в презентации', html: () => chartSVG({ kind: 'column', labels: full.map((i) => WL[i]), values: full.map((i) => weeks[i]), yFrom: 570000, title: 'Выручка по неделям, ₸', showValues: true }), say: 'Неделя 9–15 ноября выглядит почти нулевой, а следующая — в десятки раз больше. На деле лучшая неделя больше худшей на 41%.' },
+    { l: 'Честно: ось с нуля', html: () => chartSVG({ kind: 'column', labels: full.map((i) => WL[i]), values: full.map((i) => weeks[i]), title: 'Выручка по неделям, ₸', showValues: true }), say: 'Те же числа. Недели заметно, но не драматично различаются — и это правда.' },
+  ];
+  const V2: V[] = [
+    { l: 'Все недели', html: () => chartSVG({ kind: 'column', labels: WL, values: weeks, title: 'Выручка по неделям, ₸' }), say: 'Первая и последняя «недели» — по одному дню ноября. «Обвал в конце месяца» — артефакт границ.' },
+    { l: 'Только полные', html: () => chartSVG({ kind: 'column', labels: full.map((i) => WL[i]), values: full.map((i) => weeks[i]), title: 'Выручка по полным неделям, ₸' }), say: 'Четыре сравнимых периода — обвала нет.' },
+    { l: 'Накопительный итог', html: () => chartSVG({ kind: 'line', labels: days.map((d) => d.slice(8)), values: cum, title: 'Выручка с начала месяца, ₸' }), say: `Линия растёт всегда — по определению. Она не отвечает на вопрос «растут ли продажи»: вторая половина месяца (${Math.round(second / 1000)} тыс. ₸) больше первой (${Math.round(first / 1000)} тыс.) лишь на ${Math.round((second / first - 1) * 100)}%, а линия накопления «взлетает» в любом случае.` },
+  ];
+  const cc = new Map<string, number>(); for (const o of valid) { const k = `${o.city} · ${o.category}`; cc.set(k, (cc.get(k) ?? 0) + o.amount); }
+  const top = [...cc].sort((a, b) => b[1] - a[1]);
+  const V3: V[] = [
+    { l: 'Круговая на 16 частей', html: () => chartSVG({ kind: 'pie', labels: top.map((t) => t[0]), values: top.map((t) => t[1]), title: 'Выручка по городам и категориям' }), say: 'Цвета повторяются, мелкие сектора неразличимы, легенда длиннее графика.' },
+    { l: 'Топ-5 полосами', html: () => chartSVG({ kind: 'bar', labels: top.slice(0, 5).map((t) => t[0]), values: top.slice(0, 5).map((t) => t[1]), title: 'Электроника Алматы — треть выручки', showValues: true, highlight: 0 }), say: 'Пять крупнейших сочетаний, одно выделено. Остальные 11 можно дать таблицей в приложении.' },
+  ];
+  const mount = (chips: string, plot: string, say: string, V: V[], step: number) => {
+    let cur = -1; const seen = new Set<number>();
+    const draw = (f = false) => {
+      $(chips).innerHTML = V.map((v, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === cur}" tabindex="${i === Math.max(cur, 0) ? 0 : -1}" data-i="${i}">${v.l}</button>`).join('');
+      $(plot).innerHTML = cur < 0 ? '' : V[cur].html(); $(say).textContent = cur < 0 ? '' : V[cur].say;
+      if (f) $(chips).querySelector<HTMLElement>(`[data-i="${cur}"]`)!.focus();
+    };
+    const pick = (i: number, f = false) => { cur = i; seen.add(i); draw(f); L.goal(step, seen.size, V.length); };
+    $(chips).addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pick(+b.dataset.i!); });
+    $(chips).addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); pick((Math.max(cur, 0) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : V.length - 1)) % V.length, true); } });
+    draw(); L.goal(step, 0, V.length);
+  };
+  mount('c1', 'v1', 's1t', V1, 1); mount('c2', 'v2', 's2t', V2, 2); mount('c3', 'v3', 's3t', V3, 3);
+
+  const O = [{ v: 'axis', l: 'Обрезанная ось' }, { v: 'period', l: 'Несравнимые периоды' }, { v: 'cum', l: 'Накопление вместо динамики' }, { v: 'clutter', l: 'Перегруз' }, { v: 'base', l: 'Нет базы: проценты без количеств' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Главная проблема здесь другая.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '8.3', exId: 'problem', label: 'Проблема', options: O,
+    items: [
+      { q: 'Столбцы выручки двух магазинов, ось от 950 000 до 1 000 000 ₸', a: 'axis', why: W, ok: 'Разница 3% выглядит как разница в разы.' },
+      { q: '«Продажи в декабре упали»: 1–15 декабря против всего ноября', a: 'period', why: W, ok: 'Полмесяца против месяца.' },
+      { q: 'Линия «выручка с начала года» в слайде «Растут ли продажи?»', a: 'cum', why: W, ok: 'Накопление растёт всегда.' },
+      { q: 'Линейный график 12 категорий × 12 месяцев, у каждой свой цвет', a: 'clutter', why: W, ok: '144 точки в 12 цветах — выделите 1–2 главные линии.' },
+      { q: '«Конверсия выросла на 50%!» — с 2 до 3 покупок из 100 посетителей тестовой страницы', a: 'base', why: W, ok: 'Без количеств относительный рост пугает или вдохновляет зря (урок 5.5).' },
+    ],
+    success: 'Честный график: ось столбцов с нуля, сравнимые периоды, ответ на заданный вопрос, ничего лишнего.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'С какого значения начинать ось Y у столбчатой диаграммы?', o: ['С минимума данных', 'С нуля', 'Не важно', 'С среднего'], a: 1,
+      e: 'Высота столбца должна быть пропорциональна величине.' },
+    { q: 'Почему накопительный итог не показывает, растут ли продажи?', o: ['Он неточный', 'Он растёт при любых положительных продажах', 'Он считает отмены', 'Он показывает средние'], a: 1,
+      e: 'Для динамики — значения за период, а не сумма с начала.' },
+    { q: 'Последняя неделя месяца на графике «обвалилась». Что проверить первым?', o: ['Работу склада', 'Полная ли это неделя', 'Цвет графика', 'Ничего'], a: 1,
+      e: 'Неполный период — частая причина «обвалов».' },
+    { q: 'Что делать с 16 мелкими категориями на одном графике?', o: ['Показать все в круговой', 'Показать главные, остальные — в «прочее» или таблицей', 'Убрать подписи', 'Сделать 3D'], a: 1,
+      e: 'Внимание читателя — на главном.' },
+  ], {
+    lessonId: '8.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Ось</b>Столбцы — с нуля.</div><div><b>Периоды</b>Только сравнимые; неполные — отдельно.</div><div><b>Накопление</b>Не ответ на «растёт ли».</div><div><b>Перегруз</b>Главное — акцентом, остальное — в таблицу.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l83-hc{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;background:rgba(255,120,120,.14);color:#fff}
+ .l83-hc span{font-size:20px;font-weight:700}.l83-hc em{font-style:normal;font-size:14px;color:#ffb4b4}
+</style>

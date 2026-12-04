@@ -1,0 +1,104 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['ORDER BY', 'LIMIT', 'DISTINCT', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.6" steps={steps} minutes={20}
+  lead="«Покажи пять самых дорогих заказов», «какие у нас вообще есть категории?» — такие вопросы решаются сортировкой, ограничением числа строк и уникальными значениями. Это то же, что сортировка и удаление повторов из уроков 2.3 и 2.9, только одной строкой запроса.">
+ <Fragment slot="card">
+  <pre class="l36-q"><span class="kw">SELECT</span> order_id, amount
+<span class="kw">FROM</span> orders
+<span class="kw">ORDER BY</span> amount <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> 3;</pre>
+  <p class="l36-cap">Топ-3 заказа по сумме — классический запрос аналитика.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="ORDER BY" title="Сортировка результата" goal="посмотрите три варианта" next="LIMIT">
+  <div slot="intro" class="prose">
+   <p><code class="i">ORDER BY столбец</code> сортирует результат. По умолчанию — по возрастанию (<code class="i">ASC</code>), для убывания добавляют <code class="i">DESC</code>. Через запятую задают второй уровень — как двухуровневая сортировка в уроке 2.3.</p>
+   <p>Важно: <b>без ORDER BY порядок строк не гарантирован</b>. Сегодня база вернула их по номерам, завтра — иначе. Если порядок важен — пишите ORDER BY.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="LIMIT" title="Только первые N строк" goal="посмотрите три варианта" next="DISTINCT">
+  <div slot="intro" class="prose">
+   <p><code class="i">LIMIT 3</code> — вернуть не больше трёх строк. Смысл появляется только вместе с ORDER BY: «три самых…». Без сортировки LIMIT вернёт три <b>случайных</b> строки — частая ошибка в отчётах.</p>
+   <p>LIMIT удобен и для первого знакомства с огромной таблицей: <code class="i">SELECT * FROM … LIMIT 10</code> — посмотреть на данные, не загружая миллионы строк.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="DISTINCT" title="Уникальные значения" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p><code class="i">SELECT DISTINCT city</code> — список городов без повторов. Если столбцов несколько, DISTINCT убирает повторы <b>сочетаний</b>: <code class="i">DISTINCT city, status</code> — каждая пара «город — статус» один раз.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Напишите запросы сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Здесь порядок строк проверяется: если в задании сказано «от новых к старым», так и должно быть.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'desc', l: 'Сумма по убыванию', q: 'SELECT order_id, customer, amount\nFROM orders\nORDER BY amount DESC;', say: () => 'Сверху — самый крупный заказ: 132 000 ₸.' },
+    { k: 'asc', l: 'Город по алфавиту', q: 'SELECT order_id, city, amount\nFROM orders\nORDER BY city;', say: () => 'ASC можно не писать — это порядок по умолчанию. Внутри одного города порядок не задан.' },
+    { k: 'two', l: 'Два уровня', q: 'SELECT order_id, city, amount\nFROM orders\nORDER BY city, amount DESC;', say: () => 'Города по алфавиту, внутри города — от крупного заказа к мелкому. DESC относится только к amount.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'top', l: 'Топ-3 по сумме', q: 'SELECT order_id, amount\nFROM orders\nORDER BY amount DESC\nLIMIT 3;', say: () => 'Три самых крупных заказа. Порядок частей важен: ORDER BY перед LIMIT.' },
+    { k: 'bottom', l: 'Три самых мелких', q: 'SELECT order_id, amount\nFROM orders\nORDER BY amount\nLIMIT 3;', say: () => 'Та же конструкция, но сортировка по возрастанию.' },
+    { k: 'nosort', l: 'LIMIT без ORDER BY', q: 'SELECT order_id, amount\nFROM orders\nLIMIT 3;', say: () => 'Три строки «какие попались». Здесь это первые по номеру, но база этого не обещает: в рабочей базе порядок может меняться от запуска к запуску.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'all', l: 'Без DISTINCT', q: 'SELECT city\nFROM orders;', say: () => '10 строк — по одной на заказ, города повторяются.' },
+    { k: 'dist', l: 'DISTINCT city', q: 'SELECT DISTINCT city\nFROM orders\nORDER BY city;', say: () => 'Четыре города. Это быстрый ответ на вопрос «какие значения вообще бывают в столбце?».' },
+    { k: 'pair', l: 'DISTINCT city, status', q: 'SELECT DISTINCT city, status\nFROM orders\nORDER BY city, status;', say: () => 'Уникальные пары «город — статус». Строк больше, чем городов: в одном городе бывает несколько статусов.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  sqlTasks($('tasks'), '3.6', [
+    { id: 'new', title: 'Новые сверху', brief: 'Номер и дата всех заказов — <b>от новых к старым</b>.', need: 'Ожидается: 10 строк × 2 столбца, первым — заказ 15 ноября', solution: 'SELECT order_id, order_date FROM orders ORDER BY order_date DESC', ordered: true,
+      hints: ['Новые — с бо́льшей датой. Нужна сортировка по убыванию.', '<code>ORDER BY order_date DESC</code>'], why: (q) => (!/order\s+by/i.test(q) ? 'Нет ORDER BY — порядок не задан.' : !/desc/i.test(q) ? 'Сейчас сверху старые заказы. Для «новых сверху» добавьте DESC.' : null), ok: 'Сверху — заказ 1010 от 15 ноября.' },
+    { id: 'top3', title: 'Топ-3', brief: 'Номер и сумма <b>трёх самых дорогих</b> заказов, от большего к меньшему.', need: 'Ожидается: 3 строки × 2 столбца: order_id, amount', solution: 'SELECT order_id, amount FROM orders ORDER BY amount DESC LIMIT 3', ordered: true,
+      hints: ['Сначала отсортировать по сумме по убыванию, потом взять 3.', '<code>ORDER BY amount DESC LIMIT 3</code>'], why: (q) => (!/order\s+by/i.test(q) ? 'LIMIT без ORDER BY берёт три произвольные строки, а не три самых дорогих.' : !/desc/i.test(q) ? 'Это три самых дешёвых: без DESC сортировка по возрастанию.' : null), ok: '1004, 1009, 1001 — смартфон, колонка и наушники.' },
+    { id: 'cats', title: 'Категории', brief: 'Список всех категорий <b>без повторов, по алфавиту</b>.', need: 'Ожидается: 4 строки × 1 столбец: category', solution: 'SELECT DISTINCT category FROM orders ORDER BY category', ordered: true,
+      hints: ['DISTINCT убирает повторы, ORDER BY сортирует.'], why: (q, r) => (r.rows.length === 10 ? 'Десять строк — категории повторяются. Добавьте DISTINCT после SELECT.' : null), ok: 'Четыре категории: Дом, Книги, Одежда, Электроника.' },
+  ], ['SELECT', 'DISTINCT', 'FROM', 'orders', 'ORDER BY', 'DESC', 'LIMIT', ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'В каком порядке вернёт строки запрос без ORDER BY?', o: ['По первому столбцу', 'По возрастанию ключа', 'Порядок не гарантирован', 'По времени добавления'], a: 2,
+      e: 'База может вернуть строки в любом порядке. Если порядок важен для отчёта — ORDER BY обязателен.' },
+    { q: 'Что вернёт <code class="i">ORDER BY city, amount DESC</code>?', o: ['Города и суммы по убыванию', 'Города по алфавиту, внутри города — суммы по убыванию', 'Суммы по убыванию, внутри — города', 'Ошибку'], a: 1,
+      e: 'DESC относится только к столбцу, после которого стоит. city сортируется по возрастанию.' },
+    { q: 'Чем опасен <code class="i">SELECT … LIMIT 5</code> без ORDER BY в отчёте «топ-5»?', o: ['Ничем', 'Он вернёт 5 произвольных строк, а не лучших', 'Он вернёт меньше строк', 'Ошибкой'], a: 1,
+      e: '«Топ» требует сортировки. Без неё результат выглядит правдоподобно, но не отвечает на вопрос.' },
+    { q: 'Что вернёт <code class="i">SELECT DISTINCT city, status FROM orders</code>?', o: ['Уникальные города', 'Уникальные статусы', 'Уникальные пары «город — статус»', 'Ошибку: DISTINCT только для одного столбца'], a: 2,
+      e: 'DISTINCT действует на всю строку результата целиком.' },
+  ], {
+    lessonId: '3.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>ORDER BY</b>ASC по умолчанию, DESC — по убыванию; уровни через запятую.</div><div><b>LIMIT</b>Только с ORDER BY, если нужен «топ».</div><div><b>DISTINCT</b>Уникальные строки результата.</div><div><b>Порядок</b>Без ORDER BY не гарантирован.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l36-q{margin:0;font:15px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l36-q .kw{color:#8fb0ff;font-weight:700}
+ .l36-cap{margin-top:14px;font-size:14px;color:#c6d3ff}
+</style>

@@ -1,0 +1,139 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['North Star', 'Дерево метрик', 'Ветви дерева', 'Метрика команды', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.7" steps={steps} minutes={25}
+  lead="У маркетинга своя метрика, у продукта — своя, у склада — третья. Как понять, что все тянут в одну сторону? Компании выбирают одну главную метрику — North Star (Полярную звезду) — и раскладывают её в дерево: каждая метрика нижнего уровня влияет на верхнюю. Тогда у каждой команды есть понятная цель, и видно, как её работа двигает главное.">
+ <Fragment slot="card">
+  <div class="l97-hc"><b>★ Покупки в неделю</b><div><span>покупатели</span><span>частота</span></div><div><span>трафик</span><span>конверсия</span><span>удержание</span></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="North Star" title="Какой должна быть главная метрика" goal="отметьте верные свойства" next="дерево метрик">
+  <div slot="intro" class="prose">
+   <p>North Star отражает ценность, которую продукт даёт клиенту, и связана с деньгами в долгую. Для магазина это не «выручка» (её можно временно поднять скидками) и не «скачивания приложения» (они ничего не значат без покупок), а, например, <b>число покупок в неделю</b>: человек купил — значит, получил ценность.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Дерево метрик" title="Разложение главной метрики" goal="раскройте все узлы дерева" next="ветви дерева">
+  <div slot="intro" class="prose"><p>Каждый узел раскладывается на множители или слагаемые — как выручка в уроке 9.2. Нажимайте на узлы: значения посчитаны по данным ноября (урок 9.1–9.5).</p></div>
+  <div class="panel" style="margin-top:18px"><div class="l97-tree" id="tree" role="group" aria-label="Дерево метрик"></div><p class="say" id="tsay" aria-live="polite"></p></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Ветви дерева" title="Куда влияет изменение" goal="разберите пять изменений" next="метрика команды">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Метрика команды" title="У каждой команды — свой узел" goal="подберите метрику для четырёх команд" next="проверка">
+  <div slot="intro" class="prose"><p>Хорошая метрика команды — узел дерева, на который она реально влияет и который двигает North Star.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls2"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '9.7', exId: 'nsm', seed: 2,
+    items: [
+      { q: 'Отражает ценность для клиента', correct: true, why: 'Покупка — момент, когда клиент получил то, за чем пришёл.' },
+      { q: 'Ведёт к выручке в долгую', correct: true, why: 'Больше покупок при нормальной марже — больше прибыли.' },
+      { q: 'Её легко поднять за неделю скидками, не меняя продукт', correct: false, why: 'Такая метрика поощряет короткие трюки, а не ценность.' },
+      { q: 'На неё могут влиять разные команды', correct: true, why: 'Маркетинг, продукт, логистика — все двигают покупки.' },
+      { q: 'Это число скачиваний приложения', correct: false, why: 'Скачать — не значит получить ценность. Это метрика тщеславия (vanity metric).' },
+    ],
+    success: 'Главная метрика: ценность для клиента + деньги в долгую + общая для команд.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const N = [
+    { id: 'ns', p: '', l: '★ Покупок в неделю', v: '≈ 34', say: '145 покупок за 29 дней ноября — около 34 в неделю. Раскладывается на покупателей и частоту.' },
+    { id: 'b', p: 'ns', l: 'Покупатели', v: '126 / мес.', say: 'Уникальные покупатели. Зависят от трафика и конверсии.' },
+    { id: 'f', p: 'ns', l: 'Покупок на покупателя', v: '1,15', say: 'Частота: возвращаются ли покупатели. Зависит от удержания.' },
+    { id: 't', p: 'b', l: 'Активные (MAU)', v: '395', say: 'Трафик — урок 9.4. Растёт от привлечения и удержания.' },
+    { id: 'c', p: 'b', l: 'Конверсия визита в покупку', v: '31,9%', say: 'Воронка — урок 9.3: просмотр, корзина, оплата.' },
+    { id: 'r', p: 'f', l: 'Удержание недели 4', v: '≈ 38%', say: 'Урок 9.5: чем больше возвращаются, тем выше частота.' },
+  ];
+  const opened = new Set<string>(['ns']);
+  const draw = (focus?: string) => {
+    const kids = (p: string) => N.filter((n) => n.p === p);
+    const node = (n: typeof N[number]): string => `<div class="node"><button type="button" class="nb${opened.has(n.id) ? ' on' : ''}" data-id="${n.id}" aria-expanded="${kids(n.id).length ? opened.has(n.id) && kids(n.id).every((k) => opened.has(k.id)) : 'false'}"><span>${n.l}</span><b>${n.v}</b></button>${opened.has(n.id) && kids(n.id).some((k) => opened.has(k.id)) ? `<div class="kids">${kids(n.id).filter((k) => opened.has(k.id)).map(node).join('')}</div>` : ''}</div>`;
+    $('tree').innerHTML = node(N[0]);
+    if (focus) $('tree').querySelector<HTMLElement>(`[data-id="${focus}"]`)?.focus();
+  };
+  $('tree').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (!b) return;
+    const id = b.dataset.id!, n = N.find((x) => x.id === id)!;
+    N.filter((k) => k.p === id).forEach((k) => opened.add(k.id));
+    $('tsay').textContent = n.say; draw(id);
+    L.goal(2, Math.min(opened.size - 1, 5), 5);
+  });
+  draw(); L.goal(2, 0, 5);
+
+  const O = [{ v: 'b', l: 'Покупатели' }, { v: 'f', l: 'Частота покупок' }];
+  classify($('cls'), {
+    lessonId: '9.7', exId: 'branch', label: 'Ветвь', options: O,
+    items: [
+      { q: 'Запустили рекламу в Google — пришло больше новых пользователей', a: 'b', why: { f: 'Новые пользователи — это рост числа покупателей, а не частоты.' }, ok: 'Трафик → покупатели.' },
+      { q: 'Упростили оплату — меньше брошенных корзин', a: 'b', why: { f: 'Больше людей доходят до первой покупки — это конверсия.' }, ok: 'Конверсия → покупатели.' },
+      { q: 'Напоминание «товар снова в наличии» возвращает покупателей', a: 'f', why: { b: 'Те же люди покупают снова — это частота.' }, ok: 'Удержание → частота.' },
+      { q: 'Программа лояльности: каждая пятая доставка бесплатно', a: 'f', why: { b: 'Цель — чтобы уже купившие покупали чаще.' }, ok: 'Частота.' },
+      { q: 'Партнёрство с блогером — приток новых посетителей', a: 'b', why: { f: 'Новые посетители — ветвь покупателей.' }, ok: 'Трафик.' },
+    ],
+    success: 'Каждое действие команды двигает конкретную ветвь — и через неё North Star.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const O2 = [{ v: 'traffic', l: 'Новые активные пользователи' }, { v: 'conv', l: 'Конверсия корзины в покупку' }, { v: 'ret', l: 'Удержание недели 4' }, { v: 'del', l: 'Доля доставок в срок' }];
+  const W2 = Object.fromEntries(O2.map((o) => [o.v, 'На эту метрику команда влияет слабо.'])) as Record<string, string>;
+  classify($('cls2'), {
+    lessonId: '9.7', exId: 'team', label: 'Метрика', options: O2,
+    items: [
+      { q: 'Маркетинг', a: 'traffic', why: W2, ok: 'Привлечение — их зона.' },
+      { q: 'Команда оформления заказа и оплаты', a: 'conv', why: W2, ok: 'Брошенные корзины — их узел воронки.' },
+      { q: 'CRM и рассылки', a: 'ret', why: W2, ok: 'Возвращать покупателей.' },
+      { q: 'Логистика', a: 'del', why: W2, ok: 'Влияет на удержание и отмены (урок 7.6: отмены Астаны).' },
+    ],
+    success: 'Метрика команды — то, что она может сдвинуть, и что сдвигает главное.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему выручка — не лучшая North Star?', o: ['Её трудно считать', 'Её можно временно поднять скидками, не создав ценности', 'Она слишком большая', 'Она не меняется'], a: 1,
+      e: 'North Star должна отражать ценность для клиента.' },
+    { q: 'Что такое метрика тщеславия (vanity metric)?', o: ['Красивый график', 'Число, которое растёт, но не связано с ценностью и деньгами — например, скачивания', 'Метрика руководителя', 'Ошибочная метрика'], a: 1,
+      e: 'Она приятна, но по ней нельзя принимать решения.' },
+    { q: 'Как связаны уровни дерева метрик?', o: ['Никак', 'Нижние метрики через множители или слагаемые влияют на верхние', 'Верхние влияют на нижние', 'Случайно'], a: 1,
+      e: 'Как разложение выручки в уроке 9.2.' },
+    { q: 'Какая метрика подходит команде оплаты?', o: ['Выручка компании', 'Конверсия корзины в покупку', 'Число сотрудников', 'MAU'], a: 1,
+      e: 'Узел, на который команда влияет напрямую.' },
+  ], {
+    lessonId: '9.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>North Star</b>Ценность для клиента + деньги в долгую.</div><div><b>Дерево</b>Разложение на множители по уровням.</div><div><b>Команды</b>Свой узел — влияет и двигает главное.</div><div><b>Тщеславие</b>Растёт, но не помогает решать.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l97-hc{display:grid;gap:8px;justify-items:center;color:#dfe6ff;font-size:13px}
+ .l97-hc b{padding:8px 14px;border-radius:10px;background:#fff;color:#1240e0}
+ .l97-hc div{display:flex;gap:6px}.l97-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1)}
+ .l97-tree .node{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+ .l97-tree .kids{display:flex;flex-wrap:wrap;gap:12px;padding-left:24px;border-left:2px solid var(--line);margin-left:16px}
+ .l97-tree .nb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);min-height:44px;text-align:left}
+ .l97-tree .nb.on{border-color:var(--co)}
+ .l97-tree .nb span{font-size:13px;color:var(--mute)}.l97-tree .nb b{font-size:18px}
+</style>

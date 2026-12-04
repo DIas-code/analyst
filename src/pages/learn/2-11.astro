@@ -1,0 +1,311 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+import { ANSWERS as A, CONFLICT_ID, UNKNOWN_IDS } from '../../data/project211';
+const steps = ['Задача', 'Данные и очистка', 'Расчёты', 'Отчёт и разбор', 'Итог'];
+const T = steps.length;
+const nf = (n: number) => n.toLocaleString('ru-RU');
+---
+<Lesson id="2.11" steps={steps} minutes={180}
+  lead="Первая работа для портфолио. Настоящая выгрузка с дефектами, задача от руководителя, отчёт в Google Sheets. Сайт проверит контрольные числа на каждом этапе и покажет пример разбора, но сам отчёт оцениваете вы — по критериям, которые используют на работе.">
+ <Fragment slot="card">
+  <div class="l211-hc">
+   <p class="who">Руководитель продаж · понедельник, 09:15</p>
+   <p>«Подготовь, пожалуйста, отчёт по продажам за ноябрь: сколько заработали, где и на чём. Нужен к пятнице — буду показывать на планёрке».</p>
+   <div class="tags"><span>{A.rowsDirty} строк</span><span>4 города</span><span>Google Sheets</span><span>портфолио</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Задача" title="Задание от заказчика" goal="определите, что должно быть в отчёте" next="данные и очистка">
+  <div slot="intro" class="prose">
+   <p>Вы уточнили просьбу у руководителя (урок 1.2) и записали задание. Перечитайте его: всё, что ниже, — ваши договорённости.</p>
+  </div>
+  <div class="l211-brief panel">
+   <h3>Отчёт по продажам интернет-магазина за ноябрь 2026</h3>
+   <p class="ph" style="margin-top:12px">Вопросы</p>
+   <ol>
+    <li>Какая выручка за ноябрь, сколько заказов и какой средний чек?</li>
+    <li>Как выручка распределена по городам и категориям? Кто лидер?</li>
+    <li>Какая доля заказов отменена?</li>
+    <li>Сколько принесла последняя неделя месяца (24–30 ноября)?</li>
+   </ol>
+   <p class="ph" style="margin-top:12px">Определения показателей</p>
+   <ul>
+    <li><b>Выручка</b> — сумма amount заказов со статусом «Доставлен» или «В пути». Отменённые и заказы с неизвестным статусом в выручку не входят.</li>
+    <li><b>Заказов всего</b> — число уникальных order_id, все статусы.</li>
+    <li><b>Средний чек</b> — выручка ÷ число заказов, вошедших в выручку.</li>
+    <li><b>Доля отменённых</b> — отменённые заказы ÷ заказов всего, в %. Заказы с неизвестным статусом отменёнными не считаются.</li>
+   </ul>
+   <p class="ph" style="margin-top:12px">Результат</p>
+   <ul>
+    <li>Google-таблица с листами: «исходные», «очищенные», «расчёты», «отчёт».</li>
+    <li>На листе «отчёт»: сводка показателей, таблица по городам, два графика, три вывода и рекомендация.</li>
+    <li>Раздел «ограничения данных»: что было исправлено и что осталось неизвестным.</li>
+   </ul>
+  </div>
+  <h3 class="l211-h3">Проверьте, что поняли задание</h3>
+  <p class="ex-brief">Отметьте всё, что <b>должно</b> быть в отчёте.</p>
+  <div id="ex1"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Данные и очистка" title="Загрузите и очистите выгрузку" goal="сверьте два контрольных числа после очистки" next="расчёты">
+  <div slot="intro" class="prose">
+   <p><button type="button" class="btn" id="dl">Скачать заказы_ноябрь.csv</button> <span class="note" style="margin:0 0 0 8px">{A.rowsDirty} строк, разделитель «;», кодировка UTF-8</span></p>
+  </div>
+  <div class="l211-two">
+   <div class="panel">
+    <p class="ph">Описание данных</p>
+    <table class="l211-dict"><tbody>
+     <tr><td><code>order_id</code></td><td>номер заказа, ключ</td></tr>
+     <tr><td><code>order_date</code></td><td>дата оформления, дд.мм.гггг</td></tr>
+     <tr><td><code>customer_id</code></td><td>номер клиента; имён в выгрузке нет</td></tr>
+     <tr><td><code>city</code></td><td>город доставки</td></tr>
+     <tr><td><code>category</code></td><td>категория заказа</td></tr>
+     <tr><td><code>amount</code></td><td>сумма заказа, ₸</td></tr>
+     <tr><td><code>status</code></td><td>Доставлен, В пути, Отменён</td></tr>
+    </tbody></table>
+    <p class="ph" style="margin-top:14px">Ответы источника на ваши вопросы</p>
+    <ul class="l211-src">
+     <li>У заказа <b>{CONFLICT_ID}</b> в выгрузке две строки с разными суммами. По данным учётной системы верная сумма — <b>{nf(A.conflictTrue)} ₸</b>.</li>
+     <li>У заказов <b>{UNKNOWN_IDS.join(' и ')}</b> статус не выгрузился. Выяснить его до пятницы нельзя — считайте статус неизвестным.</li>
+    </ul>
+   </div>
+   <div class="panel">
+    <p class="ph">Порядок работы</p>
+    <ol class="l211-steps">
+     <li>Импорт с настройками «Казахстан» и разделителем «;» — <a href="/learn/2-1/">урок 2.1</a>.</li>
+     <li>Скопировать лист «исходные» в «очищенные». Исходные не трогать — <a href="/learn/2-9/">урок 2.9</a>.</li>
+     <li>Удалить пробелы, привести города к одному виду (Нур-Султан — это Астана) — <a href="/learn/2-5/">2.5</a>, <a href="/learn/1-7/">1.7</a>.</li>
+     <li>Суммы с « ₸» превратить в числа.</li>
+     <li>Найти повторы (COUNTIF) и конфликт; удалить полные повторы и строку конфликта с неверной суммой.</li>
+     <li>Записать, что изменено, — это пойдёт в «ограничения данных».</li>
+    </ol>
+   </div>
+  </div>
+  <div class="l211-two">
+   <div class="panel"><p class="ph">Контроль 1. Строк данных после очистки</p><div id="ex2a"></div></div>
+   <div class="panel"><p class="ph">Контроль 2. Сумма amount всех заказов после очистки (все статусы)</p><div id="ex2b"></div></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Расчёты" title="Посчитайте показатели" goal="сверьте четыре показателя" next="отчёт и разбор">
+  <div slot="intro" class="prose">
+   <p>На листе «расчёты» посчитайте показатели по определениям из задания. Пригодятся SUMIFS и COUNTIFS (урок 2.6), COUNTUNIQUE и сводная таблица (2.8). Сверяйте каждое число — если не совпало, сайт подскажет типичную причину.</p>
+  </div>
+  <div class="l211-grid4">
+   <div class="panel"><p class="ph">Выручка за ноябрь, ₸</p><div id="ex3a"></div></div>
+   <div class="panel"><p class="ph">Доля отменённых заказов, %</p><div id="ex3b"></div></div>
+   <div class="panel"><p class="ph">Средний чек, ₸ (округлите до тенге)</p><div id="ex3c"></div></div>
+   <div class="panel"><p class="ph">Выручка города-лидера, ₸</p><div id="ex3d"></div></div>
+  </div>
+  <div class="extool">
+   <h4>Что проверяет сайт на этапах 2 и 3</h4>
+   <ul>
+    <li><span class="yes">Проверяется:</span> шесть контрольных чисел совпадают с правильным решением.</li>
+    <li><span class="no">Не проверяется:</span> ваша таблица, формулы и порядок работы. Совпавшие числа говорят, что расчёт, скорее всего, верен, но не гарантируют, что таблица аккуратна и понятна другому человеку.</li>
+   </ul>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Отчёт и разбор" title="Оформите отчёт и сравните с разбором" goal="пройдите самопроверку по критериям и откройте разбор" next="итог">
+  <div slot="intro" class="prose">
+   <p>Соберите лист «отчёт»: сводку, таблицу по городам (заказы, выручка, средний чек), два графика (урок 2.10), три вывода с цифрами, рекомендацию и ограничения данных.</p>
+   <p>Затем оцените свой отчёт по критериям. <b>Это самопроверка: сайт ваш отчёт не видит.</b> Отмечайте только то, что действительно сделано.</p>
+  </div>
+  <fieldset class="panel l211-rub" id="rub">
+   <legend class="ph">Критерии отчёта</legend>
+   <label class="sw"><input type="checkbox"> Исходные данные лежат нетронутыми на отдельном листе</label>
+   <label class="sw"><input type="checkbox"> Все исправления записаны: что, сколько строк, почему</label>
+   <label class="sw"><input type="checkbox"> Показатели посчитаны формулами, а не вписаны числами</label>
+   <label class="sw"><input type="checkbox"> Определения показателей указаны в отчёте</label>
+   <label class="sw"><input type="checkbox"> Графики подходят к вопросу, оси с нуля, заголовки — выводы</label>
+   <label class="sw"><input type="checkbox"> Три вывода опираются на конкретные цифры</label>
+   <label class="sw"><input type="checkbox"> Есть рекомендация: что делать руководителю</label>
+   <label class="sw"><input type="checkbox"> Указаны ограничения: конфликт, неизвестные статусы</label>
+   <label class="sw"><input type="checkbox"> В таблице нет персональных данных; доступ по ссылке — только просмотр</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+  <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать пример разбора</button></div>
+  <div id="example" hidden>
+   <div class="panel l211-ex">
+    <p class="ph">Пример разбора</p>
+    <h3>Ноябрь: {nf(A.revenue)} ₸ выручки, лидирует Алматы</h3>
+    <div class="l211-kpi">
+     <div><b>{nf(A.revenue)} ₸</b><span>выручка</span></div>
+     <div><b>{A.orders}</b><span>заказов всего</span></div>
+     <div><b>{nf(A.avg)} ₸</b><span>средний чек</span></div>
+     <div><b>{A.cancelShare.toLocaleString('ru-RU')}%</b><span>отменено</span></div>
+    </div>
+    <div class="tw"><div class="scroll"><table>
+     <thead><tr><th>город</th><th class="r">заказов</th><th class="r">выручка, ₸</th><th class="r">средний чек, ₸</th><th class="r">доля выручки</th></tr></thead>
+     <tbody>{A.byCity.map(([c, v]) => <tr><td>{c}</td><td class="r">{v.n}</td><td class="r">{nf(v.rev)}</td><td class="r">{nf(Math.round(v.rev / v.cnt))}</td><td class="r">{Math.round((v.rev / A.revenue) * 100)}%</td></tr>)}</tbody>
+    </table></div></div>
+    <p class="ph" style="margin-top:16px">Выводы</p>
+    <ol>
+     <li><b>{A.byCity[0][0]} — лидер:</b> {nf(A.byCity[0][1].rev)} ₸, {Math.round((A.byCity[0][1].rev / A.revenue) * 100)}% выручки. {A.byCity[1][0]} — второе место при большем числе заказов ({A.byCity[1][1].n} против {A.byCity[0][1].n}): средний чек там ниже.</li>
+     <li><b>Электроника даёт {Math.round((A.byCat[0][1].rev / A.revenue) * 100)}% выручки.</b> Выручка сильно зависит от одной категории: несколько крупных отмен в ней заметно меняют итог месяца.</li>
+     <li><b>Отменено {A.cancelShare.toLocaleString('ru-RU')}% заказов ({A.cancelled} из {A.orders}).</b> Последняя неделя принесла {nf(A.lastWeek)} ₸; часть её заказов ещё в пути — итог может измениться при отменах.</li>
+    </ol>
+    <p class="ph" style="margin-top:12px">Рекомендация</p>
+    <p>Разобрать причины отмен в электронике (урок 1.1 — тот же вопрос, теперь на месячных данных) и сравнить ноябрь с октябрём по тем же определениям, прежде чем делать выводы о тренде.</p>
+    <p class="ph" style="margin-top:12px">Ограничения данных</p>
+    <ul>
+     <li>Удалено {A.rowsDirty - A.orders} лишних строк: полные повторы и строка конфликта по заказу {CONFLICT_ID} (верная сумма — по данным учётной системы).</li>
+     <li>У {A.unknown} заказов статус неизвестен — они учтены в числе заказов, но не в выручке.</li>
+     <li>Исправлены написания городов и суммы, записанные текстом.</li>
+    </ul>
+    <p class="ph" style="margin-top:12px">Частые ошибки в этом проекте</p>
+    <ul>
+     <li>Повторы удалены до чистки пробелов — часть из них осталась.</li>
+     <li>Отменённые заказы вошли в выручку; средний чек поделён на все {A.orders} заказов, а не на {A.revOrders}.</li>
+     <li>Конфликт решён «на глаз» — выбрана большая сумма.</li>
+     <li>Заголовки графиков — «Выручка по городам» вместо вывода.</li>
+    </ul>
+   </div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Итог" title="Что вы сделали и как это показать" goal="ответьте на четыре вопроса о проекте">
+  <div slot="intro" class="prose">
+   <p>Это законченная работа для портфолио. Как её оформить:</p>
+   <ul>
+    <li>в Google Sheets: «Настройки доступа» → «Все, у кого есть ссылка» → <b>Читатель</b>;</li>
+    <li>первым листом поставьте «отчёт», в его начале — 3–4 предложения: задача, данные, главный вывод;</li>
+    <li>в описании для портфолио: какие были дефекты данных и как вы их решили — это ценится больше, чем графики.</li>
+   </ul>
+  </div>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { numberAnswer, pickMany } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { $, nf } from '../../lib/dom';
+  import * as P from '../../lib/progress';
+  import { ANSWERS as A, CSV, CONFLICT_ID } from '../../data/project211';
+
+  const L = createLesson();
+
+  /* ---------- шаг 1 ---------- */
+  pickMany($('ex1'), {
+    lessonId: '2.11', exId: 'scope', seed: 2,
+    items: [
+      { q: 'Выручка, число заказов и средний чек за ноябрь', correct: true, why: 'Первый вопрос задания.' },
+      { q: 'Распределение выручки по городам и категориям', correct: true, why: 'Второй вопрос задания.' },
+      { q: 'Доля отменённых заказов', correct: true, why: 'Третий вопрос задания.' },
+      { q: 'Раздел «ограничения данных»', correct: true, why: 'Записан в результате: заказчик должен знать, что было исправлено.' },
+      { q: 'Три вывода и рекомендация', correct: true, why: 'Без выводов отчёт — просто таблица.' },
+      { q: 'Прогноз выручки на декабрь', correct: false, why: 'Этого в задании нет. Делать лишнее вместо нужного — частая ошибка; можно предложить отдельно.' },
+      { q: 'Список клиентов с именами и телефонами', correct: false, why: 'Не нужен для вопросов и нарушает минимизацию данных (урок 1.8). В выгрузке имён и нет.' },
+      { q: 'Сравнение с октябрём', correct: false, why: 'Хорошая идея для рекомендации, но данных за октябрь в задании нет.' },
+    ],
+    hints: ['Сверьтесь с разделами «Вопросы» и «Результат» в задании.'],
+    success: 'Объём работы понятен. Держите задание перед глазами до конца проекта — и сверяйте с ним отчёт перед отправкой.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- шаг 2 ---------- */
+  $('dl').addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + CSV], { type: 'text/csv;charset=utf-8' })); a.download = 'заказы_ноябрь.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  const ext = { checkLabel: 'Сверить число', winTitle: 'Число совпало' };
+  const s2 = new Set<string>(); const d2 = (k: string) => () => { s2.add(k); L.goal(2, s2.size, 2); };
+  const dupSum = A.totalAll + (A.conflictTrue * 10);
+  numberAnswer($('ex2a'), {
+    lessonId: '2.11', exId: 'rows', label: 'Строк:', answer: A.orders, ...ext,
+    wrong: [
+      { v: A.rowsDirty, msg: 'Это число строк до очистки. Удалите полные повторы и строку конфликта с неверной суммой.' },
+      { v: A.orders + 1, msg: 'Осталась одна лишняя строка — скорее всего, вторая строка конфликтного заказа ' + CONFLICT_ID + '.' },
+    ],
+    fallback: 'Сравните с числом уникальных order_id (COUNTUNIQUE): после очистки строк должно быть столько же.',
+    success: `${A.orders} строк = ${A.orders} уникальных заказов. Совпадение этих двух чисел — хороший признак, что повторов не осталось.`, onSolved: d2('a'),
+  });
+  numberAnswer($('ex2b'), {
+    lessonId: '2.11', exId: 'total', label: 'Сумма:', unit: '₸', answer: A.totalAll, ...ext,
+    wrong: [{ v: dupSum, msg: 'В сумму попала строка конфликта с суммой, завышенной в 10 раз. Оставьте верную — по данным источника.' }],
+    fallback: 'Проверьте три вещи: все суммы — числа (нет « ₸»), повторы удалены, у конфликтного заказа оставлена верная сумма.',
+    success: `${nf(A.totalAll)} ₸ по всем заказам. Данные готовы к расчётам.`, onSolved: d2('b'),
+  });
+  L.goal(2, 0, 2);
+
+  /* ---------- шаг 3 ---------- */
+  const s3 = new Set<string>(); const d3 = (k: string) => () => { s3.add(k); L.goal(3, s3.size, 4); };
+  numberAnswer($('ex3a'), {
+    lessonId: '2.11', exId: 'revenue', label: 'Выручка:', unit: '₸', answer: A.revenue, ...ext,
+    wrong: [
+      { v: A.revWithCancel, msg: 'В выручку вошли отменённые заказы. По определению — только «Доставлен» и «В пути».' },
+      { v: A.revWithUnknown, msg: 'В выручку вошли заказы с неизвестным статусом. По определению их не включают.' },
+      { v: A.totalAll, msg: 'Это сумма всех заказов. Выручка — только «Доставлен» и «В пути».' },
+    ],
+    fallback: 'SUMIFS по amount с условием на статус: «Доставлен» плюс «В пути» (две SUMIFS или SUMIF по каждому).',
+    success: `${nf(A.revenue)} ₸ — главная цифра отчёта.`, onSolved: d3('a'),
+  });
+  numberAnswer($('ex3b'), {
+    lessonId: '2.11', exId: 'cancel', label: 'Доля:', unit: '%', answer: A.cancelShare, tol: 0.1, ...ext,
+    wrong: [{ v: Math.round(((A.cancelled + A.unknown) / A.orders) * 1000) / 10, msg: 'Заказы с неизвестным статусом посчитаны как отменённые. По определению — нет.' }, { v: Math.round((A.cancelled / A.revOrders) * 1000) / 10, msg: 'Знаменатель — не все заказы. Доля отмен = отменённые ÷ заказов всего.' }],
+    fallback: 'COUNTIF по статусу «Отменён», делённый на число уникальных заказов.',
+    success: `${A.cancelShare.toLocaleString('ru-RU')}% — ${A.cancelled} из ${A.orders}.`, onSolved: d3('b'),
+  });
+  numberAnswer($('ex3c'), {
+    lessonId: '2.11', exId: 'avg', label: 'Средний чек:', unit: '₸', answer: A.avg, tol: 1, ...ext,
+    wrong: [{ v: Math.round(A.revenue / A.orders), tol: 1, msg: `Выручка поделена на все ${A.orders} заказов. Делить нужно на заказы, вошедшие в выручку: ${A.revOrders}.` }],
+    fallback: 'Выручка ÷ число заказов со статусом «Доставлен» или «В пути».',
+    success: `${nf(A.avg)} ₸ = выручка ÷ ${A.revOrders} заказов.`, onSolved: d3('c'),
+  });
+  numberAnswer($('ex3d'), {
+    lessonId: '2.11', exId: 'leader', label: 'Выручка лидера:', unit: '₸', answer: A.leaderRev, ...ext,
+    fallback: 'Сводная: строки — город, значения — SUM(amount), фильтр — «Доставлен» и «В пути». Проверьте, что все написания Астаны и Алматы сведены к одному.',
+    success: `Лидер — ${A.leaderCity}, ${nf(A.leaderRev)} ₸.`, onSolved: d3('d'),
+  });
+  L.goal(3, 0, 4);
+
+  /* ---------- шаг 4 ---------- */
+  let opened = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = n === all.length ? 'Все критерии отмечены вами. Сравните отчёт с примером разбора ниже.' : `Отмечено ${n} из ${all.length}. Неотмеченные пункты — что стоит доделать.`; L.goal(4, (n === all.length ? 1 : 0) + (opened ? 1 : 0), 2); P.setEx('2.11', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); $('showEx').textContent = ex.hidden ? 'Показать пример разбора' : 'Скрыть пример разбора'; rub(); });
+  rub();
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Почему исходные данные хранят на отдельном нетронутом листе?', o: ['Для объёма файла', 'Чтобы любое исправление можно было проверить и повторить', 'Так требует Google', 'Чтобы было из чего строить графики'], a: 1,
+      e: 'Исходник — эталон. Без него никто, включая вас через месяц, не поймёт, откуда взялась цифра.' },
+    { q: 'Почему средний чек делят на заказы в выручке, а не на все заказы?', o: ['Так проще', 'Числитель и знаменатель должны описывать одни и те же заказы', 'Все заказы делить нельзя', 'Это традиция'], a: 1,
+      e: 'Если в выручке нет отменённых, их нельзя оставлять в знаменателе — средний чек занизится.' },
+    { q: 'Сайт подтвердил шесть контрольных чисел. Можно ли сказать, что проект проверен целиком?', o: ['Да', 'Нет: подтверждены расчёты; отчёт, графики и выводы оцениваются самопроверкой и, лучше, другим человеком', 'Да, если графики красивые', 'Нет, числа ничего не значат'], a: 1,
+      e: 'Числа — необходимое условие, но не достаточное. Попросите знакомого аналитика или наставника посмотреть отчёт — так делают и на работе.' },
+    { q: 'Что ценнее всего описать в портфолио про этот проект?', o: ['Сколько формул использовано', 'Какие дефекты были в данных, как они решены и какой вывод получился', 'Цвета графиков', 'Сколько часов ушло'], a: 1,
+      e: 'Работодатели ищут умение работать с несовершенными данными и делать выводы. Это видно по описанию проблем и решений.' },
+  ], {
+    lessonId: '2.11', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Задание</b>Вопросы, определения, результат — до начала работы.</div><div><b>Очистка</b>Копия, текст, суммы, повторы, конфликты — и запись изменений.</div><div><b>Контроль</b>Сверка чисел на каждом этапе.</div><div><b>Отчёт</b>Выводы с цифрами, рекомендация, ограничения.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l211-hc{color:#dfe6ff}
+ .l211-hc .who{font-size:13px;color:#98a6d6;margin-bottom:6px}
+ .l211-hc p{font-size:16px;line-height:1.5}
+ .l211-hc .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+ .l211-hc .tags span{font-size:12px;padding:3px 10px;border-radius:20px;background:rgba(143,176,255,.2)}
+ .l211-brief{margin-top:20px;max-width:900px}
+ .l211-brief ol,.l211-brief ul{margin:4px 0 0;padding-left:1.3em;display:grid;gap:4px}
+ .l211-h3{margin-top:28px;font-size:20px}
+ .l211-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+ .l211-dict td{padding:4px 8px;font-size:14px;white-space:normal}
+ .l211-src,.l211-steps{margin:4px 0 0;padding-left:1.2em;display:grid;gap:6px;font-size:15px}
+ .l211-grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
+ .l211-rub{margin-top:18px;display:grid;gap:2px}
+ .l211-ex{margin-top:16px}
+ .l211-ex h3{font-size:22px;margin-top:4px}
+ .l211-ex ol,.l211-ex ul{padding-left:1.3em;display:grid;gap:6px;margin:6px 0 0}
+ .l211-kpi{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+ .l211-kpi div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:140px}
+ .l211-kpi b{display:block;font-size:22px}
+ .l211-kpi span{font-size:13px;color:var(--mute)}
+ @media(max-width:900px){.l211-two,.l211-grid4{grid-template-columns:minmax(0,1fr)}}
+</style>

@@ -1,0 +1,252 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Первичный ключ', 'Связь таблиц', 'Факты и справочники', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="1.5" steps={steps} minutes={20}
+  lead="Данные компании хранятся не в одной огромной таблице, а в нескольких связанных: клиенты отдельно, заказы отдельно, товары отдельно. Связывают их <b>ключи</b>. Вы научитесь находить ключи, переходить по связям и замечать «битые» ссылки, из-за которых теряются данные.">
+ <Fragment slot="card">
+  <svg viewBox="0 0 320 150" class="l15-hs" role="img" aria-label="Схема: customers связан с orders, orders связан с order_items, products связан с order_items">
+   <g font-family="JetBrains Mono, monospace" font-size="12" fill="#fff" font-weight="700">
+    <rect x="4" y="10" width="120" height="40" rx="10" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.3)"/><text x="64" y="35" text-anchor="middle">customers</text>
+    <rect x="196" y="10" width="120" height="40" rx="10" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.3)"/><text x="256" y="35" text-anchor="middle">orders</text>
+    <rect x="196" y="100" width="120" height="40" rx="10" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.3)"/><text x="256" y="125" text-anchor="middle">order_items</text>
+    <rect x="4" y="100" width="120" height="40" rx="10" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.3)"/><text x="64" y="125" text-anchor="middle">products</text>
+   </g>
+   <g stroke="#8fb0ff" stroke-width="2"><path d="M124 30H196"/><path d="M256 50V100"/><path d="M124 120H196"/></g>
+   <g font-family="Onest, sans-serif" font-size="11" fill="#c6d3ff"><text x="130" y="24">1</text><text x="184" y="24">∞</text><text x="262" y="64">1</text><text x="262" y="94">∞</text><text x="130" y="114">1</text><text x="184" y="114">∞</text></g>
+  </svg>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Первичный ключ" title="Как однозначно найти строку" goal="проверьте три столбца, включая настоящий ключ" next="связь таблиц">
+  <div slot="intro" class="prose">
+   <p><b>Первичный ключ</b> (primary key) — столбец, по значению которого можно однозначно найти одну строку. У ключа три свойства: значения <b>не повторяются</b>, <b>не бывают пустыми</b> и <b>не меняются</b> со временем.</p>
+   <p>Какой столбец в таблице клиентов подходит на роль ключа? Проверьте кандидатов.</p>
+  </div>
+  <div class="chips" role="group" aria-label="Кандидат в ключи" id="cand" style="margin-top:20px"></div>
+  <div class="colinfo" id="candInfo" aria-live="polite"><span class="tag">проверка</span><span>Выберите столбец — повторы подсветятся в таблице.</span></div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">customers</span><span class="c">11 строк</span></div>
+   <div class="scroll" id="t1"></div>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Связь таблиц" title="Переходите по ключам" goal="пройдите по трём связям" next="факты и справочники">
+  <div slot="intro" class="prose">
+   <p>В таблице заказов не хранится всё о клиенте — только его номер <code class="i">customer_id</code>. Это <b>внешний ключ</b> (foreign key): он ссылается на первичный ключ другой таблицы. Так данные о клиенте хранятся в одном месте, а заказов у него может быть сколько угодно.</p>
+   <p>Нажмите на заказ — найдётся его клиент. Нажмите на клиента — найдутся все его заказы.</p>
+  </div>
+  <div class="l15-two">
+   <div class="tw"><div class="tcap"><span class="mono">orders</span><span class="c">14 заказов за ноябрь</span></div><div class="scroll" id="t2o"></div></div>
+   <div class="tw"><div class="tcap"><span class="mono">customers</span><span class="c">11 клиентов</span></div><div class="scroll" id="t2c"></div></div>
+  </div>
+  <div class="colinfo" id="linkInfo" aria-live="polite"><span class="tag">связь</span><span>Выберите строку в любой из таблиц.</span></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Факты и справочники" title="Два вида таблиц" goal="определите вид всех четырёх таблиц" next="практика">
+  <div slot="intro" class="prose">
+   <p>Таблицы в аналитических базах обычно делятся на два вида:</p>
+   <ul>
+    <li><b>Таблица фактов</b> — события, которые произошли: заказ, оплата, клик. Строк много, их число постоянно растёт. Здесь лежат числа, которые суммируют: суммы, количества.</li>
+    <li><b>Справочник</b> (измерение, dimension) — описание объектов: клиенты, товары, города. Строк меньше, они меняются редко. По ним группируют и фильтруют.</li>
+   </ul>
+   <p>Факт ссылается на справочники внешними ключами. Связь между ними почти всегда <b>«один ко многим»</b>: один клиент — много заказов, один товар — много позиций.</p>
+  </div>
+  <div class="lab">
+   <div class="panel"><p class="ph">Схема магазина — нажмите на связь</p><div id="schema"></div></div>
+   <div class="panel" id="relInfo" aria-live="polite"><p class="ph">Связь</p><p class="mute">Нажмите на линию или подпись связи на схеме.</p></div>
+  </div>
+  <h3 class="l15-h3">Задание: факт или справочник?</h3>
+  <div id="ex3"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Проверьте связи и найдите битые ссылки" goal="решите оба задания" next="проверка">
+  <div slot="intro" class="prose">
+   <p><b>Задание 1.</b> Куда ведёт каждый внешний ключ?</p>
+  </div>
+  <div id="ex4a"></div>
+  <div class="prose" style="margin-top:32px">
+   <p><b>Задание 2.</b> Пришли новые заказы. Если внешний ключ ссылается на клиента, которого нет в справочнике, такой заказ «потеряется» при соединении таблиц: в отчёте по клиентам его не будет. Найдите такие заказы. Справочник клиентов — в шаге 1: номера от C001 до C011.</p>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">orders — новые строки</span><span class="c">5 строк</span></div>
+   <div class="scroll" id="t4"></div>
+  </div>
+  <div id="ex4b"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { table, onTable, type TCol } from '../../lib/table';
+  import { $, esc, plural, replay } from '../../lib/dom';
+  import { orders, ordersLate, customers } from '../../data/shop';
+
+  const L = createLesson();
+  const ccols: TCol[] = [{ k: 'customer_id' }, { k: 'name' }, { k: 'city' }, { k: 'phone' }, { k: 'registered', t: 'date' }];
+
+  /* ---------- шаг 1 ---------- */
+  const CAND: Record<string, string> = {
+    name: 'Имя «Асель Б.» встречается дважды — это два разных человека из Астаны и Алматы. По имени нельзя однозначно найти клиента.',
+    city: 'Города повторяются постоянно: в Астане четыре клиента. Город — свойство, а не ключ.',
+    phone: 'Сейчас телефоны не повторяются. Но человек может сменить номер, а у части клиентов телефона может не быть. Ключ не должен меняться и пустовать.',
+    registered: 'Сейчас даты не повторяются, но это совпадение: завтра два клиента зарегистрируются в один день. Уникальность ключа должна быть гарантирована, а не случайна.',
+    customer_id: 'Номер выдаёт система при регистрации: он уникален, всегда заполнен и никогда не меняется. Это первичный ключ.',
+  };
+  let cand = '';
+  const tried1 = new Set<string>();
+  function draw1() {
+    $('cand').innerHTML = ['name', 'city', 'phone', 'registered', 'customer_id'].map((k) => `<button type="button" class="chip mono" data-c="${k}" aria-pressed="${k === cand}">${k}</button>`).join('');
+    const vals = cand ? customers.map((r: any) => String(r[cand])) : [];
+    const dup = new Set(vals.filter((v, i) => vals.indexOf(v) !== i));
+    $('t1').innerHTML = table(ccols, customers, { hl: cand || null, cell: (k, r: any) => (k === cand && dup.has(String(r[k])) ? 'l15-dup' : null) });
+    if (cand) {
+      const ok = cand === 'customer_id';
+      const unique = dup.size === 0;
+      $('candInfo').innerHTML = `<span class="tag">${ok ? 'ключ' : unique ? 'не надёжно' : 'не ключ'}</span><span><b class="mono">${cand}</b>: ${unique ? 'повторов нет' : `повторяется: ${[...dup].map((d) => `«${esc(d)}»`).join(', ')}`}. ${CAND[cand]}</span>`;
+      replay($('candInfo'));
+    }
+  }
+  $('cand').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-c]'); if (!b) return;
+    cand = b.dataset.c!; tried1.add(cand); draw1();
+    L.goal(1, Math.min(tried1.size - (tried1.has('customer_id') ? 1 : 0), 2) + (tried1.has('customer_id') ? 1 : 0), 3);
+    $('cand').querySelector<HTMLElement>(`[data-c="${cand}"]`)?.focus();
+  });
+  draw1(); L.goal(1, 0, 3);
+
+  /* ---------- шаг 2 ---------- */
+  const allOrders = [...orders, ...ordersLate];
+  let selO: number | null = null, selC: string | null = null;
+  const links = new Set<string>();
+  function draw2() {
+    const cust = selO ? allOrders.find((o) => o.order_id === selO)!.customer_id : selC;
+    $('t2o').innerHTML = table([{ k: 'order_id', t: 'num' }, { k: 'customer_id' }, { k: 'amount', t: 'num' }, { k: 'order_date', t: 'date' }], allOrders,
+      { clickRows: 'order_id', hl: 'customer_id', sel: (r) => (selO ? r.order_id === selO : !!cust && r.customer_id === cust), dim: (r) => !!cust && r.customer_id !== cust, caption: 'Заказы: выберите заказ' });
+    $('t2c').innerHTML = table([{ k: 'customer_id' }, { k: 'name' }, { k: 'city' }], customers,
+      { clickRows: 'customer_id', hl: 'customer_id', sel: (r) => r.customer_id === cust, dim: (r) => !!cust && r.customer_id !== cust, caption: 'Клиенты: выберите клиента' });
+    if (cust) {
+      const c = customers.find((x) => x.customer_id === cust)!;
+      const os = allOrders.filter((o) => o.customer_id === cust);
+      const note = c.name === 'Асель Б.' ? ` Обратите внимание: в справочнике две «Асель Б.» — их различает только ключ.` : '';
+      $('linkInfo').innerHTML = selO
+        ? `<span class="tag">заказ → клиент</span><span>Заказ <b>${selO}</b> → <code class="i">customer_id = '${cust}'</code> → <b>${esc(c.name)}</b>, ${c.city}. У этого клиента ${os.length} ${plural(os.length, 'заказ', 'заказа', 'заказов')} за ноябрь.${note}</span>`
+        : `<span class="tag">клиент → заказы</span><span><b>${esc(c.name)}</b> (${cust}) → ${os.length ? `${os.length} ${plural(os.length, 'заказ', 'заказа', 'заказов')}: ${os.map((o) => o.order_id).join(', ')}` : 'заказов нет'}. Один клиент — много заказов: это связь «один ко многим».${note}</span>`;
+      replay($('linkInfo'));
+    }
+  }
+  onTable($('t2o'), { row: (id) => { selO = +id; selC = null; links.add('o' + id); draw2(); L.goal(2, links.size, 3); $('t2o').querySelector<HTMLElement>(`tr[data-row="${id}"]`)?.focus(); } });
+  onTable($('t2c'), { row: (id) => { selC = id; selO = null; links.add('c' + id); draw2(); L.goal(2, links.size, 3); $('t2c').querySelector<HTMLElement>(`tr[data-row="${id}"]`)?.focus(); } });
+  draw2(); L.goal(2, 0, 3);
+
+  /* ---------- шаг 3 ---------- */
+  const REL: Record<string, string> = {
+    co: '<b>customers → orders</b>, один ко многим. <code class="i">orders.customer_id</code> ссылается на <code class="i">customers.customer_id</code>. У клиента может быть ноль, один или много заказов, но у заказа — ровно один клиент.',
+    oi: '<b>orders → order_items</b>, один ко многим. <code class="i">order_items.order_id</code> ссылается на <code class="i">orders.order_id</code>. В заказе одна или несколько позиций — поэтому в уроке 1.4 сумма заказа «размножалась».',
+    pi: '<b>products → order_items</b>, один ко многим. <code class="i">order_items.product_id</code> ссылается на <code class="i">products.product_id</code>. Один товар покупают во многих заказах; название и категорию храним один раз — в справочнике.',
+  };
+  const box = (x: number, y: number, t: string, sub: string, kind: string) => `<g><rect x="${x}" y="${y}" width="150" height="62" rx="12" fill="var(--card)" stroke="${kind === 'f' ? 'var(--coi)' : 'var(--line)'}" stroke-width="2"/><text x="${x + 75}" y="${y + 27}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="var(--ink)">${t}</text><text x="${x + 75}" y="${y + 47}" text-anchor="middle" font-family="Onest, sans-serif" font-size="12" fill="var(--mute)">${sub}</text></g>`;
+  const rel = (id: string, d: string, lx: number, ly: number, lab: string) => `<g class="l15-rel" data-r="${id}" tabindex="0" role="button" aria-label="Связь ${lab}"><path d="${d}" stroke="transparent" stroke-width="18" fill="none"/><path d="${d}" class="ln" stroke="var(--coi)" stroke-width="2.5" fill="none"/><text x="${lx}" y="${ly}" font-family="Onest, sans-serif" font-size="12" font-weight="600" fill="var(--coi)">${lab}</text></g>`;
+  let relAct = '';
+  const seenRel = new Set<string>();
+  function drawSchema() {
+    $('schema').innerHTML = `<svg viewBox="0 0 440 230" style="width:100%;height:auto;display:block">
+      ${rel('co', 'M160 41 H280', 186, 32, '1 → ∞')}
+      ${rel('oi', 'M355 72 V158', 362, 120, '1 → ∞')}
+      ${rel('pi', 'M160 189 H280', 186, 180, '1 → ∞')}
+      ${box(10, 10, 'customers', 'клиенты', 'd')}${box(280, 10, 'orders', 'заказы', 'f')}${box(280, 158, 'order_items', 'позиции заказов', 'f')}${box(10, 158, 'products', 'товары', 'd')}
+    </svg>`;
+    document.querySelectorAll('.l15-rel').forEach((g) => g.classList.toggle('on', (g as HTMLElement).dataset.r === relAct));
+  }
+  const openRel = (id: string) => { relAct = id; seenRel.add(id); drawSchema(); $('relInfo').innerHTML = `<p class="ph">Связь</p><p>${REL[id]}</p>`; replay($('relInfo')); (document.querySelector(`.l15-rel[data-r="${id}"]`) as HTMLElement | null)?.focus(); };
+  $('schema').addEventListener('click', (e) => { const g = (e.target as Element).closest<HTMLElement>('[data-r]'); if (g) openRel(g.dataset.r!); });
+  $('schema').addEventListener('keydown', (e) => { const g = (e.target as Element).closest<HTMLElement>('[data-r]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openRel(g.dataset.r!); } });
+  drawSchema();
+  classify($('ex3'), {
+    lessonId: '1.5', exId: 'factdim', label: 'Вид таблицы',
+    options: [{ v: 'f', l: 'таблица фактов' }, { v: 'd', l: 'справочник' }],
+    items: [
+      { q: '<code class="i">orders</code> — заказы', a: 'f', why: 'Заказ — событие: он произошёл в момент времени, таких строк каждый день больше. Это факт.', ok: 'Событие с датой и суммой — факт.' },
+      { q: '<code class="i">customers</code> — клиенты', a: 'd', why: 'Клиент — объект, а не событие. По клиентам группируют и фильтруют заказы. Это справочник.', ok: 'Описание объектов — справочник.' },
+      { q: '<code class="i">order_items</code> — позиции заказов', a: 'f', why: 'Позиция — часть события «заказ»: в ней количество и цена, которые суммируют. Это факт.', ok: 'Здесь числа для суммирования: qty, price — факт.' },
+      { q: '<code class="i">products</code> — товары', a: 'd', why: 'Товар — объект каталога с названием и категорией, меняется редко. Это справочник.', ok: 'Каталог товаров — справочник.' },
+    ],
+    hints: ['Спросите: это <b>событие</b>, которое произошло в какой-то момент, или <b>объект</b>, который просто существует?'],
+    success: 'Факты — что произошло, справочники — с кем и с чем. На этом разделении строятся хранилища данных и модели в BI (урок 8.7).',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  /* ---------- шаг 4 ---------- */
+  const solved4 = new Set<string>();
+  const done4 = (k: string) => () => { solved4.add(k); L.goal(4, solved4.size, 2); };
+  classify($('ex4a'), {
+    lessonId: '1.5', exId: 'fk', label: 'Ссылается на таблицу',
+    options: [{ v: 'customers', l: 'customers' }, { v: 'orders', l: 'orders' }, { v: 'products', l: 'products' }],
+    items: [
+      { q: '<code class="i">orders.customer_id</code>', a: 'customers', why: 'По имени столбца видно: это номер клиента. Он ведёт в справочник клиентов.', ok: 'Заказ → клиент.' },
+      { q: '<code class="i">order_items.order_id</code>', a: 'orders', why: 'Позиция принадлежит заказу. order_id ведёт в таблицу заказов.', ok: 'Позиция → заказ.' },
+      { q: '<code class="i">order_items.product_id</code>', a: 'products', why: 'В позиции хранится только номер товара, а название и категория — в справочнике товаров.', ok: 'Позиция → товар.' },
+    ],
+    success: 'Имена внешних ключей обычно совпадают с именами первичных ключей, на которые они ссылаются. Это соглашение помогает читать незнакомые базы.',
+    onSolved: done4('a'),
+  });
+  const newOrders = [
+    { order_id: 1015, customer_id: 'C099', amount: 14200, order_date: '2026-11-28' },
+    { order_id: 1016, customer_id: 'C003', amount: 4500, order_date: '2026-11-28' },
+    { order_id: 1017, customer_id: 'C012', amount: 76500, order_date: '2026-11-29' },
+    { order_id: 1018, customer_id: 'C011', amount: 9800, order_date: '2026-11-29' },
+    { order_id: 1019, customer_id: 'c005', amount: 24700, order_date: '2026-11-30' },
+  ];
+  $('t4').innerHTML = table([{ k: 'order_id', t: 'num' }, { k: 'customer_id' }, { k: 'amount', t: 'num' }, { k: 'order_date', t: 'date' }], newOrders, { hl: 'customer_id' });
+  pickMany($('ex4b'), {
+    lessonId: '1.5', exId: 'orphans',
+    items: [
+      { q: 'Заказ 1015 — <code class="i">C099</code>', correct: true, why: 'Клиента C099 нет в справочнике (там C001–C011). Заказ «повиснет» без клиента.' },
+      { q: 'Заказ 1016 — <code class="i">C003</code>', correct: false, why: 'C003 — Мария П. из Шымкента, клиент есть.' },
+      { q: 'Заказ 1017 — <code class="i">C012</code>', correct: true, why: 'Последний номер в справочнике — C011. Возможно, клиент зарегистрировался, а справочник ещё не обновился — частая причина таких расхождений.' },
+      { q: 'Заказ 1018 — <code class="i">C011</code>', correct: false, why: 'C011 существует — это вторая Асель Б., из Алматы.' },
+      { q: 'Заказ 1019 — <code class="i">c005</code>', correct: true, why: 'Строчная «c» — другой текст, чем «C005». Многие базы сравнивают текст с учётом регистра, и связь не найдётся.' },
+    ],
+    hints: ['Сверяйте каждый номер со справочником из шага 1 знак в знак.', 'Обратите внимание на регистр букв.'],
+    success: 'Записи с «битым» внешним ключом называют сиротами (orphans). Перед отчётом их полезно поискать: иначе часть заказов незаметно пропадёт. Как это сделать в SQL — урок 4.2.',
+    onSolved: done4('b'),
+  });
+  L.goal(4, 0, 2);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Почему телефон — плохой первичный ключ для клиента, даже если сейчас телефоны не повторяются?', o: ['Телефон — это текст', 'Телефон может смениться или отсутствовать, а ключ должен быть всегда и не меняться', 'Телефоны слишком длинные', 'Ключом может быть только число'], a: 1,
+      e: 'Ключ должен быть уникальным, заполненным и постоянным. Сменил человек номер — и все ссылки на него «сломаются».' },
+    { q: 'Что такое внешний ключ?', o: ['Ключ, который хранится в отдельном файле', 'Столбец, который ссылается на первичный ключ другой таблицы', 'Любой столбец с уникальными значениями', 'Пароль от базы данных'], a: 1,
+      e: '<code class="i">orders.customer_id</code> — внешний ключ: по нему из заказа можно найти клиента в <code class="i">customers</code>.' },
+    { q: 'Какая связь между <code class="i">customers</code> и <code class="i">orders</code>?', o: ['Один к одному', 'Один ко многим: у клиента много заказов, у заказа один клиент', 'Многие ко многим', 'Связи нет'], a: 1,
+      e: 'Айгерим С. сделала три заказа за ноябрь, а у каждого заказа ровно один клиент. Это «один ко многим».' },
+    { q: 'В заказе указан <code class="i">customer_id = \'C099\'</code>, а такого клиента нет. Что произойдёт в отчёте «выручка по городам клиентов»?', o: ['Ничего, заказ учтётся', 'Заказ, скорее всего, выпадет из отчёта: город клиента не найдётся', 'Отчёт не построится', 'Город подставится автоматически'], a: 1,
+      e: 'Город берут из справочника клиентов. Если клиент не найден, заказ при соединении таблиц теряется или попадает в «неизвестный город». Сирот проверяют до отчёта.' },
+  ], {
+    lessonId: '1.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Первичный ключ</b>Уникальный, всегда заполнен, не меняется.</div><div><b>Внешний ключ</b>Ссылается на первичный ключ другой таблицы.</div><div><b>Один ко многим</b>Один клиент — много заказов.</div><div><b>Факты и справочники</b>События ссылаются на объекты.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l15-hs{width:100%;height:auto;display:block}
+ .l15-two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px}
+ .l15-two .tw{margin-top:22px}
+ #linkInfo{margin-top:14px}
+ td.l15-dup{background:var(--badb)!important;color:var(--bad);font-weight:700}
+ .l15-rel{cursor:pointer;outline:none}
+ .l15-rel:hover .ln,.l15-rel:focus-visible .ln,.l15-rel.on .ln{stroke-width:5}
+ .l15-rel:focus-visible text{text-decoration:underline}
+ .l15-h3{margin-top:32px;font-size:22px}
+ @media(max-width:900px){.l15-two{grid-template-columns:minmax(0,1fr)}}
+</style>

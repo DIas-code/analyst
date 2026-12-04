@@ -1,0 +1,137 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Порядок выполнения', 'WHERE или HAVING', 'HAVING на практике', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.11" steps={steps} minutes={25}
+  lead="В уроке WHERE вы видели: пишем SELECT → FROM → WHERE, а база выполняет FROM → WHERE → SELECT. С группировкой этапов больше, и от их порядка зависит, где писать условие: на строки — в WHERE, на итоги групп — в HAVING. Пройдите запрос по этапам и посмотрите, что происходит с данными на каждом.">
+ <Fragment slot="card">
+  <ol class="l311-hc"><li>FROM</li><li>WHERE</li><li>GROUP BY</li><li class="on">HAVING</li><li>SELECT</li><li>ORDER BY</li><li>LIMIT</li></ol>
+  <p class="l311-cap">Так база выполняет запрос — не в том порядке, в каком мы его пишем.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Порядок выполнения" title="Запрос по этапам" goal="откройте все семь этапов" next="WHERE или HAVING">
+  <div slot="intro" class="prose">
+   <p>Вопрос: <b>«Два города с наибольшей выручкой без отмен — но только те, где выручка больше 50 000 ₸»</b>. Запрос:</p>
+  </div>
+  <pre class="sql l311-full" id="full"></pre>
+  <p class="prose" style="margin-top:14px">Нажимайте на этапы по порядку выполнения — база покажет промежуточный результат каждого.</p>
+  <div class="l311-pipe" role="tablist" aria-label="Этапы выполнения" id="pipe"></div>
+  <div class="panel" id="stage" role="tabpanel" aria-live="polite"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="WHERE или HAVING" title="Условие на строки и условие на группы" goal="посмотрите три варианта" next="HAVING на практике">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>WHERE</b> работает до группировки и проверяет <b>отдельные строки</b>: «заказ не отменён», «сумма заказа больше 20 000».</li>
+    <li><b>HAVING</b> работает после группировки и проверяет <b>итоги группы</b>: «в городе больше трёх заказов», «выручка города больше 50 000».</li>
+   </ul>
+   <p>Агрегат в WHERE — ошибка: на этапе WHERE групп ещё нет, и считать сумму не из чего.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="HAVING на практике" title="Типичные вопросы с HAVING" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose"><p>HAVING отвечает на вопросы вида «какие группы…»: какие клиенты сделали больше одного заказа, в каких категориях средний чек выше порога. WHERE и HAVING часто стоят в одном запросе.</p></div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Ответьте на вопросы запросами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">В третьем задании порядок строк проверяется.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo, resultTable } from '../../lib/sqleditor';
+  import { runSql, loadDb } from '../../lib/sql';
+  import { $, esc } from '../../lib/dom';
+
+  const L = createLesson();
+  const hl = (s: string) => esc(s).replace(/('[^']*')/g, '<span class="str">$1</span>').replace(/\b(SELECT|FROM|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|SUM|AS|DESC)\b/g, '<span class="kw">$1</span>');
+  const FULL = "SELECT city, SUM(amount) AS revenue\nFROM orders\nWHERE status <> 'Отменён'\nGROUP BY city\nHAVING SUM(amount) > 50000\nORDER BY revenue DESC\nLIMIT 2;";
+  $('full').innerHTML = hl(FULL);
+  const ST = [
+    { k: 'FROM', q: 'SELECT * FROM orders', t: 'База берёт таблицу целиком.' },
+    { k: 'WHERE', q: "SELECT * FROM orders WHERE status <> 'Отменён'", t: 'Отбираются строки: два отменённых заказа выпали. Групп ещё нет.' },
+    { k: 'GROUP BY', q: "SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city", t: 'Строки свернулись в группы — по одной на город. Агрегаты посчитаны для каждой группы.' },
+    { k: 'HAVING', q: "SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city HAVING SUM(amount) > 50000", t: 'Отбираются группы: Караганда с 9 800 ₸ выпала. Это фильтр по итогам — поэтому он после GROUP BY.' },
+    { k: 'SELECT', q: "SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city HAVING SUM(amount) > 50000", t: 'Вычисляются столбцы результата и псевдонимы. Именно поэтому псевдоним revenue нельзя использовать в WHERE: на этапе WHERE его ещё нет.' },
+    { k: 'ORDER BY', q: "SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city HAVING SUM(amount) > 50000 ORDER BY revenue DESC", t: 'Сортировка — после SELECT, поэтому здесь псевдоним revenue уже можно использовать.' },
+    { k: 'LIMIT', q: FULL.replace(/\n/g, ' ').replace(/;$/, ''), t: 'Берутся первые две строки отсортированного результата. Ответ: Шымкент и Алматы.' },
+  ];
+  let act = -1; const seen = new Set<number>();
+  async function drawPipe() {
+    $('pipe').innerHTML = ST.map((s, i) => `<button type="button" role="tab" id="pt${i}" aria-selected="${i === act}" tabindex="${i === Math.max(act, 0) ? 0 : -1}" class="l311-n${i === act ? ' on' : ''}${seen.has(i) ? ' seen' : ''}" data-i="${i}"><span>${i + 1}</span>${s.k}</button>`).join('<span class="l311-ar" aria-hidden="true">→</span>');
+    if (act < 0) { $('stage').innerHTML = '<p class="mute">Нажмите «FROM», чтобы начать.</p>'; return; }
+    const s = ST[act]; const r = await runSql(s.q);
+    if ('message' in r) return;
+    $('stage').innerHTML = `<p class="ph">Этап ${act + 1} из 7 · ${s.k}</p><p>${s.t}</p>` + resultTable(r, `после ${s.k}`);
+  }
+  const open = (i: number, f = false) => { act = i; seen.add(i); drawPipe().then(() => { if (f) $('pt' + i).focus(); }); L.goal(1, seen.size, 7); };
+  $('pipe').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) open(+b.dataset.i!); });
+  $('pipe').addEventListener('keydown', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (!b) return; const i = +b.dataset.i!; if (e.key === 'ArrowRight') { e.preventDefault(); open((i + 1) % 7, true); } if (e.key === 'ArrowLeft') { e.preventDefault(); open((i + 6) % 7, true); } });
+  loadDb().then(drawPipe); L.goal(1, 0, 7);
+
+  demo($('d2'), [
+    { k: 'where', l: 'WHERE: крупные заказы', q: 'SELECT city, COUNT(*) AS big_orders\nFROM orders\nWHERE amount > 20000\nGROUP BY city;', say: () => 'Сначала отобраны заказы дороже 20 000, потом посчитаны по городам. Условие — на каждый заказ.' },
+    { k: 'having', l: 'HAVING: крупные города', q: 'SELECT city, SUM(amount) AS total\nFROM orders\nGROUP BY city\nHAVING SUM(amount) > 20000;', say: () => 'Сначала посчитаны итоги городов, потом отобраны города с суммой больше 20 000. Условие — на группу. Результат другой: здесь выпала только Караганда.' },
+    { k: 'error', l: 'Агрегат в WHERE (ошибка)', q: 'SELECT city, SUM(amount) AS total\nFROM orders\nWHERE SUM(amount) > 20000\nGROUP BY city;', say: () => '' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'count', l: 'Города с 3+ заказами', q: 'SELECT city, COUNT(*) AS orders_count\nFROM orders\nGROUP BY city\nHAVING COUNT(*) >= 3;', say: () => 'Алматы и Астана. Так ищут «активные» группы: клиентов с повторными покупками, товары с частыми заказами.' },
+    { k: 'both', l: 'WHERE и HAVING вместе', q: "SELECT category, ROUND(AVG(amount)) AS avg_check\nFROM orders\nWHERE status <> 'Отменён'\nGROUP BY category\nHAVING AVG(amount) > 20000;", say: () => 'Сначала WHERE убрал отмены, потом HAVING оставил категории со средним чеком выше 20 000.' },
+    { k: 'repeat', l: 'Клиенты с повторными заказами', q: 'SELECT customer_id, COUNT(*) AS orders_count\nFROM orders\nGROUP BY customer_id\nHAVING COUNT(*) > 1;', say: () => 'Ни одного: в этих 10 заказах каждый клиент купил один раз. Пустой результат — тоже ответ. (Повторные заказы появятся во второй половине ноября — урок 1.5.)' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Добавьте <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '3.11', [
+    { id: 'big', title: 'Крупные города', brief: 'Города, где выручка <b>без отмен</b> больше 60 000 ₸: город и <code class="i">revenue</code>.', need: 'Ожидается: 2 строки × 2 столбца: city, revenue', solution: "SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city HAVING SUM(amount) > 60000",
+      hints: ['Отмены убирает WHERE, порог на сумму города — HAVING.', "<code>WHERE status &lt;&gt; 'Отменён' GROUP BY city HAVING SUM(amount) &gt; 60000</code>"], why: (q, r) => col('revenue')(q, r) ?? (r.rows.some((x) => x[0] === 'Астана') ? 'Астана попала в результат — проверьте, что отменённые заказы исключены (WHERE до группировки).' : null), ok: 'Шымкент и Алматы.' },
+    { id: 'cats', title: 'Популярные категории', brief: 'Категории, в которых <b>3 и более заказа</b>: категория и <code class="i">orders_count</code>.', need: 'Ожидается: 2 строки × 2 столбца: category, orders_count', solution: 'SELECT category, COUNT(*) AS orders_count FROM orders GROUP BY category HAVING COUNT(*) >= 3',
+      hints: ['Условие на количество в группе — HAVING COUNT(*) &gt;= 3.'], why: col('orders_count'), ok: 'Электроника и Дом.' },
+    { id: 'top', title: 'Лучшая категория', brief: 'Одна категория с наибольшей выручкой без отмен: категория и <code class="i">revenue</code>.', need: 'Ожидается: 1 строка × 2 столбца: category, revenue', solution: "SELECT category, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY category ORDER BY revenue DESC LIMIT 1", ordered: true,
+      hints: ['Группа → сортировка по выручке по убыванию → LIMIT 1.'], why: (q, r) => col('revenue')(q, r) ?? (r.rows[0]?.[1] === 257400 ? 'Выручка 257 400 включает отменённый смартфон. Добавьте WHERE по статусу.' : null), ok: 'Электроника — 125 400 ₸ без отмен.' },
+  ], ['SELECT', 'FROM', 'orders', 'WHERE', 'GROUP BY', 'HAVING', 'ORDER BY', 'DESC', 'LIMIT', 'COUNT', 'SUM', '(', ')', '*', 'AS', '<>', '>', '>=', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'В каком порядке база выполняет части запроса?', o: ['SELECT, FROM, WHERE, GROUP BY', 'FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT', 'FROM, GROUP BY, WHERE, SELECT', 'Как написано'], a: 1,
+      e: 'Сначала откуда, потом отбор строк, группы, отбор групп, столбцы, сортировка, ограничение.' },
+    { q: 'Где написать «только города с выручкой больше 50 000»?', o: ['WHERE SUM(amount) > 50000', 'HAVING SUM(amount) > 50000', 'ORDER BY SUM(amount) > 50000', 'SELECT SUM(amount) > 50000'], a: 1, code: true,
+      e: 'Это условие на итог группы — HAVING. Агрегат в WHERE — ошибка.' },
+    { q: 'Почему псевдоним из SELECT нельзя использовать в WHERE?', o: ['Это ограничение SQLite', 'WHERE выполняется раньше SELECT — псевдонима ещё нет', 'Псевдонимы работают только в GROUP BY', 'Можно, если в кавычках'], a: 1,
+      e: 'Порядок выполнения: WHERE до SELECT. В ORDER BY псевдоним уже можно — он после SELECT.' },
+    { q: 'Где исключить отменённые заказы в запросе с GROUP BY и HAVING?', o: ['В HAVING', 'В WHERE — до группировки', 'В ORDER BY', 'Нигде, HAVING сделает сам'], a: 1,
+      e: 'Условие на каждый заказ — WHERE. HAVING видит уже группы, а не отдельные заказы.' },
+  ], {
+    lessonId: '3.11', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Порядок</b>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</div><div><b>WHERE</b>Условие на строки.</div><div><b>HAVING</b>Условие на итоги групп.</div><div><b>Псевдонимы</b>Есть с этапа SELECT: в ORDER BY — да, в WHERE — нет.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l311-hc{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;counter-reset:s}
+ .l311-hc li{counter-increment:s;font:600 13px "JetBrains Mono",monospace;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.08);color:#dfe6ff}
+ .l311-hc li::before{content:counter(s) ". ";color:#98a6d6}
+ .l311-hc li.on{background:#fff;color:#1240e0}
+ .l311-cap{margin-top:14px;font-size:14px;color:#c6d3ff}
+ .l311-full{margin-top:14px;max-width:620px}
+ .l311-pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}
+ .l311-n{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-height:44px;font:600 14px "JetBrains Mono",monospace}
+ .l311-n span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--zone);color:var(--coi);font-size:12px}
+ .l311-n.on{background:var(--co);border-color:var(--co);color:#fff}
+ .l311-n.on span{background:#fff;color:#1240e0}
+ .l311-n.seen:not(.on) span{background:var(--okb);color:var(--ok)}
+ .l311-ar{color:var(--mute)}
+ #stage{margin-top:14px}
+</style>

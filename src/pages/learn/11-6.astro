@@ -1,0 +1,118 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Пять минут', 'Слайды', 'Вопросы из зала', 'Тренировка', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="11.6" steps={steps} minutes={30}
+  lead="На совещании у вас пять минут и люди, которые не знают, что такое p-значение, — и не должны знать. Они хотят понять, что случилось и что делать. Устное выступление строят так же, как отчёт: сначала ответ. Каждый слайд — одна мысль, заголовок — вывод. А на вопросы отвечают коротко, отделяя факт от предположения, и не боятся сказать «проверю и вернусь».">
+ <Fragment slot="card">
+  <div class="l116-hc"><span>0:00</span><b>Ответ</b><span>0:30</span><b>2–3 факта</b><span>3:00</span><b>Что делать</b><span>4:00</span><b>Вопросы</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Пять минут" title="План выступления" goal="расставьте части выступления" next="слайды">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Слайды" title="Заголовок — это вывод" goal="оцените пять заголовков" next="вопросы из зала">
+  <div slot="intro" class="prose"><p>Если прочитать только заголовки слайдов подряд, должна получиться вся история (урок 8.9). Заголовок-тема («Выручка по месяцам») заставляет зал самому искать вывод.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Вопросы из зала" title="Директор задаёт вопросы" goal="ответьте на четыре вопроса директора" next="тренировка">
+  <div slot="intro" class="prose"><p>Вы рассказали, что покупателей стало меньше из-за остановки притока новых (урок 9.8). Выберите ответ.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="qa"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Тренировка" title="Расскажите вслух" goal="отметьте пункты после тренировки" next="проверка">
+  <div slot="intro" class="prose"><p>Возьмите отчёт урока 10.8 и расскажите его вслух за 3 минуты — другу или на запись телефона. Послушайте запись.</p></div>
+  <fieldset class="panel l116-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт вас не слышит</legend>
+   <label class="sw"><input type="checkbox"> Решение прозвучало в первые 30 секунд</label>
+   <label class="sw"><input type="checkbox"> Не больше трёх чисел, каждое с пояснением «это значит…»</label>
+   <label class="sw"><input type="checkbox"> Без терминов, которые слушатель не знает (или с объяснением)</label>
+   <label class="sw"><input type="checkbox"> Уложились в 3 минуты</label>
+   <label class="sw"><input type="checkbox"> В конце — что нужно от слушателей: решение, согласие, данные</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems } from '../../lib/exercises';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  orderItems($('ord'), {
+    lessonId: '11.6', exId: 'talk',
+    items: ['Вопрос и ответ одной фразой', 'Два-три факта, которые это доказывают', 'Что предлагаем сделать', 'Что нужно от слушателей', 'Вопросы'],
+    why: ['Зал сразу знает, к чему вы ведёте.', 'Только главное.', 'Рекомендация.', 'Решение, бюджет, данные.', 'Детали — по запросу.'],
+    success: 'Как отчёт: ответ первым.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const O = [{ v: 'concl', l: 'Заголовок-вывод' }, { v: 'topic', l: 'Заголовок-тема' }];
+  classify($('cls'), {
+    lessonId: '11.6', exId: 'titles', label: 'Тип', options: O,
+    items: [
+      { q: 'Выручка по месяцам', a: 'topic', why: { concl: 'Что с выручкой? Вывода нет.' }, ok: 'Лучше: «Выручка ноября упала на 34% — из-за покупателей, а не чека».' },
+      { q: 'Покупателей стало меньше только среди новых', a: 'concl', why: { topic: 'Здесь есть утверждение.' }, ok: 'Вывод.' },
+      { q: 'Анализ каналов', a: 'topic', why: { concl: 'Какой результат анализа?' }, ok: 'Лучше: «Referral окупается втрое быстрее Instagram».' },
+      { q: 'Новый экран оплаты даёт +1,2 п. п. конверсии', a: 'concl', why: { topic: 'Есть результат.' }, ok: 'Вывод.' },
+      { q: 'Результаты', a: 'topic', why: { concl: 'Пустой заголовок.' }, ok: 'Тема.' },
+    ],
+    success: 'Заголовки подряд — вся история.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  const QA = [
+    { q: '«А может, просто сезон?»', o: ['«Нет, это точно не сезон»', '«Проверил: старые покупатели в ноябре покупают даже чаще, чем в октябре. Сезон задел бы всех — а упали только новые»', '«Не знаю»'], a: 1, why: 'Ответ фактом из анализа.' },
+    { q: '«Какие будут продажи в декабре?»', o: ['«Около 3 млн»', '«Прогноз я не делал. Могу оценить к пятнице: при возобновлении рекламы — по октябрьскому сценарию»', '«Это не мой вопрос»'], a: 1, why: 'Не придумывать цифру на ходу: честно и с предложением.' },
+    { q: '«Почему именно реклама?»', o: ['«Это предположение: в данных нет затрат за ноябрь. Подтвердит маркетинг — я им уже написал»', '«Это очевидно»', '«Потому что так сказал маркетинг»'], a: 0, why: 'Факт отделён от гипотезы, указано, кто подтвердит.' },
+    { q: '«Слишком сложно. Что мне делать?»', o: ['Повторить объяснение с самого начала', '«Возобновить рекламу в Google и referral — у них лучшая окупаемость. Нужно ваше согласие на бюджет»', '«Почитайте отчёт»'], a: 1, why: 'Ответ — действие и что нужно от собеседника.' },
+  ];
+  const got = new Map<number, boolean>();
+  $('qa').innerHTML = QA.map((x, i) => `<fieldset class="l116-q"><legend>${x.q}</legend>${x.o.map((o, j) => `<label class="sw"><input type="radio" name="qa${i}" value="${j}"> ${o}</label>`).join('')}<p class="say" id="qs${i}" aria-live="polite"></p></fieldset>`).join('');
+  $('qa').addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement, i = +t.name.slice(2), ok = +t.value === QA[i].a;
+    $(`qs${i}`).innerHTML = `${ok ? '<b class="l116-ok">Хороший ответ.</b>' : '<b class="l116-bad">Есть ответ лучше.</b>'} ${QA[i].why}`;
+    got.set(i, ok); L.goal(3, [...got.values()].filter(Boolean).length, 4);
+  });
+  L.goal(3, 0, 4);
+
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, n === all.length ? 1 : 0, 1); P.setEx('11.6', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Что сказать в первые 30 секунд?', o: ['Как собирали данные', 'Вопрос и ответ', 'Благодарности', 'План выступления'], a: 1,
+      e: 'Внимание зала — в начале.' },
+    { q: 'Сколько чисел на слайде?', o: ['Чем больше, тем лучше', 'Одно-три, каждое с пояснением', 'Ни одного', 'Таблица на 50 строк'], a: 1,
+      e: 'Таблицы — в приложение.' },
+    { q: 'Вопрос, ответа на который вы не знаете. Что делать?', o: ['Придумать', '«Не знаю, проверю и вернусь к вам до пятницы»', 'Перевести тему', 'Промолчать'], a: 1,
+      e: 'Придуманная цифра разрушит доверие ко всему анализу.' },
+    { q: 'Как говорить о p-значении с директором?', o: ['Подробно объяснить', 'Перевести: «эффект надёжный, от +0,2 до +2,1 п. п.»', 'Не упоминать результат', 'Показать формулу'], a: 1,
+      e: 'Говорите на языке решений и денег.' },
+  ], {
+    lessonId: '11.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Начало</b>Ответ за 30 секунд.</div><div><b>Слайды</b>Одна мысль, заголовок — вывод.</div><div><b>Вопросы</b>Факт или гипотеза; «проверю и вернусь».</div><div><b>Финал</b>Что нужно от слушателей.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l116-hc{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;color:#dfe6ff}
+ .l116-hc span{font:12px "JetBrains Mono",monospace;color:#98a6d6}.l116-hc b{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-weight:600}
+ .l116-q{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px;display:grid;gap:4px}
+ .l116-q legend{font-weight:600;padding:0 4px}
+ .l116-ok{color:var(--ok)}.l116-bad{color:var(--bad)}
+ .l116-rub{margin-top:18px;display:grid;gap:2px}
+</style>

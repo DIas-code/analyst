@@ -1,0 +1,113 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['DAU, WAU, MAU', 'Ряд по дням и неделям', 'Липкость', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.4" steps={steps} minutes={25}
+  lead="Сколько людей пользуется приложением? Ответ зависит от окна: за день, за неделю, за месяц. DAU, WAU и MAU — уникальные активные пользователи за день, неделю и месяц. А их отношение показывает привычку: заходят ли люди каждый день или раз в месяц. Для магазина и для мессенджера нормальные значения очень разные.">
+ <Fragment slot="card">
+  <div class="l94-hc"><div><span>средний DAU</span><b>42,6</b></div><div><span>MAU ноября</span><b>395</b></div><div class="w"><span>DAU / MAU</span><b>10,8%</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="DAU, WAU, MAU" title="Уникальные за окно" goal="посмотрите три запроса" next="ряд по дням и неделям">
+  <div slot="intro" class="prose">
+   <p>Активным здесь считаем пользователя с хотя бы одним визитом (определение — урок 9.1). <b>MAU нельзя получить сложением DAU</b>: один человек, заходивший 10 дней, посчитается 10 раз. Уникальность считают по всему окну.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Ряд по дням и неделям" title="Как меняется активность" goal="посмотрите два запроса" next="липкость">
+  <div slot="intro" class="prose"><p>WAU по полным неделям ноября: 218 → 199 → 172 → 162 — активная аудитория тает. А DAU 15 ноября — 27 человек, это минимум месяца (воскресенье).</p></div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="ch"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Липкость" title="DAU / MAU" goal="разберите три продукта" next="практика">
+  <div slot="intro" class="prose">
+   <p><b>Липкость</b> (stickiness) = средний DAU / MAU — какую долю месяца типичный активный пользователь заходит. 10,8% — примерно 3 дня в месяц. Для интернет-магазина это нормально: за покупками не ходят каждый день. Для мессенджера 10% было бы провалом.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Посчитайте активность" goal="решите два задания" next="проверка">
+  <p slot="intro" class="intro">Активность — любое событие в таблице events.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { chartSVG } from '../../lib/chart';
+  import { EVENTS } from '../../data/events';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const NOV = "event_date >= '2026-11-01' AND event_date < '2026-12-01'";
+  demo($('d1'), [
+    { k: 'dau', l: 'DAU по дням', q: `SELECT event_date, COUNT(DISTINCT user_id) AS dau\nFROM events\nWHERE ${NOV}\nGROUP BY event_date\nORDER BY event_date;`, say: () => 'От 27 до 60 активных в день.' },
+    { k: 'mau', l: 'MAU ноября', q: `SELECT COUNT(DISTINCT user_id) AS mau\nFROM events\nWHERE ${NOV};`, say: () => '395 уникальных за месяц.' },
+    { k: 'sum', l: 'Сумма DAU (ошибка)', q: `WITH d AS (\n  SELECT event_date, COUNT(DISTINCT user_id) AS dau\n  FROM events WHERE ${NOV}\n  GROUP BY event_date\n)\nSELECT SUM(dau) AS wrong_mau FROM d;`, say: () => 'Сумма DAU — 1 236: в три раза больше MAU. Каждый вернувшийся пользователь посчитан много раз.' },
+  ], (k) => L.goal(1, k, 3));
+  L.goal(1, 0, 3);
+
+  demo($('d2'), [
+    { k: 'wau', l: 'WAU по неделям', q: `SELECT DATE_TRUNC('week', event_date) AS week, COUNT(DISTINCT user_id) AS wau\nFROM events\nWHERE ${NOV}\nGROUP BY week\nORDER BY week;`, say: () => 'Первая «неделя» — один день 1 ноября (неполная, урок 7.7). Полные недели: 218 → 199 → 172 → 162.' },
+    { k: 'mau3', l: 'MAU по месяцам', q: "SELECT substr(event_date, 1, 7) AS month, COUNT(DISTINCT user_id) AS mau\nFROM events\nGROUP BY month;", say: () => 'Сентябрь — 210 (приложение только запустилось), октябрь — 469, ноябрь — 395. Новые регистрации кончились 1 ноября, и аудитория стала убывать.' },
+  ], (k) => L.goal(2, k, 2));
+  const nov = EVENTS.filter((e) => e.event_date >= '2026-11-01');
+  const days = [...new Set(nov.map((e) => e.event_date))].sort();
+  $('ch').innerHTML = chartSVG({ kind: 'line', labels: days.map((d) => d.slice(8)), values: days.map((d) => new Set(nov.filter((e) => e.event_date === d).map((e) => e.user_id)).size), title: 'DAU в ноябре: аудитория постепенно снижается' });
+  L.goal(2, 0, 2);
+
+  const O = [{ v: 'ok', l: 'Нормально для продукта' }, { v: 'low', l: 'Тревожно низко' }];
+  classify($('cls'), {
+    lessonId: '9.4', exId: 'sticky', label: 'Оценка', options: O,
+    items: [
+      { q: 'Интернет-магазин одежды: DAU/MAU = 10%', a: 'ok', why: { low: 'Одежду не покупают каждый день — несколько визитов в месяц нормальны.' }, ok: 'Норма зависит от продукта.' },
+      { q: 'Мессенджер: DAU/MAU = 10%', a: 'low', why: { ok: 'Мессенджер открывают ежедневно — 10% означает, что им почти не пользуются.' }, ok: 'Для ежедневных продуктов ориентир — 50% и выше.' },
+      { q: 'Сервис доставки продуктов: DAU/MAU = 25%', a: 'ok', why: { low: 'Продукты заказывают 1–2 раза в неделю — четверть месяца это и есть.' }, ok: 'Соответствует частоте потребности.' },
+    ],
+    success: 'Липкость сравнивают с естественной частотой потребности, а не с чужими продуктами.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '9.4', [
+    { id: 'avgdau', title: 'Средний DAU', brief: 'Средний DAU ноября с одним знаком после запятой — <code class="i">avg_dau</code>.', need: 'Ожидается: 1 строка × 1 столбец: avg_dau', solution: `WITH d AS (SELECT event_date, COUNT(DISTINCT user_id) AS dau FROM events WHERE ${NOV} GROUP BY event_date) SELECT ROUND(AVG(dau), 1) AS avg_dau FROM d`,
+      hints: ['Шаг 1 (CTE): DAU по дням. Шаг 2: AVG по дням (урок 4.6).'], why: (q, r) => col('avg_dau')(q, r) ?? (r.rows[0]?.[0] === 395 ? 'Это MAU. Нужно среднее из дневных значений — сначала DAU по дням в CTE.' : null), ok: '42,6 активных в день.' },
+    { id: 'wau', title: 'Самая активная неделя', brief: 'Полная неделя ноября (со 2-го по 29-е) с наибольшим WAU: <code class="i">week</code> (DATE_TRUNC) и <code class="i">wau</code>, одна строка.', need: 'Ожидается: 1 строка × 2 столбца: week, wau', ordered: true, solution: "SELECT DATE_TRUNC('week', event_date) AS week, COUNT(DISTINCT user_id) AS wau FROM events WHERE event_date >= '2026-11-02' AND event_date < '2026-11-30' GROUP BY week ORDER BY wau DESC LIMIT 1",
+      hints: ["Только полные недели: event_date >= '2026-11-02' AND event_date < '2026-11-30'.", 'ORDER BY wau DESC LIMIT 1.'], why: col('wau'), ok: 'Неделя со 2 ноября — 218 активных.' },
+  ], ['WITH', 'AS', 'SELECT', 'FROM', 'events', 'WHERE', 'AND', 'GROUP BY', 'ORDER BY', 'DESC', 'LIMIT', 'DATE_TRUNC', 'COUNT', 'DISTINCT', 'AVG', 'ROUND', '(', ')', '>=', '<', "'…'", ',', ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Можно ли получить MAU, сложив DAU за месяц?', o: ['Да', 'Нет: вернувшиеся пользователи посчитаются много раз', 'Только для магазинов', 'Если делить на 30'], a: 1,
+      e: 'Уникальность считают по всему окну.' },
+    { q: 'Что показывает DAU/MAU?', o: ['Выручку', 'Насколько часто активные пользователи возвращаются — привычку', 'Число регистраций', 'Конверсию'], a: 1,
+      e: 'Липкость: доля месяца, в которую типичный пользователь активен.' },
+    { q: 'Липкость 10% у интернет-магазина — это…', o: ['Катастрофа', 'Нормально: за покупками не ходят каждый день', 'Ошибка данных', 'Рекорд'], a: 1,
+      e: 'Сравнивайте с частотой потребности.' },
+    { q: 'WAU снижается четыре недели подряд, регистраций новых нет. Что проверить?', o: ['Цвет кнопок', 'Удержание: возвращаются ли зарегистрированные (урок 9.5)', 'Средний чек', 'Ничего'], a: 1,
+      e: 'Без притока новых аудитория держится только на удержании.' },
+  ], {
+    lessonId: '9.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>DAU/WAU/MAU</b>Уникальные активные за окно.</div><div><b>Не складывать</b>MAU ≠ ΣDAU.</div><div><b>Липкость</b>DAU/MAU — сравнивать с частотой потребности.</div><div><b>SQL</b>COUNT(DISTINCT user_id) + GROUP BY по окну.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l94-hc{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#dfe6ff}
+ .l94-hc div{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+ .l94-hc .w{grid-column:1/3;background:rgba(143,176,255,.2)}
+ .l94-hc span{font-size:12px;color:#98a6d6}.l94-hc b{font-size:22px;color:#fff}
+</style>

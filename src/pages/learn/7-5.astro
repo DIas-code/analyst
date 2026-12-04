@@ -1,0 +1,121 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['merge', 'Кто потерялся', 'Размножение и concat', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.5" steps={steps} minutes={30}
+  lead="JOIN из раздела 4 в pandas называется merge, а UNION ALL — concat. Ловушки те же, что в SQL: строки без пары молча пропадают, а связь «один ко многим» размножает строки и задваивает суммы. Но в pandas есть два удобных инструмента проверки: indicator показывает, откуда строка, а validate останавливает соединение, если ключи не такие, как вы ожидали.">
+ <Fragment slot="card">
+  <pre class="l75-q">orders.merge(customers,
+    on=<span class="s">"customer_id"</span>,
+    how=<span class="s">"left"</span>,
+    indicator=<span class="kw">True</span>)</pre>
+  <p class="l75-cap">= LEFT JOIN customers USING (customer_id)</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="merge" title="Соединение по ключу" goal="посмотрите пример и ответьте на вопрос" next="кто потерялся">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">left.merge(right, on="ключ")</code> — по умолчанию <b>inner</b>: только строки с парой.</li>
+    <li><code class="i">how="left"</code> — все строки левой таблицы, без пары — пропуски (NaN), как LEFT JOIN.</li>
+    <li>Если ключ называется по-разному: <code class="i">left_on="customer_id", right_on="id"</code>.</li>
+   </ul>
+   <p>Справочник клиентов <a href="/files/customers_month.csv">customers_month.csv</a> неполный: трёх клиентов в нём нет — так часто бывает в реальных данных.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Кто потерялся" title="indicator и пропуски после merge" goal="посмотрите два примера" next="размножение и concat">
+  <div slot="intro" class="prose">
+   <p>Привычка из урока 4.3: сравнивайте число строк до и после. <code class="i">indicator=True</code> добавляет столбец <code class="i">_merge</code>: <code class="i">both</code> — пара нашлась, <code class="i">left_only</code> — только в левой. А в итогах по группам <code class="i">dropna=False</code> показывает группу «пропуск» — иначе её выручка молча исчезнет.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Размножение и concat" title="validate и стопка таблиц" goal="посмотрите три примера" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <ul>
+    <li>Заказы × позиции — «один ко многим»: строк стало больше, сумма заказов задвоилась (урок 4.3).</li>
+    <li><code class="i">validate="one_to_one"</code> или <code class="i">"many_to_one"</code> — заявить, какой должна быть связь. Если ключи не такие, pandas остановится с ошибкой, а не тихо размножит строки.</li>
+    <li><code class="i">pd.concat([a, b], ignore_index=True)</code> — таблицы стопкой, как UNION ALL (урок 4.4).</li>
+   </ul>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Выручка от подписчиков рассылки" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Соедините заказы со справочником клиентов и посчитайте выручку без отмен от клиентов, подписанных на рассылку (<code class="i">subscribed</code> = True).</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  let s1 = 0, c1 = false; const g1 = () => L.goal(1, s1 + (c1 ? 1 : 0), 2);
+  pyDemo($('d1'), [{ k: 'inner', l: 'inner merge', id: '7.5-inner', say: '120 заказов, после соединения — 112. Восемь заказов исчезли без предупреждения: их клиентов нет в справочнике.' }], (n) => { s1 = n; g1(); });
+  classify($('cls'), {
+    lessonId: '7.5', exId: 'how', label: 'Тип соединения', options: [{ v: 'inner', l: 'how="inner"' }, { v: 'left', l: 'how="left"' }],
+    items: [
+      { q: 'Выручка по сегментам клиентов: ни один заказ не должен потеряться', a: 'left', why: { inner: 'inner выбросит 8 заказов клиентов без записи в справочнике.' }, ok: 'left сохранит все заказы; сегмент у части будет пропуском.' },
+      { q: 'Список заказов только тех клиентов, о которых есть данные в справочнике', a: 'inner', why: { left: 'left оставит и заказы без данных о клиенте.' }, ok: 'Здесь нужны только строки с парой.' },
+    ],
+    success: 'Выбор how — это вопрос «кого нельзя потерять».',
+    onSolved: () => { c1 = true; g1(); },
+  });
+  g1();
+  pyDemo($('d2'), [
+    { k: 'left', l: 'indicator', id: '7.5-left', say: '8 строк left_only — все заказы трёх клиентов без записи. Среди них заказ на 142 600 ₸.' },
+    { k: 'seg', l: 'Группа «пропуск»', id: '7.5-segment', say: 'Строка NaN — 217 700 ₸ выручки от клиентов без сегмента. Без dropna=False она бы пропала из отчёта.' },
+  ], (n) => L.goal(2, n, 2));
+  L.goal(2, 0, 2);
+  pyDemo($('d3'), [
+    { k: 'expl', l: 'Размножение', id: '7.5-explode', say: '14 заказов → 18 строк (позиции есть только у 10 заказов). Сумма amount — 770 300 вместо реальных 376 200: задвоение, как в уроке 4.3.' },
+    { k: 'val', l: 'validate', id: '7.5-validate', say: 'MergeError: у одного заказа несколько позиций — связь не «один к одному». Ошибка лучше тихо задвоенной суммы.' },
+    { k: 'concat', l: 'concat', id: '7.5-concat', say: '10 + 4 = 14 строк — половины месяца снова вместе.' },
+  ], (n) => L.goal(3, n, 3));
+  L.goal(3, 0, 3);
+
+  colabTask($('colab'), {
+    lessonId: '7.5', exId: 'subs', title: 'Задание: выручка от подписчиков', label: 'Выручка:', unit: '₸', answer: 1717200,
+    starter: `import pandas as pd\n\norders = pd.read_csv("${SITE}/files/orders_month.csv")\ncustomers = pd.read_csv("${SITE}/files/customers_month.csv")\n\nm = orders.merge(customers, on="customer_id", how="left")\nprint(len(orders), len(m))   # строк должно остаться 120\n\nresult = m.loc[(...) & (...), "amount"].sum()   # без отмен, подписан\nprint(result)`,
+    wrong: [{ v: 2082400, msg: 'Включены отменённые заказы.' }],
+    fallback: 'Условия: (m["status"] != "Отменён") & (m["subscribed"] == True).',
+    success: '1 717 200 ₸ — больше половины выручки от подписчиков. Причину это не доказывает (урок 5.12): подписываются самые активные.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Какой how у merge по умолчанию?', o: ['left', 'inner', 'outer', 'right'], a: 1,
+      e: 'inner — строки без пары пропадают молча.' },
+    { q: 'Как увидеть, какие строки не нашли пару?', o: ['Никак', 'indicator=True и фильтр _merge == "left_only"', 'validate', 'concat'], a: 1,
+      e: 'Аналог WHERE ключ IS NULL после LEFT JOIN.' },
+    { q: 'Зачем validate="many_to_one"?', o: ['Ускорить merge', 'Остановиться с ошибкой, если в правой таблице ключ повторяется', 'Удалить дубли', 'Сделать left join'], a: 1,
+      e: 'Заявленная связь — защита от тихого размножения строк.' },
+    { q: 'Что делает pd.concat([a, b])?', o: ['Соединяет по ключу', 'Ставит таблицы друг под другом', 'Удаляет повторы', 'Считает сумму'], a: 1,
+      e: 'Как UNION ALL.' },
+  ], {
+    lessonId: '7.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>merge</b>on=…, how="inner"/"left".</div><div><b>Проверка</b>Строки до/после, indicator=True.</div><div><b>validate</b>Заявить связь — получить ошибку вместо задвоения.</div><div><b>concat</b>Стопкой, ignore_index=True.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l75-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l75-q .s{color:#7fe3b0}.l75-q .kw{color:#8fb0ff;font-weight:700}
+ .l75-cap{margin-top:10px;font:13px "JetBrains Mono",monospace;color:#c6d3ff}
+</style>

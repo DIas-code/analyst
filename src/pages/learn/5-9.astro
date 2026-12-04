@@ -1,0 +1,154 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Оценка с погрешностью', '100 интервалов', 'Интервал для доли', 'Посчитайте сами', 'Проверка'];
+const T = steps.length;
+import { mean, sd, rng } from '../../lib/stats';
+import { DEC_AMOUNTS } from '../../data/stats';
+// та же выборка, что в карточке урока: lead и карточка показывают одни и те же числа
+const r0 = rng(77); const idx = new Set<number>(); while (idx.size < 100) idx.add(Math.floor(r0() * DEC_AMOUNTS.length));
+const S0 = [...idx].map((i) => DEC_AMOUNTS[i]); const M0 = mean(S0), E0 = 1.96 * sd(S0) / 10;
+const r100 = (v: number) => (Math.round(v / 100) * 100).toLocaleString('ru-RU');
+---
+<Lesson id="5.9" steps={steps} minutes={25}
+  lead={`«Средний чек — ${r100(M0)} ₸» звучит точно, но это среднее одной выборки из 100 заказов, и в другой выборке было бы другое число. Честнее сказать: «средний чек — от ${r100(M0 - E0)} до ${r100(M0 + E0)} ₸ с доверием 95%». Доверительный интервал показывает, насколько можно верить цифре, — и отвечает на вопрос, хватает ли данных для вывода.`}>
+ <Fragment slot="card">
+  <div class="l59-hc">
+   <p>Выборка 100 заказов</p>
+   <div class="ci"><span>{r100(M0 - E0)}</span><b>{r100(M0)} ₸</b><span>{r100(M0 + E0)}</span></div>
+   <p class="m">95%-й доверительный интервал среднего чека</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Оценка с погрешностью" title="Среднее ± 2 стандартные ошибки" goal="возьмите три выборки" next="100 интервалов">
+  <div slot="intro" class="prose">
+   <p>Из урока 5.8: средние выборок распределены почти нормально вокруг истинного среднего со стандартной ошибкой SE = SD / √n. Значит, примерно в 95% выборок их среднее отстоит от истинного не дальше чем на 1,96 SE. Отсюда <b>95%-й доверительный интервал</b>:</p>
+   <p class="l59-f">среднее ± 1,96 × SD / √n</p>
+   <p>SD здесь — стандартное отклонение самой выборки. Для выборок меньше 30 значений берут чуть более широкий множитель из t-распределения — в таблицах это делает <code class="i">CONFIDENCE.T</code>.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts"><button class="btn" type="button" id="one">Новая выборка из 100 заказов</button></div>
+   <div class="l59-kpi" id="oneOut" aria-live="polite"></div>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="100 интервалов" title="Что значит «95%»" goal="постройте 100 интервалов дважды" next="интервал для доли">
+  <div slot="intro" class="prose">
+   <p>Построим 100 интервалов по 100 разным выборкам. Зелёная линия — истинное среднее всех 500 заказов (в жизни оно неизвестно). Интервалы, которые его не накрывают, — красные. «95%» — это про <b>метод</b>: из многих интервалов, построенных так, около 95% накрывают истину. Про один конкретный интервал мы не знаем, повезло ли.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts"><button class="btn" type="button" id="hundred">Построить 100 интервалов</button></div>
+   <div id="ci100" style="margin-top:10px"></div>
+   <p class="say" id="say2" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Интервал для доли" title="Конверсия, доля отмен, доля повторных" goal="подвигайте размер выборки" next="посчитайте сами">
+  <div slot="intro" class="prose">
+   <p>Для доли p по n наблюдениям стандартная ошибка — √(p × (1 − p) / n), интервал — p ± 1,96 × SE. Доля отмен 10%: по 50 заказам и по 5 000 заказам это очень разные по надёжности 10%.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <label for="nR" class="l59-lbl">Заказов в выборке: <b id="nV"></b> (доля отмен в выборке — 10%)</label>
+   <input type="range" id="nR" min="0" max="5" step="1" value="1" aria-describedby="pOut">
+   <div class="l59-kpi" id="pOut" aria-live="polite"></div>
+   <div id="pBar"></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте сами" title="Два интервала" goal="ответьте на два вопроса" next="проверка">
+  <div class="l59-grid">
+   <div class="panel"><p class="ph">144 заказа: среднее 18 000 ₸, SD 12 000 ₸. Половина ширины 95%-го интервала, ₸</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">400 заказов, 40 отмен. Половина ширины 95%-го интервала доли, п.п. (один знак)</p><div id="q2"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { numberAnswer } from '../../lib/exercises';
+  import { mean, sd, rng } from '../../lib/stats';
+  import { DEC_AMOUNTS } from '../../data/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const POP = DEC_AMOUNTS, MU = mean(POP);
+  const draw = (r: () => number, n: number) => { const idx = new Set<number>(); while (idx.size < n) idx.add(Math.floor(r() * POP.length)); return [...idx].map((i) => POP[i]); };
+  const ci = (s: number[]) => { const m = mean(s), se = sd(s) / Math.sqrt(s.length); return { m, lo: m - 1.96 * se, hi: m + 1.96 * se, se }; };
+  const t = (v: number) => nf(Math.round(v / 100) * 100);
+
+  const r1 = rng(31); let ones = 0;
+  $('one').addEventListener('click', () => {
+    const c = ci(draw(r1, 100)); ones++;
+    $('oneOut').innerHTML = `<div><span>среднее выборки</span><b>${t(c.m)} ₸</b></div><div><span>SE = SD / √100</span><b>${nf(Math.round(c.se))} ₸</b></div><div><span>95%-й интервал</span><b>${t(c.lo)} – ${t(c.hi)} ₸</b></div><div><span>накрыл истинное ${nf(Math.round(MU))}?</span><b>${c.lo <= MU && MU <= c.hi ? 'да' : 'нет'}</b></div>`;
+    L.goal(1, Math.min(ones, 3), 3);
+  });
+  L.goal(1, 0, 3);
+
+  const r2 = rng(2026); let runs = 0;
+  $('hundred').addEventListener('click', () => {
+    const cs = Array.from({ length: 100 }, () => ci(draw(r2, 100)));
+    const W = 640, H = 420, l = 16, rr = 16, top = 12, x0 = 12000, x1 = 26000, sx = (v: number) => l + ((Math.min(Math.max(v, x0), x1) - x0) / (x1 - x0)) * (W - l - rr);
+    const rows = cs.map((c, i) => { const y = top + i * 4, hit = c.lo <= MU && MU <= c.hi; return `<line x1="${sx(c.lo)}" y1="${y}" x2="${sx(c.hi)}" y2="${y}" stroke="${hit ? 'color-mix(in srgb,var(--coi) 70%,transparent)' : 'var(--bad)'}" stroke-width="${hit ? 2 : 3}"/>`; }).join('');
+    const ticks = [12000, 16000, 20000, 24000].map((v) => `<text x="${sx(v)}" y="${H - 4}" font-size="11" text-anchor="middle" fill="var(--mute)">${nf(v)}</text>`).join('');
+    const miss = cs.filter((c) => !(c.lo <= MU && MU <= c.hi)).length;
+    $('ci100').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="100 доверительных интервалов; ${100 - miss} накрывают истинное среднее, ${miss} — нет" style="width:100%;height:auto;display:block;font-family:Onest,sans-serif">${rows}<line x1="${sx(MU)}" y1="0" x2="${sx(MU)}" y2="${top + 400}" stroke="var(--ok)" stroke-width="2.5"/>${ticks}</svg>`;
+    runs++;
+    $('say2').textContent = `Накрыли истинное среднее: ${100 - miss} из 100. Не накрыли: ${miss}. ${runs > 1 ? 'Число промахов меняется от раза к разу, но держится около 5.' : 'Постройте ещё раз.'}`;
+    L.goal(2, Math.min(runs, 2), 2);
+  });
+  L.goal(2, 0, 2);
+
+  const NS = [20, 50, 100, 400, 1000, 5000]; const seenP = new Set<number>();
+  const pSim = () => {
+    const n = NS[+($('nR') as HTMLInputElement).value], p = 0.1, se = Math.sqrt((p * (1 - p)) / n), m = 1.96 * se;
+    const lo = Math.max(0, p - m), hi = p + m, f = (v: number) => `${nf(Math.round(v * 1000) / 10)}%`;
+    $('nV').textContent = nf(n);
+    $('pOut').innerHTML = `<div><span>SE доли</span><b>${nf(Math.round(se * 1000) / 10)} п.п.</b></div><div><span>95%-й интервал</span><b>${f(lo)} – ${f(hi)}</b></div><div><span>± половина ширины</span><b>${nf(Math.round(m * 1000) / 10)} п.п.</b></div>`;
+    const sx = (v: number) => 16 + (v / 0.3) * 608;
+    $('pBar').innerHTML = `<svg viewBox="0 0 640 60" role="img" aria-label="Интервал доли отмен от ${f(lo)} до ${f(hi)}" style="width:100%;height:auto;display:block;font-family:Onest,sans-serif"><line x1="16" y1="30" x2="624" y2="30" stroke="var(--line)"/><rect x="${sx(lo)}" y="20" width="${sx(hi) - sx(lo)}" height="20" rx="4" fill="color-mix(in srgb,var(--coi) 45%,transparent)"/><line x1="${sx(p)}" y1="14" x2="${sx(p)}" y2="46" stroke="var(--co)" stroke-width="3"/>${[0, 0.1, 0.2, 0.3].map((v) => `<text x="${sx(v)}" y="58" font-size="11" text-anchor="middle" fill="var(--mute)">${v * 100}%</text>`).join('')}</svg>`;
+    seenP.add(n); L.goal(3, Math.min(seenP.size - 1, 2), 2);
+  };
+  $('nR').addEventListener('input', pSim); pSim();
+
+  let g4 = 0; const d4 = () => L.goal(4, ++g4, 2);
+  numberAnswer($('q1'), { lessonId: '5.9', exId: 'mean', label: '±', unit: '₸', answer: 1960, tol: 41,
+    wrong: [{ v: 1000, msg: 'Это SE = 12 000 / √144 = 1 000. Половина ширины 95%-го интервала — 1,96 × SE.' }, { v: 163, msg: 'Делите SD на корень из n: √144 = 12.', tol: 1 }],
+    success: '1,96 × 12 000 / 12 = 1 960 ₸. Интервал: от 16 040 до 19 960 ₸. (Ответ 2 000 по правилу «±2 SE» тоже засчитан.)', onSolved: d4 });
+  numberAnswer($('q2'), { lessonId: '5.9', exId: 'prop', label: '±', unit: 'п.п.', answer: 2.9, tol: 0.15,
+    wrong: [{ v: 1.5, msg: 'Это SE = √(0,1 × 0,9 / 400) = 1,5 п.п. Половина ширины — 1,96 × SE.', tol: 0.05 }],
+    success: '1,96 × √(0,1 × 0,9 / 400) ≈ 2,9 п.п. Доля отмен — от 7,1% до 12,9%.', onSolved: d4 });
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что означает «95%» в 95%-м доверительном интервале?', o: ['95% данных внутри интервала', 'Метод в 95% случаев даёт интервал, который накрывает истинное значение', 'Среднее верно на 95%', 'Ошибка — 5 ₸'], a: 1,
+      e: 'Это свойство процедуры. Интервал описывает неопределённость среднего, а не разброс отдельных заказов.' },
+    { q: 'Как изменится ширина интервала, если выборку увеличить в 4 раза?', o: ['Уменьшится в 4 раза', 'Уменьшится в 2 раза', 'Не изменится', 'Вырастет'], a: 1,
+      e: 'Ширина ∝ SE ∝ 1/√n.' },
+    { q: 'Конверсия в тесте — 6% по 50 посетителям, интервал 0–12,6%. Вывод?', o: ['Конверсия точно 6%', 'Данных слишком мало: истинная конверсия может быть почти любой в этом диапазоне', 'Конверсия выше 10%', 'Интервал неверный'], a: 1,
+      e: 'Широкий интервал — честный ответ «нужно больше данных».' },
+    { q: 'Как записать результат в отчёт?', o: ['«Средний чек — 18 340 ₸»', '«Средний чек — 18 340 ₸ (95% ДИ: 15 900–20 800 ₸, n = 100)»', '«Средний чек — около 20 000»', '«Средний чек неизвестен»'], a: 1,
+      e: 'Оценка, интервал и размер выборки — полная информация для читателя.' },
+  ], {
+    lessonId: '5.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Интервал</b>Среднее ± 1,96 × SD / √n.</div><div><b>95%</b>Свойство метода: ~95 из 100 интервалов накрывают истину.</div><div><b>Доля</b>p ± 1,96 × √(p(1 − p)/n).</div><div><b>Отчёт</b>Оценка + интервал + n.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l59-hc{color:#dfe6ff}
+ .l59-hc p{margin:0;font-size:13px;color:#98a6d6}.l59-hc p.m{margin-top:8px}
+ .l59-hc .ci{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;border-radius:12px;background:rgba(143,176,255,.2)}
+ .l59-hc .ci span{font:600 14px "JetBrains Mono",monospace;color:#c6d3ff}.l59-hc .ci b{font-size:24px;color:#fff}
+ .l59-f{font:700 18px "JetBrains Mono",monospace;margin:8px 0}
+ .l59-lbl{display:block;font-size:15px;margin-bottom:4px}
+ .l59-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+ .l59-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l59-kpi span{font-size:13px;color:var(--mute)}.l59-kpi b{font-size:18px}
+ .l59-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:18px}
+</style>

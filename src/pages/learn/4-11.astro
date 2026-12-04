@@ -1,0 +1,125 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Стиль', 'Индекс', 'План запроса', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.11" steps={steps} minutes={25}
+  lead="Запрос читают чаще, чем пишут: коллега на ревью, вы сами через месяц. А на рабочих таблицах в миллионы строк важно и то, как быстро он выполняется. Это обзорный урок: правила оформления, что такое индекс и план запроса, и одна привычка, которая действительно ускоряет отчёты, — не оборачивать фильтруемый столбец в функцию.">
+ <Fragment slot="card">
+  <div class="l411-hc">
+   <div><span>WHERE EXTRACT(MONTH FROM order_date) = 11</span><b>SCAN</b><em>перебор всей таблицы</em></div>
+   <div class="ok"><span>WHERE order_date &gt;= '2026-11-01' AND order_date &lt; '2026-12-01'</span><b>SEARCH</b><em>поиск по индексу</em></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Стиль" title="Запрос, который легко читать" goal="посмотрите три варианта" next="индекс">
+  <div slot="intro" class="prose">
+   <p>Единого стандарта нет, но в командах обычно договариваются о похожих правилах:</p>
+   <ul>
+    <li>ключевые слова — заглавными, каждая часть запроса — с новой строки;</li>
+    <li>понятные псевдонимы: <code class="i">o</code> для orders, <code class="i">c</code> для customers, итоги — словами (<code class="i">revenue</code>, а не <code class="i">s1</code>);</li>
+    <li>длинный запрос — шагами через WITH (урок 4.6), а не вложенными подзапросами;</li>
+    <li>комментарий объясняет <b>почему</b>: <code class="i">-- отмены не входят в выручку по договорённости с финансами</code>.</li>
+   </ul>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Индекс" title="Как база находит строки" goal="отметьте верные утверждения" next="план запроса">
+  <div slot="intro" class="prose">
+   <p><b>Индекс</b> — отдельная упорядоченная структура по одному или нескольким столбцам, как алфавитный указатель в конце книги. Без индекса базе, чтобы найти заказы 9 ноября, нужно просмотреть все строки (scan). С индексом по order_date она сразу переходит к нужному месту (search).</p>
+   <p>Индексы создают администраторы и инженеры данных, аналитик чаще их использует, чем создаёт. Но знать, как они работают, нужно: от этого зависит, будет ли ваш запрос считаться секунду или полчаса.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="План запроса" title="Спросите базу, как она будет искать" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p><code class="i">EXPLAIN</code> перед запросом показывает план — как база собирается его выполнять. В учебной SQLite это <code class="i">EXPLAIN QUERY PLAN</code>: <b>SCAN</b> — перебор всей таблицы, <b>SEARCH … USING INDEX</b> — поиск по индексу. В PostgreSQL то же самое называется Seq Scan и Index Scan, а <code class="i">EXPLAIN ANALYZE</code> ещё и выполняет запрос и показывает реальное время.</p>
+   <p>В учебной базе есть индексы по <code class="i">orders.order_date</code> и <code class="i">orders.customer_id</code>. На десяти строках разницы во времени нет — смотрим на сам план.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Перепишите фильтр под индекс" goal="решите два задания" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Запросы верные, но функция над столбцом в WHERE не даёт базе использовать индекс. Перепишите условие диапазоном — полуинтервалом из урока 3.12. Результат должен остаться тем же.</p>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { pickMany } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'ugly', l: 'Как получилось', q: "select o.city,sum(o.amount) s1,count(*) c from orders o where o.status<>'Отменён' group by o.city order by 2 desc", say: () => 'Работает. Но что такое s1 и c? Почему без отмен? Что значит «order by 2»? Через месяц это придётся расшифровывать.' },
+    { k: 'nice', l: 'Как принято', q: "-- Выручка по городам за 1–15 ноября.\n-- Отмены не входят в выручку (определение из урока 1.4).\nSELECT\n  o.city,\n  SUM(o.amount) AS revenue,\n  COUNT(*)      AS orders_count\nFROM orders AS o\nWHERE o.status <> 'Отменён'\nGROUP BY o.city\nORDER BY revenue DESC;", say: () => 'Тот же результат. Комментарий объясняет решение, имена — смысл столбцов, сортировка — по имени, а не по номеру.' },
+    { k: 'cte', l: 'Шагами', q: "WITH valid_orders AS (\n  -- шаг 1: только заказы, которые входят в выручку\n  SELECT city, amount FROM orders WHERE status <> 'Отменён'\n)\nSELECT city, SUM(amount) AS revenue\nFROM valid_orders\nGROUP BY city\nORDER BY revenue DESC;", say: () => 'Каждый шаг назван. Такой запрос легко проверить на ревью и дополнить.' },
+  ], (k) => L.goal(1, k, 3));
+  L.goal(1, 0, 3);
+
+  pickMany($('pick'), {
+    lessonId: '4.11', exId: 'index', seed: 4,
+    items: [
+      { q: 'Индекс ускоряет поиск строк по условию на проиндексированный столбец', correct: true, why: 'Это его главная задача.' },
+      { q: 'Индекс помогает при соединении таблиц по ключу', correct: true, why: 'JOIN по customer_id быстрее, если по нему есть индекс.' },
+      { q: 'Индексы бесплатны: чем их больше, тем лучше', correct: false, why: 'Каждый индекс занимает место и замедляет запись: при вставке строки обновляются все индексы таблицы.' },
+      { q: 'Условие WHERE EXTRACT(MONTH FROM order_date) = 11 использует индекс по order_date', correct: false, why: 'Индекс упорядочен по самим датам, а не по результату функции. База вынуждена вычислить функцию для каждой строки — перебор.' },
+      { q: 'Индекс меняет результат запроса', correct: false, why: 'Индекс влияет только на скорость. Результат тот же.' },
+      { q: 'Диапазон order_date >= … AND order_date < … может использовать индекс по order_date', correct: true, why: 'Сравнение самого столбца с границами — ровно то, для чего индекс упорядочен.' },
+    ],
+    success: 'Главная практическая привычка: в WHERE сравнивайте сам столбец, а не результат функции от него.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  demo($('d3'), [
+    { k: 'scan', l: 'Без индекса', q: "EXPLAIN QUERY PLAN\nSELECT * FROM orders WHERE city = 'Алматы';", say: () => 'SCAN orders — перебор: индекса по city нет.' },
+    { k: 'search', l: 'По индексу', q: "EXPLAIN QUERY PLAN\nSELECT * FROM orders\nWHERE order_date >= '2026-11-09' AND order_date < '2026-11-16';", say: () => 'SEARCH orders USING INDEX idx_orders_date — база идёт прямо к нужному диапазону дат.' },
+    { k: 'func', l: 'Функция над столбцом', q: "EXPLAIN QUERY PLAN\nSELECT * FROM orders\nWHERE DATE_TRUNC('week', order_date) = '2026-11-09';", say: () => 'Снова SCAN: индекс есть, но условие на результат функции. Тот же ответ, а на миллионах строк — в разы медленнее.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(3, 0, 3);
+
+  const noFunc = (q: string) => { const w = q.match(/\bwhere\b([\s\S]*)$/i)?.[1] ?? ''; return /\b(extract|date_trunc|date_part|strftime|substr)\s*\(/i.test(w) ? 'В WHERE по-прежнему функция над датой — индекс не используется. Сравните сам столбец с границами: <code>&gt;=</code> начало и <code>&lt;</code> начало следующего периода.' : null; };
+  sqlTasks($('tasks'), '4.11', [
+    { id: 'week', title: 'Заказы второй недели', start: "SELECT order_id, order_date, amount\nFROM orders\nWHERE DATE_TRUNC('week', order_date) = '2026-11-09';", brief: 'Те же заказы недели с 9 ноября, но условие должно сравнивать сам столбец <code class="i">order_date</code>.', need: 'Ожидается: 5 строк × 3 столбца: order_id, order_date, amount', solution: "SELECT order_id, order_date, amount FROM orders WHERE order_date >= '2026-11-09' AND order_date < '2026-11-16'", require: noFunc,
+      hints: ["Неделя с понедельника 9 ноября — это с '2026-11-09' и до '2026-11-16', не включая."], ok: 'Результат тот же, а план — SEARCH по индексу. Проверьте сами: допишите EXPLAIN QUERY PLAN перед своим запросом в редакторе.' },
+    { id: 'year', title: 'Новые клиенты', start: "SELECT customer_id, name, registered\nFROM customers\nWHERE EXTRACT(YEAR FROM registered) = 2026;", brief: 'Клиенты, зарегистрированные в 2026 году. Перепишите условие без функции над <code class="i">registered</code>.', need: 'Ожидается: 6 строк × 3 столбца: customer_id, name, registered', solution: "SELECT customer_id, name, registered FROM customers WHERE registered >= '2026-01-01' AND registered < '2027-01-01'", require: noFunc,
+      hints: ["2026 год — с '2026-01-01' и до '2027-01-01', не включая."], why: (q, r) => (r.rows.length === 5 ? 'Пять клиентов — потерян один. Проверьте границы: правая — начало 2027 года, «меньше», а не «меньше или равно 31 декабря» с временем.' : null), ok: 'Шесть клиентов. Тот же приём для года, месяца и недели — одна привычка на все периоды.' },
+  ], ['WHERE', '>=', '<', 'AND', "'…'"], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что такое индекс в базе данных?', o: ['Копия таблицы', 'Упорядоченная структура по столбцу, которая ускоряет поиск', 'Номер строки', 'Права доступа'], a: 1,
+      e: 'Как алфавитный указатель в книге: не нужно листать всё подряд.' },
+    { q: 'Какое условие лучше использует индекс по order_date?', o: ["EXTRACT(MONTH FROM order_date) = 11", "order_date >= '2026-11-01' AND order_date < '2026-12-01'", "DATE_TRUNC('month', order_date) = '2026-11-01'", "order_date LIKE '2026-11%'"], a: 1, code: true,
+      e: 'Сравнение самого столбца с границами — диапазон по индексу.' },
+    { q: 'Что показывает EXPLAIN?', o: ['Результат запроса', 'План: как база собирается выполнять запрос', 'Ошибки', 'Историю запросов'], a: 1,
+      e: 'Seq Scan / SCAN — перебор, Index Scan / SEARCH — поиск по индексу.' },
+    { q: 'Какой комментарий полезнее?', o: ['-- считаем сумму', '-- отмены не входят в выручку по договорённости с финансами', '-- запрос', '-- TODO'], a: 1,
+      e: 'Что делает код, видно из кода. Комментарий объясняет решение и его причину.' },
+  ], {
+    lessonId: '4.11', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Стиль</b>Части с новой строки, понятные имена, шаги через WITH.</div><div><b>Комментарий</b>Объясняет «почему».</div><div><b>Индекс</b>Ускоряет поиск, не меняет результат, замедляет запись.</div><div><b>WHERE</b>Сравнивайте столбец, а не функцию от него.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l411-hc{display:grid;gap:8px}
+ .l411-hc div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px;border-radius:10px;background:rgba(255,120,120,.12);color:#dfe6ff}
+ .l411-hc div.ok{background:rgba(127,227,176,.12)}
+ .l411-hc span{grid-column:1/3;font:12px "JetBrains Mono",monospace;color:#c6d3ff;overflow-wrap:anywhere}
+ .l411-hc b{font:700 16px "JetBrains Mono",monospace;color:#fff}.l411-hc em{font-style:normal;font-size:12px;color:#98a6d6;align-self:center}
+</style>

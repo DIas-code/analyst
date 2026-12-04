@@ -1,0 +1,286 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Ячейки и диапазоны', 'Значение и формат', 'Импорт CSV', 'В Google Sheets', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="2.1" steps={steps} minutes={25}
+  lead="Таблицы — первый рабочий инструмент аналитика: в них быстро проверяют гипотезу, считают итог, отправляют результат коллегам. Вы научитесь ориентироваться в листе по адресам, отличать значение от того, как оно показано, и загружать выгрузку CSV так, чтобы числа остались числами.">
+ <Fragment slot="card">
+  <div class="l21-hc">
+   <div class="l21-hbar"><span>E5</span><span>fx</span><span>132000</span></div>
+   <div class="l21-hg">
+    <span></span><span>D</span><span>E</span>
+    <span>4</span><span>Одежда</span><span class="n">18 500 ₸</span>
+    <span>5</span><span>Электроника</span><span class="n on">132 000 ₸</span>
+   </div>
+  </div>
+  <p class="l21-cap">В ячейке хранится 132000, а показано «132 000 ₸» — это формат.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Ячейки и диапазоны" title="Адрес ячейки и диапазон" goal="выполните три задания на адреса" next="значение и формат">
+  <div slot="intro" class="prose">
+   <p>Лист таблицы — сетка: <b>столбцы</b> обозначены буквами (A, B, C…), <b>строки</b> — числами. Адрес ячейки — буква столбца и номер строки: <code class="i">E5</code> — столбец E, строка 5. <b>Диапазон</b> — прямоугольник ячеек, записывается через двоеточие: <code class="i">E2:E11</code> — все ячейки столбца E со 2-й по 11-ю строку.</p>
+   <p>Ниже — учебная мини-таблица с заказами из раздела 1. Ею можно управлять мышью или с клавиатуры: нажмите на любую ячейку или перейдите к таблице клавишей Tab и двигайтесь стрелками.</p>
+  </div>
+  <ol class="l21-tasks" id="tasks1"></ol>
+  <div id="grid1"></div>
+  <p class="gnote" id="note1"></p>
+ </Step>
+
+ <Step n={2} total={T} kicker="Значение и формат" title="Что хранится и что показано" goal="примените три разных формата и найдите число, сохранённое как текст" next="импорт CSV">
+  <div slot="intro" class="prose">
+   <p>В ячейке хранится <b>значение</b>, а на экране — его <b>формат</b>. Формат меняет только вид: «48900», «48 900,00», «48 900 ₸» — одно и то же число. Строка формул над таблицей всегда показывает настоящее значение.</p>
+  </div>
+  <div class="lab">
+   <div class="panel">
+    <p class="ph">Формат ячейки B2</p>
+    <div class="chips" role="group" aria-label="Формат ячейки B2" id="fmts"></div>
+    <p class="say" id="fmtSay"></p>
+   </div>
+   <div id="grid2a"></div>
+  </div>
+  <div class="prose" style="margin-top:28px">
+   <p><b>Как заметить число-текст.</b> В таблицах числа по умолчанию прижаты к правому краю ячейки, текст — к левому. Если число «прилипло» влево, скорее всего, оно сохранено как текст, и функция суммы его пропустит.</p>
+   <p>Ниже сумма столбца меньше, чем должна быть. Найдите ячейку, которая выбивается, и выберите её.</p>
+  </div>
+  <div id="grid2b"></div>
+  <div id="out2" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Импорт CSV" title="Как выгрузка превращается в таблицу" goal="найдите настройки, при которых таблица загрузится правильно" next="практика в Google Sheets">
+  <div slot="intro" class="prose">
+   <p><b>CSV</b> (comma-separated values) — простой текстовый файл: одна строка — одна запись, значения разделены знаком. Учётные системы вроде 1С часто выгружают CSV с <b>точкой с запятой</b> между столбцами и <b>запятой</b> в дробных числах — так принято в Казахстане и России.</p>
+   <p>При импорте таблица должна понять две вещи: каким знаком разделены столбцы и по каким правилам читать числа и даты. Первое выбирают в окне импорта, второе — в <b>региональных настройках</b> таблицы. Попробуйте разные комбинации.</p>
+  </div>
+  <div class="lab">
+   <div>
+    <p class="ph">Файл платежи.csv — как он выглядит внутри</p>
+    <pre class="sql l21-csv" id="csvRaw"></pre>
+   </div>
+   <div class="panel">
+    <p class="ph">Тип разделителя</p>
+    <div class="chips" role="group" aria-label="Тип разделителя" id="sep"></div>
+    <p class="ph" style="margin-top:16px">Региональные настройки таблицы</p>
+    <div class="chips" role="group" aria-label="Региональные настройки" id="loc"></div>
+   </div>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">результат импорта</span><span class="c" id="impSum"></span></div>
+   <div class="scroll" id="imp"></div>
+  </div>
+  <div id="impSay" aria-live="polite" style="margin-top:12px"></div>
+  <p class="note">Это упрощённая модель импорта: она показывает главные ошибки, но не повторяет Google Sheets во всех деталях.</p>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика в Google Sheets" title="Загрузите настоящую выгрузку" goal="введите итог, посчитанный в Google Sheets или Excel" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Теперь то же самое в настоящем инструменте. Нужен аккаунт Google; можно сделать то же в Excel.</p>
+   <ol class="l21-how">
+    <li><button type="button" class="btn" id="dl">Скачать платежи_декабрь.csv</button> <span class="note" style="margin:0 0 0 8px">12 строк, 0,5 КБ</span></li>
+    <li>Создайте новую таблицу на <span class="mono">sheets.new</span>. Откройте <b>Файл → Настройки</b> и выберите региональные настройки <b>Казахстан</b>.</li>
+    <li><b>Файл → Импорт → Загрузка</b>, выберите файл. Место импорта — «Заменить текущий лист», тип разделителя — <b>«Другой»</b> со знаком <b>;</b> (или «Определить автоматически», если столбцы разделятся сами), флажок «Преобразовывать текст в числа, даты и формулы» оставьте включённым.</li>
+    <li>Проверьте: суммы и даты прижаты вправо. В пустую ячейку под суммами введите <code class="i">=SUM(D2:D13)</code>.</li>
+    <li>Введите полученный итог ниже. Копейки не округляйте — в Казахстане это тиыны.</li>
+   </ol>
+   <p class="note">В Excel: <b>Данные → Из текста/CSV</b>, разделитель «Точка с запятой», кодировка — UTF-8. Если суммы загрузились текстом, в редакторе Power Query задайте столбцу тип «Десятичное число» с локалью «Русский (Казахстан)».</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><p class="ph">Ответ</p><div id="ex4"></div></div>
+  <div class="extool">
+   <h4>Что проверяет сайт</h4>
+   <ul>
+    <li><span class="yes">Проверяется:</span> введённое число совпадает с итогом файла с точностью до тиына.</li>
+    <li><span class="no">Не проверяется:</span> ваш файл в Google Sheets — сайт его не видит. Правильные ли там форматы, решаете вы сами по списку ниже.</li>
+   </ul>
+   <p style="margin-top:10px"><b>Самопроверка:</b> суммы и даты выровнены по правому краю; в датах стоит декабрь, а не 12-й день другого месяца; в итоге видна дробная часть ,5.</p>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { numberAnswer } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { createGrid, GRID_NOTE, show, type Fmt } from '../../lib/grid';
+  import { addr } from '../../lib/formula';
+  import { $, esc, msg, nf } from '../../lib/dom';
+  import { orders } from '../../data/shop';
+
+  const L = createLesson();
+  const head = ['order_id', 'customer', 'city', 'category', 'amount', 'status', 'order_date'];
+  const ruDate = (d: string) => d.split('-').reverse().join('.');
+  const data = [head, ...orders.map((o) => [o.order_id, o.customer, o.city, o.category, o.amount, o.status, ruDate(o.order_date)])];
+
+  /* ---------- шаг 1 ---------- */
+  const TASKS = [
+    { t: 'Выберите ячейку с суммой заказа <b>1004</b>.', ok: (s: any) => s.r === s.r2 && s.c === s.c2 && addr(s.r, s.c) === 'E5', done: 'E5: заказ 1004 — пятая строка (первая занята заголовками), сумма — столбец E.' },
+    { t: 'Перейдите к ячейке <b>C7</b>: введите адрес в поле слева от строки формул и нажмите Enter. Чей это город?', ok: (s: any) => s.r === s.r2 && s.c === s.c2 && addr(s.r, s.c) === 'C7', done: 'C7 — «Караганда», город Тимура А. (заказ 1006). Поле адреса помогает в больших листах, где тысячи строк.' },
+    { t: 'Выделите диапазон <b>всех сумм заказов</b> без заголовка: щёлкните по первой и с Shift — по последней или используйте Shift + стрелки.', ok: (s: any) => Math.min(s.c, s.c2) === 4 && Math.max(s.c, s.c2) === 4 && Math.min(s.r, s.r2) === 1 && Math.max(s.r, s.r2) === 10, done: 'Диапазон E2:E11. Внизу таблицы видна сумма выделенного — 376 200. Так быстро проверяют итог, не написав ни одной формулы.' },
+  ];
+  const doneT = new Set<number>();
+  function paintTasks() {
+    $('tasks1').innerHTML = TASKS.map((t, i) => `<li class="${doneT.has(i) ? 'ok' : ''}"><span class="l21-ti" aria-hidden="true">${doneT.has(i) ? '✓' : i + 1}</span><span>${t.t}${doneT.has(i) ? `<small>${t.done}</small>` : ''}</span></li>`).join('');
+  }
+  const g1 = createGrid($('grid1'), {
+    rows: 11, cols: 7, data, header: true, label: 'Таблица заказов', locked: () => true, fmt: { 'E2:E11': 'auto' },
+    onSelect: () => { TASKS.forEach((t, i) => { if (t.ok(g1.sel)) doneT.add(i); }); paintTasks(); L.goal(1, doneT.size, 3); },
+  });
+  $('note1').textContent = GRID_NOTE + ' В этом шаге данные заблокированы: изменять их не нужно.';
+  paintTasks(); L.goal(1, 0, 3);
+
+  /* ---------- шаг 2а: форматы ---------- */
+  const FMTS: { f: Fmt; l: string; say: string }[] = [
+    { f: 'auto', l: 'Автоматически', say: 'Без формата число показано как есть: 48900.' },
+    { f: 'num', l: 'Число', say: 'Разделитель тысяч и два знака после запятой. Значение то же — 48900.' },
+    { f: 'cur', l: 'Валюта ₸', say: 'Добавлен знак тенге. Это по-прежнему число: его можно складывать.' },
+    { f: 'pct', l: 'Процент', say: 'Процентный формат умножает показ на 100: 48900 выглядит как 4 890 000%. Значение не изменилось — поэтому долю 10% хранят как 0,1.' },
+    { f: 'date', l: 'Дата', say: 'Дата в таблицах — это номер дня, отсчитанный от 30.12.1899. Число 48900 как дата — 17.11.2033. Поэтому даты можно вычитать: разница — число дней.' },
+    { f: 'text', l: 'Текст', say: 'Формат «Текст» прижимает значение влево. Если задать его до ввода, число сохранится как текст — и перестанет участвовать в расчётах.' },
+  ];
+  let fcur: Fmt = 'auto';
+  const tried2 = new Set<Fmt>();
+  let foundText = false;
+  const g2a = createGrid($('grid2a'), { rows: 3, cols: 2, data: [['показатель', 'значение'], ['сумма заказа 1001', '48900'], ['', '']], header: true, label: 'Ячейка для форматов', locked: () => true });
+  g2a.select(1, 1, 1, 1, false);
+  function draw2a() {
+    $('fmts').innerHTML = FMTS.map((x) => `<button type="button" class="chip" data-f="${x.f}" aria-pressed="${x.f === fcur}">${x.l}</button>`).join('');
+    $('fmtSay').innerHTML = FMTS.find((x) => x.f === fcur)!.say + ` <b>Строка формул:</b> <code class="i">${g2a.raw(1, 1)}</code>.`;
+  }
+  $('fmts').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f]'); if (!b) return;
+    fcur = b.dataset.f as Fmt; g2a.setFmt(1, 1, fcur); g2a.select(1, 1, 1, 1, false);
+    if (fcur !== 'auto') tried2.add(fcur);
+    draw2a(); goal2();
+    $('fmts').querySelector<HTMLElement>(`[data-f="${fcur}"]`)?.focus();
+  });
+  draw2a();
+
+  /* ---------- шаг 2б: число-текст ---------- */
+  const amounts = orders.slice(0, 6).map((o) => [String(o.order_id), o.order_id === 1005 ? "'24700" : String(o.amount)]);
+  const g2b = createGrid($('grid2b'), {
+    rows: 9, cols: 2, header: true, label: 'Суммы заказов, одна сохранена как текст', locked: () => true,
+    data: [['order_id', 'amount'], ...amounts, ['', ''], ['итого', '=SUM(B2:B7)']],
+    onSelect: () => {
+      const s = g2b.sel;
+      if (s.r !== s.r2 || s.c !== s.c2) return;
+      if (s.r === 5 && s.c === 1) {
+        foundText = true;
+        $('out2').innerHTML = msg('ok', 'Нашли', `B6 — заказ 1005: «24700» прижат влево, это текст. Функция SUM его пропустила: итог ${nf(215400)} вместо ${nf(240100)}. В Google Sheets такую ячейку исправляют, заново введя число, или формулой <code>=VALUE(B6)</code>.`);
+        goal2();
+      } else if (s.c === 1 && s.r >= 1 && s.r <= 6) {
+        $('out2').innerHTML = msg('wn', 'Эта сумма в порядке', `${addr(s.r, s.c)} прижата к правому краю — это число. Ищите значение, прижатое влево.`);
+      }
+    },
+  });
+  function goal2() { L.goal(2, (tried2.size >= 3 ? 1 : 0) + (foundText ? 1 : 0), 2); }
+  goal2();
+
+  /* ---------- шаг 3: импорт ---------- */
+  const CSV3 = 'payment_id;date;city;amount\nP-501;01.12.2026;Алматы;48900,00\nP-502;01.12.2026;Астана;6200,50\nP-503;02.12.2026;Шымкент;18500,00\nP-504;02.12.2026;Астана;132000,00';
+  $('csvRaw').textContent = CSV3;
+  let sep = 'auto-comma', loc = 'us';
+  const seen3 = { wrong: false, right: false };
+  function parseCell(s: string, locale: string): { v: string; num: boolean } {
+    if (locale === 'kz' && /^\d+(,\d+)?$/.test(s)) return { v: (+s.replace(',', '.')).toLocaleString('ru-RU', { minimumFractionDigits: 2 }), num: true };
+    if (locale === 'kz' && /^\d{2}\.\d{2}\.\d{4}$/.test(s)) return { v: s, num: true };
+    if (locale === 'us' && /^\d+(\.\d+)?$/.test(s)) return { v: s, num: true };
+    return { v: s, num: false };
+  }
+  function draw3() {
+    $('sep').innerHTML = [['auto-comma', 'Запятая'], ['semi', 'Точка с запятой']].map(([k, l]) => `<button type="button" class="chip" data-s="${k}" aria-pressed="${k === sep}">${l}</button>`).join('');
+    $('loc').innerHTML = [['us', 'США'], ['kz', 'Казахстан']].map(([k, l]) => `<button type="button" class="chip" data-l="${k}" aria-pressed="${k === loc}">${l}</button>`).join('');
+    const lines = CSV3.split('\n');
+    const rows = lines.map((ln) => ln.split(sep === 'semi' ? ';' : ','));
+    const w = Math.max(...rows.map((r) => r.length));
+    let total = 0, numericAmounts = 0;
+    const body = rows.slice(1).map((r) => `<tr>${Array.from({ length: w }, (_, j) => {
+      const s = r[j] ?? '';
+      const p = parseCell(s, loc);
+      if (sep === 'semi' && j === 3 && p.num) { total += +s.replace(',', '.'); numericAmounts++; }
+      return `<td class="${p.num ? 'r l21-num' : 'l21-txt'}">${esc(p.v)}</td>`;
+    }).join('')}</tr>`).join('');
+    const hdr = rows[0];
+    $('imp').innerHTML = `<table><thead><tr>${Array.from({ length: w }, (_, j) => `<th><span class="cn">${esc(hdr[j] ?? '')}</span></th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+    let say: string, kind: 'ok' | 'wn' | 'bad';
+    if (sep !== 'semi') { kind = 'bad'; say = '<b>Столбцы не разделились.</b> Файл разделён точкой с запятой, а импорт искал запятые. Запятые нашлись только внутри сумм — «48900,00» разрезана на два столбца, а всё остальное слиплось в первом.'; seen3.wrong = true; }
+    else if (loc === 'us') { kind = 'wn'; say = '<b>Столбцы разделились, но суммы и даты остались текстом</b> — они прижаты влево. В американских настройках дробная часть отделяется точкой, а дата пишется как месяц/день/год. «48900,00» и «01.12.2026» не распознаны. Сумма такого столбца — 0.'; seen3.wrong = true; }
+    else { kind = 'ok'; say = '<b>Всё распознано.</b> Суммы и даты прижаты вправо — это числа и даты. Можно считать.'; seen3.right = true; }
+    $('impSay').innerHTML = msg(kind, kind === 'ok' ? 'Таблица загружена правильно' : 'Что-то не так', say);
+    $('impSum').innerHTML = sep === 'semi' ? `сумма столбца amount: <b>${(numericAmounts ? total : 0).toLocaleString('ru-RU', { minimumFractionDigits: 2 })}</b>` : 'суммы не распознаны';
+    L.goal(3, +seen3.wrong + +(seen3.right && seen3.wrong), 2);
+  }
+  document.querySelector('#s3 .lab')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-s],[data-l]'); if (!b) return;
+    if (b.dataset.s) sep = b.dataset.s; else loc = b.dataset.l!;
+    draw3();
+    document.querySelector<HTMLElement>(b.dataset.s ? `[data-s="${sep}"]` : `[data-l="${loc}"]`)?.focus();
+  });
+  draw3();
+
+  /* ---------- шаг 4: внешний инструмент ---------- */
+  const CSV4 = ['payment_id;date;city;amount', 'P-601;01.12.2026;Алматы;48900,00', 'P-602;01.12.2026;Астана;6200,50', 'P-603;02.12.2026;Шымкент;18500,00', 'P-604;02.12.2026;Астана;132000,00', 'P-605;03.12.2026;Алматы;24700,00', 'P-606;03.12.2026;Караганда;9800,25', 'P-607;04.12.2026;Астана;31400,00', 'P-608;04.12.2026;Алматы;12300,00', 'P-609;05.12.2026;Шымкент;76500,00', 'P-610;05.12.2026;Астана;15900,00', 'P-611;06.12.2026;Алматы;8500,75', 'P-612;06.12.2026;Астана;19800,00'].join('\r\n') + '\r\n';
+  $('dl').addEventListener('click', () => {
+    const blob = new Blob(['﻿' + CSV4], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'платежи_декабрь.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  numberAnswer($('ex4'), {
+    lessonId: '2.1', exId: 'csv-total', label: 'Сумма столбца amount:', unit: '₸', answer: 404501.5, tol: 0.01,
+    checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [
+      { v: 0, msg: 'Сумма 0 — значит, суммы загрузились как текст. Проверьте региональные настройки таблицы (Казахстан) и тип разделителя (точка с запятой), затем импортируйте файл заново.' },
+      { v: 404501, msg: 'Почти: вы потеряли дробную часть. В файле есть суммы с тиынами — например, 6200,50. Не округляйте итог.' },
+      { v: 404502, msg: 'Итог округлён. Введите его с дробной частью: …,5.' },
+      { v: 404500, msg: 'Не хватает дробных частей: похоже, суммы 6200,50, 9800,25 и 8500,75 прочитались без тиынов. Проверьте региональные настройки.' },
+    ],
+    fallback: 'Число не совпадает с итогом файла. Проверьте, что загружены все 12 строк и все суммы прижаты вправо, и что в SUM попал диапазон D2:D13.',
+    hints: ['Если итог — 0 или суммы прижаты влево, переимпортируйте файл с региональными настройками «Казахстан».', 'Выделите D2:D13 — в правом нижнем углу Google Sheets покажет сумму выделенного.'],
+    success: 'Число совпало с итогом файла: 404 501,5 ₸. Сайт проверил только это число — форматы в вашей таблице проверьте по списку ниже.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что обозначает диапазон <code class="i">B2:D5</code>?', o: ['Две ячейки: B2 и D5', 'Прямоугольник из столбцов B–D и строк 2–5, всего 12 ячеек', 'Строки со 2-й по 5-ю целиком', 'Столбцы B и D'], a: 1,
+      e: 'Двоеточие означает «от и до»: от левого верхнего угла B2 до правого нижнего D5. Три столбца × четыре строки = 12 ячеек.' },
+    { q: 'В ячейке показано «48 900 ₸». Что видно в строке формул?', o: ['48 900 ₸', '48900', '«48900 тенге»', 'Ничего'], a: 1,
+      e: 'Строка формул показывает значение, а «48 900 ₸» — это его формат. Знак валюты и пробел не хранятся в ячейке.' },
+    { q: 'После импорта CSV все суммы прижаты к левому краю, а SUM даёт 0. Что, скорее всего, произошло?', o: ['В файле нет сумм', 'Суммы загрузились как текст: региональные настройки не совпали с форматом чисел в файле', 'SUM не работает с CSV', 'Нужно было открыть файл в блокноте'], a: 1,
+      e: 'Числа с запятой в дробной части распознаются, только если таблица настроена на такой формат — например, «Казахстан». Иначе они становятся текстом.' },
+    { q: 'Вы ввели итог из Google Sheets, и сайт ответил «число совпало». Что это гарантирует?', o: ['Что вся таблица в Google Sheets оформлена верно', 'Только то, что итоговое число совпало с ожидаемым; форматы и формулы в файле сайт не видел', 'Что вы не пользовались калькулятором', 'Ничего'], a: 1,
+      e: 'Сайт получил одно число и сверил его. Файл, форматы и формулы он не видит — их проверяете вы по чек-листу.' },
+  ], {
+    lessonId: '2.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Адрес</b>Столбец + строка: E5. Диапазон: E2:E11.</div><div><b>Значение и формат</b>Формат меняет вид, а не число.</div><div><b>Число-текст</b>Прижато влево и пропускается в SUM.</div><div><b>CSV</b>Разделитель + региональные настройки.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l21-hc{font:14px "JetBrains Mono",monospace;color:#dfe6ff}
+ .l21-hbar{display:grid;grid-template-columns:52px 28px 1fr;gap:8px;padding:8px 10px;background:rgba(255,255,255,.08);border-radius:10px}
+ .l21-hbar span:nth-child(2){font-style:italic;color:#98a6d6}
+ .l21-hg{display:grid;grid-template-columns:30px 1fr 1fr;margin-top:10px;border:1px solid rgba(255,255,255,.18);border-radius:10px;overflow:hidden}
+ .l21-hg span{padding:6px 10px;border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
+ .l21-hg span:nth-child(-n+3),.l21-hg span:nth-child(3n+1){color:#98a6d6;text-align:center;font-size:12px}
+ .l21-hg .n{text-align:right}
+ .l21-hg .on{box-shadow:inset 0 0 0 2px #8fb0ff;color:#fff}
+ .l21-cap{margin-top:14px;font-size:14px;color:#c6d3ff}
+ .l21-tasks{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px;max-width:820px}
+ .l21-tasks li{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+ .l21-tasks li.ok{border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:var(--okb)}
+ .l21-tasks small{display:block;color:var(--mute);margin-top:4px;font-size:14px}
+ .l21-ti{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--zone);color:var(--coi)}
+ .l21-tasks li.ok .l21-ti{background:var(--ok);color:#fff}
+ #grid2a.gridui{margin-top:0}
+ .l21-csv{font-size:14px;white-space:pre;overflow-x:auto}
+ td.l21-txt{color:var(--wn)}
+ td.l21-num{color:var(--ink)}
+ .l21-how{margin:10px 0 0;padding-left:1.3em;display:grid;gap:10px}
+ .l21-how .btn{min-height:42px;padding:8px 16px}
+</style>

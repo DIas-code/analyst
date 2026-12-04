@@ -1,0 +1,133 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Структура проекта', 'Что ломает повтор', 'README', 'Ваш проект', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="11.3" steps={steps} minutes={35}
+  lead="Через месяц руководитель просит «то же самое, но за декабрь». Если анализ воспроизводимый, вы меняете дату и нажимаете «Запустить всё». Если нет — день вспоминаете, какой файл правили вручную, в каком порядке запускали ячейки и где лежала выгрузка. Воспроизводимость — это привычки: понятная структура папок, неизменные исходные данные, код, который проходит сверху вниз, и README.">
+ <Fragment slot="card">
+  <pre class="l113-hc">sales-november/
+├── README.md
+├── requirements.txt
+├── data/
+│   ├── raw/        ← только чтение
+│   └── processed/
+├── queries/
+├── notebooks/
+└── reports/</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Структура проекта" title="Каждому файлу — своё место" goal="разложите семь файлов" next="что ломает повтор">
+  <div slot="intro" class="prose">
+   <p><b>Исходные данные</b> (data/raw) никогда не правят: все изменения — кодом, результат — в data/processed. Тогда любой шаг можно повторить с начала.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Что ломает повтор" title="Найдите проблемы в ноутбуке" goal="отметьте все проблемы" next="README">
+  <div slot="intro" class="prose"><p>Коллега прислал ноутбук. У него «всё работает». Что помешает запустить его вам?</p></div>
+  <pre class="sql py l113-nb" id="nb"></pre>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="README" title="Описание проекта" goal="расставьте разделы README" next="ваш проект">
+  <div slot="intro" class="prose"><p>README — первое, что видит коллега и работодатель. Он отвечает на вопросы: что за задача, что получилось, как повторить.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ваш проект" title="Приведите в порядок проект 9.9" goal="отметьте все критерии" next="проверка">
+  <div slot="intro" class="prose"><p>Возьмите мини-проект урока 9.9 (воронка и удержание) и оформите его по правилам урока. Затем перезапустите ядро и запустите все ячейки: в Colab — «Среда выполнения → Перезапустить сеанс и выполнить все».</p></div>
+  <fieldset class="panel l113-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт ваш проект не видит</legend>
+   <label class="sw"><input type="checkbox"> Папки data/raw, notebooks, queries, reports</label>
+   <label class="sw"><input type="checkbox"> Пути относительные или ссылка на файл в интернете — без C:\Users\…</label>
+   <label class="sw"><input type="checkbox"> Ноутбук проходит «Перезапустить и выполнить все» без ошибок</label>
+   <label class="sw"><input type="checkbox"> Нет ручных правок данных: всё в коде</label>
+   <label class="sw"><input type="checkbox"> requirements.txt с версиями библиотек</label>
+   <label class="sw"><input type="checkbox"> README: задача, данные, выводы, как запустить</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, orderItems } from '../../lib/exercises';
+  import { pyHi } from '../../lib/pycode';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'raw', l: 'data/raw' }, { v: 'proc', l: 'data/processed' }, { v: 'q', l: 'queries' }, { v: 'nb', l: 'notebooks' }, { v: 'rep', l: 'reports' }, { v: 'root', l: 'корень проекта' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Этому файлу место в другой папке.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '11.3', exId: 'tree', label: 'Папка', options: O,
+    items: [
+      { q: 'events.csv — выгрузка из базы как есть', a: 'raw', why: W, ok: 'Исходник: только чтение.' },
+      { q: 'events_clean.parquet — после очистки', a: 'proc', why: W, ok: 'Результат кода, можно пересоздать.' },
+      { q: 'funnel.sql', a: 'q', why: W, ok: 'Запросы — отдельно.' },
+      { q: '01_funnel_analysis.ipynb', a: 'nb', why: W, ok: 'Номер в имени — порядок запуска.' },
+      { q: 'funnel_report.pdf — для руководителя', a: 'rep', why: W, ok: 'Готовые результаты.' },
+      { q: 'README.md', a: 'root', why: W, ok: 'В корне — его видят первым.' },
+      { q: 'requirements.txt', a: 'root', why: W, ok: 'Список библиотек с версиями.' },
+    ],
+    success: 'Структура одинаковая из проекта в проект — коллега находит всё за минуту.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  $('nb').innerHTML = pyHi(`# [3]\nimport pandas as pd\nev = pd.read_csv("C:/Users/Askar/Desktop/выгрузка новая (2).csv")\n\n# [7]\nev = ev[ev["event_date"] >= start]      # start задан в удалённой ячейке\n\n# [5]\nsample = ev.sample(500)                   # без random_state\n\n# [9]\n# перед запуском открыть CSV в Excel и удалить пустые строки\nfunnel = ev.groupby("event")["user_id"].nunique()`);
+  pickMany($('pick'), {
+    lessonId: '11.3', exId: 'issues', seed: 7,
+    items: [
+      { q: 'Абсолютный путь к файлу на чужом компьютере', correct: true, why: 'У вас нет C:/Users/Askar. Нужен относительный путь data/raw/… или ссылка.' },
+      { q: 'Ячейки запускались не по порядку: [3], [7], [5], [9]', correct: true, why: 'Порядок запуска не сверху вниз — результат может зависеть от истории.' },
+      { q: 'Переменная start задана в удалённой ячейке', correct: true, why: 'После перезапуска будет NameError.' },
+      { q: 'Случайная выборка без random_state', correct: true, why: 'Каждый запуск — другие 500 строк, другие числа.' },
+      { q: 'Ручная правка в Excel перед запуском', correct: true, why: 'Шаг вне кода никто не повторит. Удаление пустых строк — dropna() в коде (урок 7.6).' },
+      { q: 'Используется pandas', correct: false, why: 'С библиотекой всё в порядке.' },
+    ],
+    success: 'Проверка: «Перезапустить и выполнить все» на чистом ядре.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  orderItems($('ord'), {
+    lessonId: '11.3', exId: 'readme',
+    items: ['Название и задача одной фразой', 'Главные выводы', 'Данные: откуда и что в них', 'Как запустить: установка и порядок', 'Структура папок', 'Ограничения'],
+    why: ['О чём проект.', 'Результат — сразу (как в отчёте).', 'Источник и описание.', 'pip install -r requirements.txt, затем ноутбуки по номерам.', 'Где что лежит.', 'Честно о слабых местах.'],
+    success: 'README: что, что получилось, как повторить.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = n === all.length ? 'Все критерии отмечены.' : `Отмечено ${n} из ${all.length}.`; L.goal(4, n === all.length ? 1 : 0, 1); P.setEx('11.3', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему нельзя править исходные данные вручную?', o: ['Это долго', 'Ручной шаг нельзя повторить и проверить; при новой выгрузке он потеряется', 'Excel медленный', 'Можно'], a: 1,
+      e: 'Все изменения — кодом.' },
+    { q: 'Как проверить, что ноутбук воспроизводим?', o: ['Посмотреть на вывод', 'Перезапустить ядро и выполнить все ячейки сверху вниз', 'Отправить коллеге', 'Сохранить'], a: 1,
+      e: 'Если упал — есть скрытая зависимость.' },
+    { q: 'Зачем random_state в sample()?', o: ['Ускоряет', 'Одинаковая случайная выборка при каждом запуске', 'Перемешивает лучше', 'Незачем'], a: 1,
+      e: 'Воспроизводимые случайные числа.' },
+    { q: 'Что в requirements.txt?', o: ['Требования заказчика', 'Список библиотек с версиями', 'Пароли', 'Данные'], a: 1,
+      e: 'pandas==2.2.3 — чтобы через год код работал так же.' },
+  ], {
+    lessonId: '11.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Папки</b>raw, processed, queries, notebooks, reports.</div><div><b>raw</b>Только чтение — изменения кодом.</div><div><b>Запуск</b>Перезапустить и выполнить все.</div><div><b>README</b>Задача, выводы, данные, запуск.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l113-hc{margin:0;font:13px/1.5 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l113-nb{margin-top:14px}
+ .l113-rub{margin-top:18px;display:grid;gap:2px}
+</style>

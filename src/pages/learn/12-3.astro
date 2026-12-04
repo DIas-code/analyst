@@ -1,0 +1,127 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Выбор данных', 'Журнал очистки', 'План EDA', 'Готовность', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.3" steps={steps} minutes={120}
+  lead="Во втором проекте вы работаете с настоящими открытыми данными — не учебными. Они почти всегда «грязные»: разные написания, пропуски, невозможные значения, дубли. Работодатель смотрит, как вы с этим справляетесь: заметили ли проблемы, как решили и честно ли описали. Метод — из урока 7.14, данные — выбираете сами.">
+ <Fragment slot="card">
+  <div class="l123-hc"><span>открытые данные</span><i>→</i><span>журнал очистки</span><i>→</i><span>EDA</span><i>→</i><span>выводы</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Выбор данных" title="Какой датасет подойдёт" goal="оцените пять источников" next="журнал очистки">
+  <div slot="intro" class="prose">
+   <p>Где искать: портал открытых данных Казахстана <a href="https://data.egov.kz" target="_blank" rel="noopener">data.egov.kz</a>, Бюро национальной статистики <a href="https://stat.gov.kz" target="_blank" rel="noopener">stat.gov.kz</a>, Kaggle, открытые данные городов. Проверьте условия использования (лицензию) и укажите источник в README.</p>
+   <p>Хороший датасет: есть вопрос, на который он отвечает; тысячи строк, а не десятки; понятные столбцы; разрешено использовать.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Журнал очистки" title="Каждая проблема — запись в журнале" goal="определите тип шести проблем" next="план EDA">
+  <div slot="intro" class="prose">
+   <p>Журнал очистки — таблица в ноутбуке или README: проблема, сколько строк, что сделали, почему. Пример — объявления о квартирах (выдуманные строки):</p>
+  </div>
+  <div class="panel" style="margin-top:14px;overflow-x:auto"><table><thead><tr><th>id</th><th>city</th><th>price</th><th>area_m2</th><th>listed</th></tr></thead><tbody>
+   <tr><td>17</td><td>Алматы</td><td>"45 000 000 тг"</td><td>62</td><td>2026-10-03</td></tr>
+   <tr><td>18</td><td>алматы </td><td>38500000</td><td>48</td><td>2026-10-04</td></tr>
+   <tr><td>19</td><td>Астана</td><td>29900000</td><td>0</td><td>2026-10-04</td></tr>
+   <tr><td>20</td><td>Астана</td><td>29900000</td><td>0</td><td>2026-10-04</td></tr>
+   <tr><td>21</td><td>Шымкент</td><td>NaN</td><td>55</td><td>2026-10-05</td></tr>
+   <tr><td>22</td><td>Караганда</td><td>21000000</td><td>51</td><td>2027-10-05</td></tr>
+  </tbody></table></div>
+  <div class="panel" style="margin-top:14px"><div id="cls2"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="План EDA" title="От вопроса к выводам" goal="расставьте шаги" next="готовность">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Готовность" title="Проверьте проект перед публикацией" goal="отметьте все критерии" next="проверка">
+  <fieldset class="panel l123-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт ваш ноутбук не видит</legend>
+   <label class="sw"><input type="checkbox"> Источник данных, дата выгрузки и лицензия указаны в README</label>
+   <label class="sw"><input type="checkbox"> Исходный файл не изменён; очистка — кодом (урок 11.3)</label>
+   <label class="sw"><input type="checkbox"> Журнал очистки: проблема — сколько строк — решение — почему</label>
+   <label class="sw"><input type="checkbox"> Сказано, сколько строк было и осталось после очистки</label>
+   <label class="sw"><input type="checkbox"> 3–5 выводов с графиками, у каждого графика заголовок-вывод (урок 8.9)</label>
+   <label class="sw"><input type="checkbox"> Ограничения: что данные не показывают, где связь не означает причину</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems } from '../../lib/exercises';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  classify($('cls'), {
+    lessonId: '12.3', exId: 'source', label: 'Оценка', options: [{ v: 'fit', l: 'Подходит' }, { v: 'no', l: 'Не подходит' }],
+    items: [
+      { q: 'Открытый набор с портала госданных: 20 000 строк, понятные столбцы, разрешено использовать', a: 'fit', why: { no: 'Объём, описание и лицензия в порядке.' }, ok: 'Подходит.' },
+      { q: 'Таблица из 40 строк без описания столбцов', a: 'no', why: { fit: 'Слишком мало для EDA и неясно, что в столбцах.' }, ok: 'Не подходит.' },
+      { q: 'Выгрузка клиентов с работы друга', a: 'no', why: { fit: 'Чужие персональные и коммерческие данные публиковать нельзя.' }, ok: 'Нельзя.' },
+      { q: 'Kaggle: продажи сети магазинов за 3 года, лицензия разрешает использование', a: 'fit', why: { no: 'Подходит — отличайтесь вопросом.' }, ok: 'Подходит.' },
+      { q: 'Данные, скачанные с сайта, где правила запрещают сбор и публикацию', a: 'no', why: { fit: 'Нарушение условий сайта.' }, ok: 'Не подходит.' },
+    ],
+    success: 'Объём, описание, разрешение — и вопрос, на который данные отвечают.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const O = [{ v: 'fmt', l: 'Формат' }, { v: 'cat', l: 'Написание категорий' }, { v: 'imp', l: 'Невозможное значение' }, { v: 'dup', l: 'Дубль' }, { v: 'na', l: 'Пропуск' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Это другой тип проблемы.'])) as Record<string, string>;
+  classify($('cls2'), {
+    lessonId: '12.3', exId: 'issues', label: 'Тип', options: O,
+    items: [
+      { q: 'id 17: цена — текст с пробелами и «тг»', a: 'fmt', why: W, ok: 'Убрать всё, кроме цифр, привести к числу (урок 7.8).' },
+      { q: 'id 18: «алматы » со строчной и пробелом', a: 'cat', why: W, ok: 'str.strip().str.title() — и проверить value_counts (урок 7.7).' },
+      { q: 'id 19: площадь 0 м²', a: 'imp', why: W, ok: 'Квартир площадью 0 не бывает — исключить из расчёта цены за м² и записать в журнал.' },
+      { q: 'id 20: полностью повторяет id 19, кроме id', a: 'dup', why: W, ok: 'Повтор объявления — оставить одно по ключевым столбцам.' },
+      { q: 'id 21: цена NaN', a: 'na', why: W, ok: 'Исключить из анализа цен, указать долю пропусков.' },
+      { q: 'id 22: дата объявления в будущем году', a: 'imp', why: W, ok: 'Скорее опечатка — исключить или исправить с пометкой.' },
+    ],
+    success: 'Каждая строка журнала: проблема, число строк, решение, почему.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  orderItems($('ord'), {
+    lessonId: '12.3', exId: 'eda',
+    items: ['Сформулировать 2–3 вопроса к данным', 'Обзор: размер, типы, пропуски, describe()', 'Очистка с журналом', 'Распределения ключевых величин', 'Сравнения групп и связи', 'Выводы, ограничения и README'],
+    why: ['Без вопроса EDA превращается в 30 графиков.', 'Урок 7.4.', 'Уроки 7.6–7.9.', 'Урок 5.3.', 'Уроки 5.5, 5.12.', 'Урок 11.5.'],
+    success: 'Вопрос → обзор → очистка → распределения → сравнения → выводы.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, n === all.length ? 1 : 0, 1); P.setEx('12.3', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Что такое журнал очистки?', o: ['Список библиотек', 'Записи: проблема, сколько строк, что сделали и почему', 'История коммитов', 'Скриншоты'], a: 1,
+      e: 'Делает очистку проверяемой.' },
+    { q: 'Почему нельзя брать данные с работы знакомого?', o: ['Они скучные', 'Это чужие коммерческие и персональные данные', 'Они слишком большие', 'Можно'], a: 1,
+      e: 'В портфолио — только открытые или учебные данные.' },
+    { q: 'Площадь квартиры 0 м². Что делать?', o: ['Оставить', 'Исключить из расчётов, где важна площадь, и записать в журнал', 'Заменить средним молча', 'Удалить весь датасет'], a: 1,
+      e: 'Любое изменение — с записью.' },
+  ], {
+    lessonId: '12.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Данные</b>Открытые, с лицензией и описанием.</div><div><b>Журнал</b>Проблема — строки — решение — почему.</div><div><b>EDA</b>Вопрос → обзор → очистка → выводы.</div><div><b>Честно</b>Сколько строк было и осталось.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l123-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ .l123-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}.l123-hc i{font-style:normal;color:#8fb0ff}
+ .l123-rub{margin-top:6px;display:grid;gap:2px}
+</style>

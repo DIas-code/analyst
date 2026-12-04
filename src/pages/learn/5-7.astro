@@ -1,0 +1,160 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Вероятность как частота', 'Случайные «плохие дни»', 'Хотя бы один', 'Посчитайте сами', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="5.7" steps={steps} minutes={25}
+  lead="В магазине отменяют примерно каждый десятый заказ. Значит ли это, что из 20 заказов дня отменят ровно 2? Нет: бывают дни с нулём отмен и дни с пятью — просто случайно. Понимание случайности защищает от двух ошибок: паниковать из-за обычного колебания и не замечать настоящего изменения.">
+ <Fragment slot="card">
+  <div class="l57-hc">
+   <div><span>вероятность отмены</span><b>10%</b></div>
+   <div><span>день с 5+ отменами из 20</span><b>≈ 4%</b><em>редко, но случается</em></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Вероятность как частота" title="Чем больше наблюдений, тем ближе к 10%" goal="наберите 1 000 заказов" next="случайные «плохие дни»">
+  <div slot="intro" class="prose">
+   <p><b>Вероятность</b> события — доля случаев, в которых оно происходит, если наблюдать очень долго. Каждый заказ здесь отменяется с вероятностью 10%. Добавляйте заказы и смотрите на долю отмен: в начале она прыгает, потом успокаивается около 10%. Это <b>закон больших чисел</b>.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts"><button class="btn" type="button" id="add10">+10 заказов</button><button class="btn" type="button" id="add100">+100 заказов</button><button class="ghost" type="button" id="reset1">Сначала</button></div>
+   <div id="line1" style="margin-top:10px"></div>
+   <p class="say" id="say1" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Случайные «плохие дни»" title="Обычное колебание выглядит как проблема" goal="смоделируйте месяц и найдите «плохие» дни" next="хотя бы один">
+  <div slot="intro" class="prose">
+   <p>30 дней, каждый день 20 заказов, вероятность отмены не меняется — 10%. Ничего в магазине не происходит. Сколько отмен будет по дням?</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="acts"><button class="btn" type="button" id="month">Смоделировать месяц</button></div>
+   <div class="l57-days" id="days"></div>
+   <div id="h2" style="margin-top:8px"></div>
+   <p class="say" id="say2" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Хотя бы один" title="Три правила для простых вероятностей" goal="подвигайте число заказов" next="посчитайте сами">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Противоположное событие:</b> P(не отменят) = 1 − P(отменят) = 90%.</li>
+    <li><b>«И» для независимых событий</b> — перемножаем: P(оба заказа не отменят) = 0,9 × 0,9 = 81%.</li>
+    <li><b>«Хотя бы один»</b> — через противоположное: P(хотя бы одна отмена из n) = 1 − 0,9ⁿ.</li>
+   </ul>
+   <p>«Хотя бы один раз» быстро становится почти неизбежным: так рассуждают о сбоях, мошенничестве и проверке многих гипотез сразу (урок 5.11).</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <label for="nR" class="l57-lbl">Заказов у клиента: <b id="nV"></b></label>
+   <input type="range" id="nR" min="1" max="30" step="1" value="5" aria-describedby="nOut">
+   <div class="l57-kpi" id="nOut" aria-live="polite"></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте сами" title="Три расчёта" goal="ответьте на три вопроса" next="проверка">
+  <div slot="intro" class="prose"><p>Вероятность отмены заказа — 10%, заказы независимы. Ответы — в процентах с одним знаком после запятой, где нужно.</p></div>
+  <div class="l57-grid">
+   <div class="panel"><p class="ph">Ни одной отмены среди 3 заказов, %</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">Хотя бы одна отмена среди 10 заказов, %</p><div id="q2"></div></div>
+   <div class="panel"><p class="ph">Сколько отмен ожидать среди 200 заказов</p><div id="q3"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { numberAnswer } from '../../lib/exercises';
+  import { histSVG, rng } from '../../lib/stats';
+  import { $, nf, plural } from '../../lib/dom';
+
+  const L = createLesson();
+  const P = 0.1; const pc = (v: number, d = 1) => `${(Math.round(v * 100 * 10 ** d) / 10 ** d).toLocaleString('ru-RU')}%`;
+
+  // шаг 1: накопленная доля
+  let r1 = rng(13); let n = 0, k = 0; const path: [number, number][] = [];
+  const add = (m: number) => { for (let i = 0; i < m; i++) { n++; if (r1() < P) k++; path.push([n, k / n]); } draw1(); };
+  const draw1 = () => {
+    const W = 640, H = 240, l = 48, rgt = 16, t = 16, b = 34, pw = W - l - rgt, ph = H - t - b, N = Math.max(100, n);
+    const sx = (x: number) => l + (x / N) * pw, sy = (y: number) => t + ph - (Math.min(y, 0.4) / 0.4) * ph;
+    const grid = [0, 0.1, 0.2, 0.3, 0.4].map((y) => `<line x1="${l}" y1="${sy(y)}" x2="${l + pw}" y2="${sy(y)}" stroke="var(--line)"/><text x="${l - 6}" y="${sy(y) + 4}" font-size="11" text-anchor="end" fill="var(--mute)">${y * 100}%</text>`).join('');
+    const pts = path.map(([x, y]) => `${sx(x)},${sy(y)}`).join(' ');
+    const ref = `<line x1="${l}" y1="${sy(P)}" x2="${l + pw}" y2="${sy(P)}" stroke="var(--ok)" stroke-width="2" stroke-dasharray="6 4"/><text x="${l + pw}" y="${sy(P) - 6}" font-size="12" font-weight="700" text-anchor="end" fill="var(--ok)">10%</text>`;
+    const xl = `<text x="${l}" y="${H - 10}" font-size="11" fill="var(--mute)">0</text><text x="${l + pw}" y="${H - 10}" font-size="11" text-anchor="end" fill="var(--mute)">${nf(N)} заказов</text>`;
+    $('line1').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Доля отмен по мере роста числа заказов: сейчас ${n ? pc(k / n) : '—'} после ${n} заказов" style="width:100%;height:auto;display:block;font-family:Onest,sans-serif">${grid}${ref}${pts ? `<polyline points="${pts}" fill="none" stroke="var(--co)" stroke-width="2"/>` : ''}${xl}</svg>`;
+    $('say1').textContent = n ? `${nf(n)} ${plural(n, 'заказ', 'заказа', 'заказов')}, отмен — ${k}: доля ${pc(k / n)}.${n >= 1000 ? (Math.abs(k / n - P) < 0.015 ? ' Около 10%, хотя каждый отдельный заказ по-прежнему непредсказуем.' : ' Доля ещё заметно отличается от 10% — добавьте заказов: колебания будут уменьшаться.') : n < 50 ? ' На малом числе доля прыгает: может быть и 0%, и 50%.' : ''}` : 'Нажмите «+10 заказов».';
+    L.goal(1, n >= 1000 ? 1 : 0, 1);
+  };
+  $('add10').addEventListener('click', () => add(10)); $('add100').addEventListener('click', () => add(100));
+  $('reset1').addEventListener('click', () => { r1 = rng(Date.now() % 100000); n = 0; k = 0; path.length = 0; draw1(); });
+  draw1();
+
+  // шаг 2: месяц
+  let r2 = rng(30); let months = 0;
+  const binomTail = (nn: number, p: number, kk: number) => { let s = 0; for (let x = kk; x <= nn; x++) { let c = 1; for (let i = 0; i < x; i++) c = (c * (nn - i)) / (i + 1); s += c * p ** x * (1 - p) ** (nn - x); } return s; };
+  const p5 = binomTail(20, P, 5);
+  $('month').addEventListener('click', () => {
+    const d = Array.from({ length: 30 }, () => { let c = 0; for (let i = 0; i < 20; i++) if (r2() < P) c++; return c; });
+    $('days').innerHTML = d.map((c, i) => `<span class="${c >= 5 ? 'bad' : c === 0 ? 'zero' : ''}" title="День ${i + 1}: ${c}">${c}</span>`).join('');
+    $('h2').innerHTML = histSVG({ values: d, width: 1, from: 0, xmax: 9, ymax: 10, unit: 'отмен за день из 20 заказов', fmt: (v) => nf(v) });
+    const bad = d.filter((c) => c >= 5).length, zero = d.filter((c) => c === 0).length;
+    $('say2').textContent = `Дней без отмен: ${zero}. Дней с 5 и более отменами: ${bad}. Вероятность такого дня — около ${pc(p5)}, то есть примерно ${nf(Math.round(p5 * 30 * 10) / 10)} дня в месяц в среднем. Если увидели один «плохой» день — это ещё не повод искать виноватых.`;
+    months++; L.goal(2, months >= 2 ? 1 : 0, 1);
+  });
+  L.goal(2, 0, 1);
+
+  // шаг 3: хотя бы один
+  const seenN = new Set<number>();
+  const nSim = () => {
+    const m = +($('nR') as HTMLInputElement).value;
+    $('nV').textContent = String(m);
+    $('nOut').innerHTML = `<div><span>ни одной отмены: 0,9<sup>${m}</sup></span><b>${pc(0.9 ** m)}</b></div><div><span>хотя бы одна отмена</span><b>${pc(1 - 0.9 ** m)}</b></div><div><span>ожидаемо отмен</span><b>${nf(Math.round(m * P * 10) / 10)}</b></div>`;
+    seenN.add(m); L.goal(3, Math.min(seenN.size - 1, 2), 2);
+  };
+  $('nR').addEventListener('input', nSim); nSim();
+
+  let g4 = 0; const d4 = () => L.goal(4, ++g4, 3);
+  numberAnswer($('q1'), { lessonId: '5.7', exId: 'none3', label: '%:', answer: 72.9, tol: 0.05,
+    wrong: [{ v: 70, msg: 'Это 1 − 3 × 0,1 — так вероятности не складывают. Нужно перемножить: 0,9 × 0,9 × 0,9.' }, { v: 0.1, msg: 'Это вероятность отмены всех трёх.', tol: 0.05 }],
+    success: '0,9³ = 0,729 = 72,9%.', onSolved: d4 });
+  numberAnswer($('q2'), { lessonId: '5.7', exId: 'atleast10', label: '%:', answer: 65.1, tol: 0.05,
+    wrong: [{ v: 100, msg: '10 × 10% = 100% — так считать нельзя: вероятность не бывает больше 100%. Используйте 1 − 0,9¹⁰.' }, { v: 34.9, msg: 'Это вероятность ни одной отмены. «Хотя бы одна» — 1 минус это.', tol: 0.05 }],
+    success: '1 − 0,9¹⁰ ≈ 65,1%. Чаще всего у клиента с десятью заказами будет хотя бы одна отмена.', onSolved: d4 });
+  numberAnswer($('q3'), { lessonId: '5.7', exId: 'expected', label: 'Отмен:', answer: 20,
+    success: '200 × 0,1 = 20 — ожидаемое число. В реальности может быть и 15, и 26: это всё ещё обычный разброс.', onSolved: d4 });
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Пять заказов подряд не отменили. Какова вероятность, что отменят шестой?', o: ['Больше 10% — «пора»', '10% — заказы независимы', 'Меньше 10% — «полоса везения»', '50%'], a: 1,
+      e: 'Ошибка игрока: у случайности нет памяти.' },
+    { q: 'Сегодня отменили 5 заказов из 20 при обычных 10%. Что разумно?', o: ['Срочно искать виноватого', 'Это может быть случайностью; посмотреть, повторяется ли, и проверить причины отмен', 'Уволить курьера', 'Игнорировать всегда'], a: 1,
+      e: 'Такой день случается примерно в 4% дней. Один раз — шум; несколько дней подряд — сигнал.' },
+    { q: 'Как посчитать P(хотя бы одна отмена из 5 заказов) при p = 10%?', o: ['5 × 10%', '1 − 0,9⁵', '0,1⁵', '10% / 5'], a: 1,
+      e: '«Хотя бы один» — через противоположное событие.' },
+    { q: 'Что говорит закон больших чисел?', o: ['Каждый следующий заказ предсказуем', 'Доля событий в длинной серии приближается к вероятности', 'Большие числа точнее малых', 'Отмен будет ровно 10%'], a: 1,
+      e: 'Предсказуема доля в длинной серии, но не отдельный случай.' },
+  ], {
+    lessonId: '5.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Вероятность</b>Доля в длинной серии.</div><div><b>Колебания</b>На малых числах — большие и случайные.</div><div><b>Правила</b>1 − p; «и» — умножить; «хотя бы один» — 1 − (1 − p)ⁿ.</div><div><b>Память</b>У случайности её нет.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l57-hc{display:grid;gap:10px;color:#dfe6ff}
+ .l57-hc div{padding:12px;border-radius:12px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px}
+ .l57-hc span{font-size:13px;color:#98a6d6}.l57-hc b{font-size:24px;color:#fff}.l57-hc em{font-style:normal;font-size:12px;color:#c6d3ff}
+ .l57-days{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-top:12px}
+ .l57-days span{text-align:center;padding:6px 0;border-radius:6px;background:var(--zone);font:600 13px "JetBrains Mono",monospace}
+ .l57-days span.bad{background:var(--bad);color:#fff}.l57-days span.zero{background:var(--okb);color:var(--ok)}
+ .l57-lbl{display:block;font-size:15px;margin-bottom:4px}
+ .l57-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+ .l57-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l57-kpi span{font-size:13px;color:var(--mute)}.l57-kpi b{font-size:19px}
+ .l57-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:18px}
+</style>

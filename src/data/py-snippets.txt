@@ -1,0 +1,1035 @@
+### id: 6.1-hello
+print("Привет, аналитика!")
+### id: 6.1-calc | display
+376200 / 10
+### id: 6.1-prints
+print("Заказов:", 10)
+print("Выручка:", 231900)
+print("Средний чек:", 231900 / 8)
+### id: 6.1-last | display
+10 + 5
+231900 / 8
+### id: 6.1-print-and-last | display
+print(10 + 5)
+231900 / 8
+### id: 6.1-state
+# ячейка 1
+total = 0
+# ячейка 2
+total = total + 48900
+print(total)
+### id: 6.1-twice
+# ячейка 1
+total = 0
+# ячейка 2 — запустили дважды
+total = total + 48900
+total = total + 48900
+print(total)
+### id: 6.1-noname
+# ячейка 2 запущена раньше ячейки 1
+total = total + 48900
+print(total)
+### id: 6.1-q1 | display
+2 + 3
+2 * 3
+### id: 6.1-q2
+print(7 / 2)
+### id: 6.1-q3
+x = 5
+x = x + 1
+print(x)
+### id: 6.2-vars
+orders = 10
+revenue = 231900
+avg_check = revenue / 8
+print(avg_check)
+### id: 6.2-types
+print(type(10))
+print(type(28987.5))
+print(type("Алматы"))
+print(type(True))
+### id: 6.2-reassign
+status = "В пути"
+status = "Доставлен"
+print(status)
+### id: 6.2-strnum
+amount = "48900"
+print(amount + 1)
+### id: 6.2-int
+amount = "48900"
+print(int(amount) + 1)
+### id: 6.2-comma
+price = "24,7"
+print(float(price))
+### id: 6.2-comma-fix
+price = "24,7"
+print(float(price.replace(",", ".")))
+### id: 6.2-round
+print(round(28987.5))
+print(round(2.5))
+print(round(3.5))
+print(round(37620.456, 1))
+### id: 6.2-float
+print(0.1 + 0.2)
+print(round(0.1 + 0.2, 2))
+### id: 6.2-bool
+is_cancelled = True
+is_delivered = False
+print(is_cancelled + is_cancelled + is_delivered)
+### id: 6.2-strmul
+print("48900" * 2)
+### id: 6.3-clean
+city = "  астана "
+print(city.strip())
+print(city.strip().title())
+print(city.upper())
+### id: 6.3-replace
+amount_text = "24 700 ₸"
+clean = amount_text.replace("₸", "").replace(" ", "")
+print(clean)
+print(int(clean) + 300)
+### id: 6.3-slice
+order_date = "2026-11-15"
+print(order_date[:4])
+print(order_date[:7])
+print(order_date[8:])
+print(len(order_date))
+### id: 6.3-split
+line = "1001;C001;Алматы;48900"
+parts = line.split(";")
+print(parts)
+print(parts[2])
+### id: 6.3-in
+category = "Электроника"
+print("Электро" in category)
+print("электро" in category)
+print(category.lower().startswith("электро"))
+### id: 6.3-fstr
+city = "Алматы"
+revenue = 73600
+print(f"Выручка {city}: {revenue} ₸")
+### id: 6.3-fmt
+revenue = 231900
+avg_check = 231900 / 8
+share = 2 / 14
+print(f"{revenue:,}")
+print(f"{revenue:,}".replace(",", " "))
+print(f"{avg_check:.0f}")
+print(f"{avg_check:.2f}")
+print(f"{share:.1%}")
+### id: 6.3-concat
+orders = 10
+print("Заказов: " + orders)
+### id: 6.4-list
+amounts = [48900, 6200, 18500, 132000, 24700]
+print(len(amounts))
+print(sum(amounts))
+print(max(amounts), min(amounts))
+print(amounts[0], amounts[-1])
+### id: 6.4-append
+amounts = [48900, 6200]
+amounts.append(18500)
+print(amounts)
+print(sorted(amounts))
+print(sorted(amounts, reverse=True)[:2])
+### id: 6.4-index
+amounts = [48900, 6200, 18500]
+print(amounts[3])
+### id: 6.4-dict
+order = {"order_id": 1001, "city": "Алматы", "amount": 48900, "status": "Доставлен"}
+print(order["city"])
+print(order["amount"] * 2)
+order["status"] = "Отменён"
+print(order)
+### id: 6.4-key
+order = {"order_id": 1001, "city": "Алматы", "amount": 48900}
+print(order["promo_code"])
+### id: 6.4-get
+order = {"order_id": 1001, "city": "Алматы", "amount": 48900}
+print(order.get("promo_code"))
+print(order.get("promo_code", "нет промокода"))
+print("city" in order)
+### id: 6.4-records
+orders = [
+    {"order_id": 1001, "city": "Алматы", "amount": 48900},
+    {"order_id": 1002, "city": "Астана", "amount": 6200},
+]
+print(len(orders))
+print(orders[1]["city"])
+print(orders[0]["amount"] + orders[1]["amount"])
+### id: 6.4-lookup
+revenue_by_city = {"Шымкент": 95000, "Алматы": 73600, "Астана": 53500, "Караганда": 9800}
+print(revenue_by_city["Астана"])
+print(list(revenue_by_city.keys()))
+print(sum(revenue_by_city.values()))
+### id: 6.5-if
+amount = 24700
+if amount >= 30000:
+    size = "крупный"
+elif amount >= 10000:
+    size = "средний"
+else:
+    size = "малый"
+print(size)
+### id: 6.5-order
+amount = 132000
+if amount >= 10000:
+    size = "средний"
+elif amount >= 30000:
+    size = "крупный"
+else:
+    size = "малый"
+print(size)
+### id: 6.5-compare
+status = "Отменён"
+amount = 48900
+print(amount > 30000)
+print(status == "Отменён")
+print(status != "Доставлен")
+print(amount > 30000 and status != "Отменён")
+print(amount > 30000 or status == "Отменён")
+### id: 6.5-in
+city = "Шымкент"
+if city in ["Алматы", "Астана", "Шымкент"]:
+    print("город-миллионник")
+else:
+    print("другой город")
+### id: 6.5-eq
+status = "Отменён"
+if status = "Отменён":
+    print("отмена")
+### id: 6.5-indent
+amount = 48900
+if amount > 30000:
+print("крупный")
+### id: 6.5-delivery
+amount = 18500
+city = "Алматы"
+if amount >= 20000:
+    delivery = 0
+elif city == "Алматы":
+    delivery = 990
+else:
+    delivery = 1490
+print(f"Доставка: {delivery} ₸, к оплате: {amount + delivery} ₸")
+### id: 6.6-for
+amounts = [48900, 6200, 18500, 132000, 24700]
+total = 0
+for a in amounts:
+    total = total + a
+print(total)
+### id: 6.6-for-if
+orders = [
+    {"city": "Алматы", "amount": 48900, "status": "Доставлен"},
+    {"city": "Астана", "amount": 6200, "status": "Доставлен"},
+    {"city": "Шымкент", "amount": 18500, "status": "В пути"},
+    {"city": "Астана", "amount": 132000, "status": "Отменён"},
+    {"city": "Алматы", "amount": 24700, "status": "Доставлен"},
+]
+revenue = 0
+for o in orders:
+    if o["status"] != "Отменён":
+        revenue += o["amount"]
+print(revenue)
+### id: 6.6-group
+orders = [
+    {"city": "Алматы", "amount": 48900, "status": "Доставлен"},
+    {"city": "Астана", "amount": 6200, "status": "Доставлен"},
+    {"city": "Шымкент", "amount": 18500, "status": "В пути"},
+    {"city": "Астана", "amount": 132000, "status": "Отменён"},
+    {"city": "Алматы", "amount": 24700, "status": "Доставлен"},
+]
+by_city = {}
+for o in orders:
+    city = o["city"]
+    by_city[city] = by_city.get(city, 0) + o["amount"]
+print(by_city)
+### id: 6.6-comp
+amounts = [48900, 6200, 18500, 132000, 24700]
+big = [a for a in amounts if a >= 20000]
+plus_10 = [round(a * 1.1) for a in amounts]
+print(big)
+print(plus_10)
+### id: 6.6-enum
+cities = ["Алматы", "Астана", "Шымкент"]
+for i, city in enumerate(cities, start=1):
+    print(i, city)
+### id: 6.6-range
+for day in range(1, 4):
+    print(f"2026-11-0{day}")
+### id: 6.6-reset
+amounts = [48900, 6200, 18500]
+for a in amounts:
+    total = 0
+    total = total + a
+print(total)
+### id: 6.7-def
+def avg_check(revenue, orders_count):
+    return revenue / orders_count
+
+print(avg_check(231900, 8))
+print(avg_check(376200, 10))
+### id: 6.7-print-vs-return
+def avg_check(revenue, orders_count):
+    print(revenue / orders_count)
+
+x = avg_check(231900, 8)
+print(x)
+print(x + 1)
+### id: 6.7-default
+def tenge(x, sep=" "):
+    return f"{x:,}".replace(",", sep) + " ₸"
+
+print(tenge(231900))
+print(tenge(1250200, sep="."))
+### id: 6.7-size
+def size(amount):
+    if amount >= 30000:
+        return "крупный"
+    elif amount >= 10000:
+        return "средний"
+    return "малый"
+
+amounts = [48900, 6200, 18500, 132000]
+print([size(a) for a in amounts])
+### id: 6.7-filter
+def revenue(orders, city=None):
+    """Выручка без отмен; если указан город — только по нему."""
+    total = 0
+    for o in orders:
+        if o["status"] == "Отменён":
+            continue
+        if city is not None and o["city"] != city:
+            continue
+        total += o["amount"]
+    return total
+
+orders = [
+    {"city": "Алматы", "amount": 48900, "status": "Доставлен"},
+    {"city": "Астана", "amount": 6200, "status": "Доставлен"},
+    {"city": "Астана", "amount": 132000, "status": "Отменён"},
+    {"city": "Алматы", "amount": 24700, "status": "Доставлен"},
+]
+print(revenue(orders))
+print(revenue(orders, city="Алматы"))
+### id: 6.7-scope
+def add_fee(amount):
+    fee = 990
+    return amount + fee
+
+print(add_fee(18500))
+print(fee)
+### id: 6.8-stats
+from statistics import mean, median
+amounts = [48900, 6200, 18500, 132000, 24700, 9800, 31400, 12300, 76500, 15900]
+print(mean(amounts))
+print(median(amounts))
+### id: 6.8-math
+import math
+print(math.sqrt(400))
+print(math.ceil(28987.1))
+print(round(12645 / math.sqrt(100)))
+### id: 6.8-date
+from datetime import date
+ordered = date(2026, 11, 5)
+today = date(2026, 11, 16)
+print((today - ordered).days)
+print(ordered.isoweekday())
+print(ordered.strftime("%d.%m.%Y"))
+### id: 6.8-typo
+import pandsa as pd
+### id: 6.8-trace
+def avg_check(revenue, orders_count):
+    return revenue / orders_count
+
+def city_report(city, revenue, orders_count):
+    return f"{city}: средний чек {avg_check(revenue, orders_count):.0f} ₸"
+
+print(city_report("Алматы", 73600, 2))
+print(city_report("Караганда", 0, 0))
+### id: 6.8-try
+def avg_check(revenue, orders_count):
+    if orders_count == 0:
+        return None
+    return revenue / orders_count
+
+print(avg_check(73600, 2))
+print(avg_check(0, 0))
+### id: 6.8-attr
+amounts = [48900, 6200]
+amounts.add(18500)
+### id: 6.9-read
+import csv
+with open("orders_nov.csv", encoding="utf-8") as f:
+    rows = list(csv.DictReader(f))
+print(len(rows))
+print(rows[0])
+print(type(rows[0]["amount"]))
+### id: 6.9-sumstr
+import csv
+with open("orders_nov.csv", encoding="utf-8") as f:
+    rows = list(csv.DictReader(f))
+print(sum(r["amount"] for r in rows))
+### id: 6.9-sum
+import csv
+with open("orders_nov.csv", encoding="utf-8") as f:
+    rows = list(csv.DictReader(f))
+revenue = sum(int(r["amount"]) for r in rows if r["status"] != "Отменён")
+print(revenue)
+### id: 6.9-json
+import json
+with open("orders_nov.json", encoding="utf-8") as f:
+    orders = json.load(f)
+print(len(orders))
+print(orders[-1])
+print(type(orders[-1]["amount"]))
+### id: 6.9-write
+import csv
+summary = [{"city": "Шымкент", "revenue": 95000}, {"city": "Алматы", "revenue": 73600}]
+with open("summary.csv", "w", encoding="utf-8", newline="") as f:
+    w = csv.DictWriter(f, fieldnames=["city", "revenue"])
+    w.writeheader()
+    w.writerows(summary)
+print(open("summary.csv", encoding="utf-8").read())
+### id: 6.9-nofile
+with open("orders_dec.csv", encoding="utf-8") as f:
+    print(f.read())
+### id: 6.10-head
+import csv
+with open("orders_month.csv", encoding="utf-8") as f:
+    rows = list(csv.DictReader(f))
+print(len(rows), "заказов")
+for r in rows[:3]:
+    print(r)
+print(sorted(set(r["status"] for r in rows)))
+### id: 6.10-solution
+import csv
+with open("orders_month.csv", encoding="utf-8") as f:
+    rows = list(csv.DictReader(f))
+for r in rows:
+    r["amount"] = int(r["amount"])
+
+valid = [r for r in rows if r["status"] != "Отменён"]
+revenue = sum(r["amount"] for r in valid)
+avg_check = revenue / len(valid)
+cancel_share = (len(rows) - len(valid)) / len(rows)
+
+by_city = {}
+for r in valid:
+    by_city[r["city"]] = by_city.get(r["city"], 0) + r["amount"]
+leader = max(by_city, key=by_city.get)
+
+customers = len(set(r["customer_id"] for r in rows))
+
+print(f"Выручка: {revenue:,} ₸".replace(",", " "))
+print(f"Средний чек: {avg_check:,.0f} ₸".replace(",", " "))
+print(f"Доля отмен: {cancel_share:.1%}")
+print(f"Лидер: {leader} — " + f"{by_city[leader]:,} ₸".replace(",", " "))
+print(f"Клиентов: {customers}")
+### id: 6.10-pandas
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"]
+print(valid["amount"].sum(), round(valid["amount"].mean()))
+print(valid.groupby("city")["amount"].sum().sort_values(ascending=False))
+### id: 7.1-read
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df.shape)
+print(df.head())
+### id: 7.1-info
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+df.info()
+### id: 7.1-describe
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df["amount"].describe().round(0))
+### id: 7.1-vc
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df["status"].value_counts())
+print(df["city"].nunique())
+### id: 7.1-col
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df.columns.tolist())
+print(df["amount"].sum(), df["amount"].mean().round(1))
+### id: 7.1-url
+import pandas as pd
+df = pd.read_csv("orders_dirty.csv")
+print(df.shape)
+print(df.head(3))
+### id: 7.1-sep
+import pandas as pd
+df = pd.read_csv("orders_dirty.csv", sep=";")
+print(df.shape)
+print(df.head(3))
+print(df.dtypes)
+### id: 7.2-cols
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df[["order_id", "city", "amount"]].head(3))
+### id: 7.2-filter
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+big = df[df["amount"] >= 100000]
+print(len(big))
+print(big[["order_id", "city", "category", "amount"]])
+### id: 7.2-and
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+mask = (df["city"] == "Алматы") & (df["status"] != "Отменён")
+print(mask.head())
+print(mask.sum(), df.loc[mask, "amount"].sum())
+### id: 7.2-andword
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df[df["city"] == "Алматы" and df["status"] != "Отменён"])
+### id: 7.2-prec
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df[df["city"] == "Алматы" & df["status"] != "Отменён"])
+### id: 7.2-isin
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+two = df[df["city"].isin(["Шымкент", "Караганда"])]
+print(two["city"].value_counts())
+### id: 7.2-loc
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df.loc[df["category"] == "Электроника", ["order_id", "amount"]].head(3))
+print(df.iloc[0:2, 0:3])
+### id: 7.2-sort
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+top = df.sort_values("amount", ascending=False).head(3)
+print(top[["order_id", "city", "amount"]])
+### id: 7.2-answer
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+m = df["city"].isin(["Алматы", "Астана"]) & (df["category"] == "Электроника") & (df["status"] != "Отменён")
+print(m.sum(), df.loc[m, "amount"].sum())
+m2 = df["city"].isin(["Алматы", "Астана"]) & (df["category"] == "Электроника")
+print(m2.sum(), df.loc[m2, "amount"].sum())
+### id: 7.3-vec
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+df["amount_k"] = df["amount"] / 1000
+df["is_cancelled"] = df["status"] == "Отменён"
+print(df[["amount", "amount_k", "status", "is_cancelled"]].head(4))
+print(df["is_cancelled"].mean().round(3))
+### id: 7.3-where
+import pandas as pd
+import numpy as np
+df = pd.read_csv("orders_month.csv")
+df["size"] = np.where(df["amount"] >= 30000, "крупный", "обычный")
+print(df["size"].value_counts())
+### id: 7.3-cut
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+df["size"] = pd.cut(df["amount"], bins=[0, 10000, 30000, float("inf")], labels=["малый", "средний", "крупный"], right=False)
+print(df["size"].value_counts().sort_index())
+### id: 7.3-str
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+df["month"] = df["order_date"].str[:7]
+df["city_up"] = df["city"].str.upper()
+print(df[["order_date", "month", "city", "city_up"]].head(3))
+### id: 7.3-apply
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+def size(a):
+    return "крупный" if a >= 30000 else "обычный"
+df["size"] = df["amount"].apply(size)
+print(df["size"].value_counts())
+### id: 7.3-map
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+region = {"Алматы": "юг", "Шымкент": "юг", "Астана": "север", "Караганда": "центр"}
+df["region"] = df["city"].map(region)
+print(df["region"].value_counts())
+### id: 7.3-timing
+import time
+import pandas as pd
+import numpy as np
+s = pd.Series(np.arange(1_000_000))
+t = time.perf_counter(); a = s * 1.1; t1 = time.perf_counter() - t
+t = time.perf_counter(); b = s.apply(lambda x: x * 1.1); t2 = time.perf_counter() - t
+print(f"векторно: {t1:.3f} с, apply: {t2:.3f} с, медленнее в {t2 / t1:.0f} раз")
+### id: 7.3-answer
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+df["fee"] = (df["amount"] * 0.03).round()
+valid = df[df["status"] != "Отменён"]
+print(valid["fee"].sum(), df["fee"].sum())
+### id: 7.4-sum
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"]
+print(valid.groupby("city")["amount"].sum().sort_values(ascending=False))
+### id: 7.4-agg
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"]
+report = valid.groupby("city").agg(
+    orders=("order_id", "count"),
+    revenue=("amount", "sum"),
+    avg_check=("amount", "mean"),
+    customers=("customer_id", "nunique"),
+).round(0).sort_values("revenue", ascending=False)
+print(report)
+### id: 7.4-two
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+t = df.groupby(["city", "status"]).size()
+print(t.head(6))
+### id: 7.4-reset
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+r = df.groupby("category", as_index=False)["amount"].sum()
+print(r)
+print(r.columns.tolist())
+### id: 7.4-having
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+per_customer = df.groupby("customer_id")["order_id"].count()
+loyal = per_customer[per_customer >= 4]
+print(len(per_customer), len(loyal))
+print(loyal.sort_values(ascending=False).head())
+### id: 7.4-share
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"].copy()
+by_city = valid.groupby("city")["amount"].sum()
+print((by_city / by_city.sum() * 100).round(1).sort_values(ascending=False))
+### id: 7.4-answer
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"]
+print(valid.groupby("category")["amount"].mean().round(0).sort_values(ascending=False))
+print(df.groupby("category")["amount"].mean().round(0).sort_values(ascending=False))
+### id: 7.5-inner
+import pandas as pd
+orders = pd.read_csv("orders_month.csv")
+customers = pd.read_csv("customers_month.csv")
+m = orders.merge(customers, on="customer_id")
+print(len(orders), len(customers), len(m))
+print(m[["order_id", "customer_id", "amount", "segment"]].head(3))
+### id: 7.5-left
+import pandas as pd
+orders = pd.read_csv("orders_month.csv")
+customers = pd.read_csv("customers_month.csv")
+m = orders.merge(customers, on="customer_id", how="left", indicator=True)
+print(len(m))
+print(m["_merge"].value_counts())
+print(m.loc[m["_merge"] == "left_only", ["order_id", "customer_id", "amount"]])
+### id: 7.5-segment
+import pandas as pd
+orders = pd.read_csv("orders_month.csv")
+customers = pd.read_csv("customers_month.csv")
+m = orders.merge(customers, on="customer_id", how="left")
+valid = m[m["status"] != "Отменён"]
+print(valid.groupby("segment", dropna=False)["amount"].agg(["count", "sum"]))
+### id: 7.5-explode
+import pandas as pd
+orders = pd.read_csv("orders_nov.csv")
+items = pd.read_csv("order_items.csv")
+m = orders.merge(items, on="order_id")
+print(len(orders), len(items), len(m))
+print(orders["amount"].sum(), m["amount"].sum(), (m["qty"] * m["price"]).sum())
+### id: 7.5-validate
+import pandas as pd
+orders = pd.read_csv("orders_nov.csv")
+items = pd.read_csv("order_items.csv")
+m = orders.merge(items, on="order_id", validate="one_to_one")
+### id: 7.5-concat
+import pandas as pd
+nov = pd.read_csv("orders_nov.csv")
+first = nov[nov["order_date"] < "2026-11-16"]
+second = nov[nov["order_date"] >= "2026-11-16"]
+both = pd.concat([first, second], ignore_index=True)
+print(len(first), len(second), len(both))
+### id: 7.5-answer
+import pandas as pd
+orders = pd.read_csv("orders_month.csv")
+customers = pd.read_csv("customers_month.csv")
+m = orders.merge(customers, on="customer_id", how="left")
+valid = m[m["status"] != "Отменён"]
+print(valid.loc[valid["subscribed"] == True, "amount"].sum())
+print(m.loc[m["subscribed"] == True, "amount"].sum())
+mi = orders.merge(customers, on="customer_id")
+print(mi.loc[(mi["status"] != "Отменён") & (mi["subscribed"] == True), "amount"].sum())
+### id: 7.6-pivot
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"]
+p = valid.pivot_table(index="city", columns="category", values="amount", aggfunc="sum", fill_value=0)
+print(p)
+### id: 7.6-margins
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+p = df.pivot_table(index="city", columns="status", values="order_id", aggfunc="count", fill_value=0, margins=True, margins_name="Итого")
+print(p)
+### id: 7.6-share
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+p = df.pivot_table(index="city", columns="status", values="order_id", aggfunc="count", fill_value=0)
+print((p.div(p.sum(axis=1), axis=0) * 100).round(1))
+### id: 7.6-melt
+import pandas as pd
+plan = pd.DataFrame({"city": ["Алматы", "Астана"], "2026-11": [1200000, 950000], "2026-12": [1400000, 1100000]})
+print(plan)
+long = plan.melt(id_vars="city", var_name="month", value_name="plan")
+print(long)
+### id: 7.6-answer
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"]
+p = valid.pivot_table(index="city", columns="category", values="amount", aggfunc="sum", fill_value=0)
+print(p.loc["Шымкент", "Электроника"])
+p2 = df.pivot_table(index="city", columns="category", values="amount", aggfunc="sum", fill_value=0)
+print(p2.loc["Шымкент", "Электроника"])
+### id: 7.7-todt
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+print(df["order_date"].dtype)
+df["order_date"] = pd.to_datetime(df["order_date"])
+print(df["order_date"].dtype)
+print(df["order_date"].min(), df["order_date"].max())
+### id: 7.7-dt
+import pandas as pd
+df = pd.read_csv("orders_month.csv", parse_dates=["order_date"])
+df["day"] = df["order_date"].dt.day
+df["weekday"] = df["order_date"].dt.dayofweek + 1
+df["week"] = df["order_date"].dt.to_period("W").dt.start_time
+print(df[["order_date", "day", "weekday", "week"]].head(3))
+### id: 7.7-weekly
+import pandas as pd
+df = pd.read_csv("orders_month.csv", parse_dates=["order_date"])
+valid = df[df["status"] != "Отменён"]
+weekly = valid.groupby(valid["order_date"].dt.to_period("W"))["amount"].sum()
+print(weekly)
+### id: 7.7-resample
+import pandas as pd
+df = pd.read_csv("orders_month.csv", parse_dates=["order_date"])
+valid = df[df["status"] != "Отменён"]
+daily = valid.set_index("order_date")["amount"].resample("D").sum()
+print(len(daily), (daily == 0).sum())
+print(daily.head(7))
+print(daily.rolling(7).mean().round(0).tail(3))
+### id: 7.7-dayfirst
+import pandas as pd
+s = pd.Series(["04.11.2026", "23.11.2026"])
+print(pd.to_datetime(s, format="%d.%m.%Y"))
+### id: 7.7-ambig
+import pandas as pd
+print(pd.to_datetime("04.11.2026"))
+print(pd.to_datetime("04.11.2026", dayfirst=True))
+### id: 7.7-range
+import pandas as pd
+df = pd.read_csv("orders_month.csv", parse_dates=["order_date"])
+valid = df[df["status"] != "Отменён"]
+last_week = valid[(valid["order_date"] >= "2026-11-24") & (valid["order_date"] < "2026-12-01")]
+print(len(last_week), last_week["amount"].sum())
+### id: 7.7-answer
+import pandas as pd
+df = pd.read_csv("orders_month.csv", parse_dates=["order_date"])
+valid = df[df["status"] != "Отменён"]
+by_wd = valid.groupby(valid["order_date"].dt.dayofweek + 1)["amount"].sum()
+print(by_wd)
+### id: 7.8-isna
+import pandas as pd
+df = pd.read_csv("orders_dec.csv")
+print(df)
+print(df.isna().sum())
+### id: 7.8-mean
+import pandas as pd
+df = pd.read_csv("orders_dec.csv")
+print(df["rating"].count(), len(df))
+print(df["rating"].mean())
+print(df["rating"].fillna(0).mean())
+### id: 7.8-fill
+import pandas as pd
+df = pd.read_csv("orders_dec.csv")
+df["promo_code"] = df["promo_code"].fillna("без промокода")
+print(df["promo_code"].value_counts())
+### id: 7.8-drop
+import pandas as pd
+df = pd.read_csv("orders_dec.csv")
+delivered = df.dropna(subset=["delivery_days"])
+print(len(df), len(delivered))
+print(delivered["delivery_days"].mean())
+### id: 7.8-flag
+import pandas as pd
+df = pd.read_csv("orders_dec.csv")
+df["in_transit"] = df["delivery_days"].isna()
+df["has_rating"] = df["rating"].notna()
+print(df[["order_id", "in_transit", "has_rating"]])
+print(df["has_rating"].mean())
+### id: 7.8-status
+import pandas as pd
+df = pd.read_csv("orders_dirty.csv", sep=";")
+print(df["status"].isna().sum())
+print(df[df["status"].isna()][["order_id", "amount", "status"]])
+### id: 7.9-dups
+import pandas as pd
+df = pd.read_csv("orders_dirty.csv", sep=";")
+print(len(df), df.duplicated().sum())
+df = df.drop_duplicates()
+print(len(df), df["order_id"].nunique())
+### id: 7.9-conflict
+import pandas as pd
+df = pd.read_csv("orders_dirty.csv", sep=";").drop_duplicates()
+same_id = df[df["order_id"].duplicated(keep=False)]
+print(same_id)
+### id: 7.9-amount
+import pandas as pd
+df = pd.read_csv("orders_dirty.csv", sep=";")
+bad = df[~df["amount"].str.isdigit()]
+print(bad[["order_id", "amount"]])
+df["amount"] = df["amount"].str.replace("₸", "").str.strip().astype(int)
+print(df["amount"].dtype)
+### id: 7.9-city
+import pandas as pd
+df = pd.read_csv("orders_dirty.csv", sep=";")
+print(df["city"].value_counts())
+df["city"] = df["city"].str.strip().str.title().replace({"Нур-Султан": "Астана"})
+print(df["city"].value_counts())
+### id: 7.9-pipeline
+import pandas as pd
+
+df = pd.read_csv("orders_dirty.csv", sep=";")
+rows_raw = len(df)
+df = df.drop_duplicates()                                         # 1. полные повторы
+df["amount"] = df["amount"].str.replace("₸", "").str.strip().astype(int)   # 2. суммы
+df["city"] = df["city"].str.strip().str.title().replace({"Нур-Султан": "Астана"})  # 3. города
+df["order_date"] = pd.to_datetime(df["order_date"], format="%d.%m.%Y")  # 4. даты
+conflict = df[df["order_id"].duplicated(keep=False)]
+df = df.drop(conflict["amount"].idxmax())                         # 5. конфликт: сумма ×10 — ошибка
+print(rows_raw, "→", len(df), "строк,", df["order_id"].nunique(), "заказов")
+revenue = df.loc[df["status"].isin(["Доставлен", "В пути"]), "amount"].sum()
+print("выручка:", revenue, "| статус неизвестен:", df["status"].isna().sum())
+### id: 7.10-iqr
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+q1, q3 = df["amount"].quantile([0.25, 0.75])
+iqr = q3 - q1
+upper = q3 + 1.5 * iqr
+out = df[df["amount"] > upper]
+print(q1, q3, upper)
+print(len(out), out["category"].value_counts().to_dict())
+### id: 7.10-bycat
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+g = df.groupby("category")["amount"]
+q1 = g.transform(lambda s: s.quantile(0.25))
+q3 = g.transform(lambda s: s.quantile(0.75))
+df["outlier"] = df["amount"] > q3 + 1.5 * (q3 - q1)
+print(df.groupby("category")["outlier"].sum())
+print(df.loc[df["outlier"], ["order_id", "category", "amount"]].sort_values("amount", ascending=False))
+### id: 7.10-clip
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+cap = df["amount"].quantile(0.95)
+print(round(cap))
+print(round(df["amount"].mean()), round(df["amount"].clip(upper=cap).mean()), round(df["amount"].median()))
+### id: 7.10-share
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"]
+top = valid.nlargest(10, "amount")
+print(top["amount"].sum(), valid["amount"].sum(), round(top["amount"].sum() / valid["amount"].sum() * 100, 1))
+### id: 7.11-profile
+import pandas as pd
+df = pd.read_csv("orders_month.csv", parse_dates=["order_date"])
+print("Строк и столбцов:", df.shape)
+print("Период:", df["order_date"].min().date(), "—", df["order_date"].max().date())
+print("Пропусков:", int(df.isna().sum().sum()), "| полных повторов:", int(df.duplicated().sum()))
+print("Уникальных заказов:", df["order_id"].nunique(), "| клиентов:", df["customer_id"].nunique())
+for col in ["city", "category", "status"]:
+    print(col, df[col].value_counts().to_dict())
+### id: 7.11-findings
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+valid = df[df["status"] != "Отменён"]
+by_cat = valid.groupby("category")["amount"].sum()
+share = (by_cat / by_cat.sum() * 100).round(1).sort_values(ascending=False)
+print(share)
+cancel = df.groupby("city")["status"].apply(lambda s: (s == "Отменён").mean() * 100).round(1)
+print(cancel.sort_values(ascending=False))
+### id: 7.13-tosql
+import sqlite3
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+con = sqlite3.connect(":memory:")
+df.to_sql("orders", con, index=False)
+print(pd.read_sql_query("SELECT COUNT(*) AS n, SUM(amount) AS total FROM orders", con))
+### id: 7.13-query
+import sqlite3
+import pandas as pd
+con = sqlite3.connect(":memory:")
+pd.read_csv("orders_month.csv").to_sql("orders", con, index=False)
+q = """
+SELECT city, COUNT(*) AS orders, SUM(amount) AS revenue
+FROM orders
+WHERE status <> 'Отменён'
+GROUP BY city
+ORDER BY revenue DESC
+"""
+res = pd.read_sql_query(q, con)
+print(res)
+print(type(res))
+### id: 7.13-same
+import sqlite3
+import pandas as pd
+df = pd.read_csv("orders_month.csv")
+con = sqlite3.connect(":memory:")
+df.to_sql("orders", con, index=False)
+sql = pd.read_sql_query("SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city ORDER BY city", con)
+pan = df[df["status"] != "Отменён"].groupby("city", as_index=False)["amount"].sum().rename(columns={"amount": "revenue"})
+print(sql.equals(pan))
+### id: 7.13-params
+import sqlite3
+import pandas as pd
+con = sqlite3.connect(":memory:")
+pd.read_csv("orders_month.csv").to_sql("orders", con, index=False)
+city = "Шымкент"
+print(pd.read_sql_query("SELECT COUNT(*) AS n FROM orders WHERE city = ?", con, params=(city,)))
+### id: 7.14-solution
+import pandas as pd
+
+# 1. Загрузка и паспорт
+orders = pd.read_csv("orders_month.csv", parse_dates=["order_date"])
+customers = pd.read_csv("customers_month.csv")
+print(orders.shape, orders["order_date"].min().date(), "—", orders["order_date"].max().date(),
+      "| пропусков:", int(orders.isna().sum().sum()), "| повторов:", int(orders.duplicated().sum()))
+valid = orders[orders["status"] != "Отменён"]   # выручка — без отмен (определение отчёта)
+
+# 2. Сильнейшая полная неделя (крайние недели месяца неполные — исключаем)
+weekly = valid.groupby(valid["order_date"].dt.to_period("W"))["amount"].sum()
+full = weekly.iloc[1:-1]
+print("Лучшая полная неделя:", full.idxmax(), full.max())
+
+# 3. Доля отмен в Астане, %
+astana = orders[orders["city"] == "Астана"]
+print("Отмены в Астане, %:", round((astana["status"] == "Отменён").mean() * 100, 1))
+
+# 4. Доля выручки повторных клиентов (2+ неотменённых заказа), %
+per_customer = valid.groupby("customer_id")["order_id"].count()
+repeat_ids = per_customer[per_customer >= 2].index
+print("Выручка повторных, %:", round(valid.loc[valid["customer_id"].isin(repeat_ids), "amount"].sum() / valid["amount"].sum() * 100, 1))
+
+# 5. Выручка сегмента «постоянный» (left merge — заказы не теряем)
+m = valid.merge(customers, on="customer_id", how="left", validate="many_to_one")
+print("Сегмент «постоянный»:", m.loc[m["segment"] == "постоянный", "amount"].sum(), "| без сегмента:", m["segment"].isna().sum(), "заказов")
+
+# 6. Медиана электроники и доля 10 крупнейших заказов, %
+print("Медиана электроники:", valid.loc[valid["category"] == "Электроника", "amount"].median())
+print("Доля топ-10 заказов, %:", round(valid.nlargest(10, "amount")["amount"].sum() / valid["amount"].sum() * 100, 1))
+### id: 9.9-solution
+import pandas as pd
+
+ev = pd.read_csv("events.csv", parse_dates=["event_date"])
+users = pd.read_csv("users.csv", parse_dates=["signup_date"])
+
+# 1. Воронка ноября в пользователях
+nov = ev[(ev["event_date"] >= "2026-11-01") & (ev["event_date"] < "2026-12-01")]
+funnel = nov.groupby("event")["user_id"].nunique().reindex(["visit", "view_item", "add_to_cart", "purchase"])
+print(funnel)
+print("Конверсия визит → покупка, %:", round(funnel["purchase"] / funnel["visit"] * 100, 1))
+
+# 2. Удержание недели 1 по всем пользователям
+m = ev.merge(users, on="user_id", how="left", validate="many_to_one")
+m["week_n"] = (m["event_date"] - m["signup_date"]).dt.days // 7
+print("Удержание недели 1, %:", round(m.loc[m["week_n"] == 1, "user_id"].nunique() / users["user_id"].nunique() * 100, 1))
+
+# 3. Конверсия по каналам за ноябрь
+nm = nov.merge(users, on="user_id")
+by = nm.groupby("channel").apply(lambda g: g.loc[g["event"] == "purchase", "user_id"].nunique() / g.loc[g["event"] == "visit", "user_id"].nunique() * 100, include_groups=False)
+print(by.round(1).sort_values())
+### id: 10.4-conv
+import pandas as pd
+from math import sqrt, erfc
+
+ab = pd.read_csv("ab_test.csv")
+g = ab.groupby("group")["converted"].agg(["count", "sum", "mean"])
+print(g)
+
+nA, nB = g.loc["A", "count"], g.loc["B", "count"]
+pA, pB = g.loc["A", "mean"], g.loc["B", "mean"]
+p = ab["converted"].mean()                      # общая доля
+se = sqrt(p * (1 - p) * (1 / nA + 1 / nB))
+z = (pB - pA) / se
+p_value = erfc(abs(z) / sqrt(2))                # двусторонний p
+print("разница, п. п.:", round((pB - pA) * 100, 2))
+print("z =", round(z, 2), " p =", round(p_value, 4))
+### id: 10.4-mean
+import pandas as pd
+from math import sqrt, erfc
+
+ab = pd.read_csv("ab_test.csv")
+s = ab.groupby("group")["revenue"].agg(["count", "mean", "std"])
+print(s.round(1))
+
+a, b = s.loc["A"], s.loc["B"]
+se = sqrt(a["std"] ** 2 / a["count"] + b["std"] ** 2 / b["count"])
+t = (b["mean"] - a["mean"]) / se
+print("разница выручки на пользователя:", round(b["mean"] - a["mean"], 1))
+print("t =", round(t, 2), " p ≈", round(erfc(abs(t) / sqrt(2)), 4))
+
+# Средний чек только среди купивших
+buyers = ab[ab["converted"] == 1].groupby("group")["revenue"].agg(["count", "mean", "std"])
+print(buyers.round(0))
+### id: 10.5-ci
+import pandas as pd
+from math import sqrt
+
+ab = pd.read_csv("ab_test.csv")
+g = ab.groupby("group")["converted"].agg(["count", "mean"])
+nA, nB = g.loc["A", "count"], g.loc["B", "count"]
+pA, pB = g.loc["A", "mean"], g.loc["B", "mean"]
+
+diff = pB - pA
+se = sqrt(pA * (1 - pA) / nA + pB * (1 - pB) / nB)   # без общей доли — для интервала
+lo, hi = diff - 1.96 * se, diff + 1.96 * se
+print(f"разница: {diff * 100:.2f} п. п., 95% интервал: [{lo * 100:.2f}; {hi * 100:.2f}]")
+print(f"относительно A: +{diff / pA * 100:.1f}%, интервал [{lo / pA * 100:.1f}%; {hi / pA * 100:.1f}%]")
+### id: 10.8-solution
+import pandas as pd
+from math import sqrt, erfc
+
+ab = pd.read_csv("ab_test.csv")
+
+# 1. SRM: группы 50/50?
+n = ab["group"].value_counts()
+exp = len(ab) / 2
+chi2 = ((n - exp) ** 2 / exp).sum()
+print("размеры:", n.to_dict(), " хи-квадрат:", round(chi2, 2), "(норма < 3,84)")
+
+# 2. Эффект по неделям — нет ли новизны
+ab["week"] = (ab["day"] - 1) // 7 + 1
+print(ab.pivot_table(index="week", columns="group", values="converted", aggfunc="mean").mul(100).round(2))
+
+# 3. Конверсия: разница и 95% интервал
+g = ab.groupby("group")["converted"].agg(["count", "mean"])
+pA, pB = g.loc["A", "mean"], g.loc["B", "mean"]
+se = sqrt(pA * (1 - pA) / g.loc["A", "count"] + pB * (1 - pB) / g.loc["B", "count"])
+d = pB - pA
+print(f"конверсия: {pA:.2%} → {pB:.2%}, разница {d * 100:.2f} п. п., интервал [{(d - 1.96 * se) * 100:.2f}; {(d + 1.96 * se) * 100:.2f}], p = {erfc(abs(d / se) / sqrt(2)):.3f}")
+
+# 4. Средний чек купивших — защитная метрика
+print(ab[ab["converted"] == 1].groupby("group")["revenue"].mean().round(0))
+### id: 12.5-rev-ci
+import pandas as pd
+from math import sqrt
+
+ab = pd.read_csv("ab_test.csv")
+s = ab.groupby("group")["revenue"].agg(["count", "mean", "std"])
+a, b = s.loc["A"], s.loc["B"]
+
+diff = b["mean"] - a["mean"]
+se = sqrt(a["std"] ** 2 / a["count"] + b["std"] ** 2 / b["count"])
+print(f"выручка на пользователя: A {a['mean']:.1f}, B {b['mean']:.1f}, разница {diff:.1f} ₸")
+print(f"95% интервал разницы: [{diff - 1.96 * se:.1f}; {diff + 1.96 * se:.1f}] ₸")
+print(f"на 20 000 пользователей в месяц: от {(diff - 1.96 * se) * 20000:,.0f} до {(diff + 1.96 * se) * 20000:,.0f} ₸ выручки")

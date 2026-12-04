@@ -1,0 +1,120 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Выручка как произведение', 'Октябрь против ноября', 'Что сломалось', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.2" steps={steps} minutes={30}
+  lead="Выручка приложения упала с 3,69 до 2,44 млн ₸. Почему? Одно число ответа не даёт. Но выручку можно разложить на множители: покупатели × покупок на покупателя × средний чек. Тогда видно, какой множитель упал, — и понятно, кого звать на разбор: маркетинг (покупателей мало), продукт (покупают реже) или ассортимент (дешевле корзина).">
+ <Fragment slot="card">
+  <pre class="l92-q">Выручка = Покупатели
+        × Покупок на покупателя
+        × Средний чек</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Выручка как произведение" title="Три множителя выручки" goal="сопоставьте множители и ответственных" next="октябрь против ноября">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Покупатели</b> — уникальные пользователи с покупкой за период.</li>
+    <li><b>Частота</b> — покупок на одного покупателя.</li>
+    <li><b>Средний чек</b> — выручка / число покупок.</li>
+   </ul>
+   <p>Перемножьте — получится выручка: (B × P/B × R/P = R). Так же раскладывают и выручку магазина: заказы × средний чек. А <b>маржа</b> — то, что остаётся после себестоимости: выручка − себестоимость; в процентах — маржа / выручка (не путать с наценкой — она делится на себестоимость).</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Октябрь против ноября" title="Метрики по месяцам одним запросом" goal="посмотрите три запроса" next="что сломалось">
+  <div slot="intro" class="prose"><p>Ключ месяца — первые 7 символов даты (<code class="i">substr(event_date, 1, 7)</code>, урок 2.5). Внимание: данные заканчиваются 29 ноября — в ноябре 29 дней данных против 31 в октябре.</p></div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Что сломалось" title="Какой множитель объясняет падение" goal="разберите изменения" next="практика">
+  <div slot="intro" class="prose">
+   <p>Октябрь → ноябрь: покупателей 173 → 126 (−27%), покупок на покупателя 1,27 → 1,15 (−9%), средний чек 16 780 → 16 824 ₸ (почти без изменений). Даже с поправкой на 29 дней вместо 31 (−6%) основное падение — в числе покупателей.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Посчитайте множители ноября" goal="решите два задания" next="проверка">
+  <p slot="intro" class="intro">Период — ноябрь: event_date от '2026-11-01' до '2026-12-01'.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'mkt', l: 'Маркетинг и привлечение' }, { v: 'prod', l: 'Продукт и удержание' }, { v: 'assort', l: 'Ассортимент и цены' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'На этот множитель в первую очередь влияет другая команда.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '9.2', exId: 'own', label: 'Кто влияет', options: O,
+    items: [
+      { q: 'Покупатели', a: 'mkt', why: W, ok: 'Сколько людей дошло до покупки — привлечение и воронка.' },
+      { q: 'Покупок на покупателя', a: 'prod', why: W, ok: 'Возвращаются ли покупатели — удержание (урок 9.5).' },
+      { q: 'Средний чек', a: 'assort', why: W, ok: 'Цены, допродажи, состав корзины.' },
+    ],
+    success: 'Разложение превращает «выручка упала» в «кто и что проверяет».',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const P = "WHERE event = 'purchase' AND event_date >= '2026-10-01' AND event_date < '2026-12-01'";
+  demo($('d2'), [
+    { k: 'rev', l: 'Выручка по месяцам', q: `SELECT substr(event_date, 1, 7) AS month, SUM(amount) AS revenue\nFROM events\n${P}\nGROUP BY month;`, say: () => 'Падение на треть. Почему — одно число не говорит.' },
+    { k: 'all', l: 'Три множителя', q: `SELECT substr(event_date, 1, 7) AS month,\n  COUNT(DISTINCT user_id) AS buyers,\n  ROUND(1.0 * COUNT(*) / COUNT(DISTINCT user_id), 2) AS per_buyer,\n  ROUND(1.0 * SUM(amount) / COUNT(*)) AS avg_check\nFROM events\n${P}\nGROUP BY month;`, say: () => 'Покупателей стало заметно меньше, частота чуть упала, средний чек — на месте. 1.0 * … — чтобы деление было дробным (урок 3.7).' },
+    { k: 'day', l: 'На один день', q: `SELECT substr(event_date, 1, 7) AS month,\n  COUNT(DISTINCT event_date) AS days,\n  ROUND(1.0 * SUM(amount) / COUNT(DISTINCT event_date)) AS revenue_per_day\nFROM events\n${P}\nGROUP BY month;`, say: () => 'Выручка в день тоже упала — значит, дело не только в том, что ноябрь короче в данных.' },
+  ], (k) => L.goal(2, k, 3));
+  L.goal(2, 0, 3);
+
+  pickMany($('pick'), {
+    lessonId: '9.2', exId: 'why', seed: 4,
+    items: [
+      { q: 'Главная причина падения — меньше покупателей', correct: true, why: '−27% — больше остальных множителей вместе.' },
+      { q: 'Средний чек упал и потянул выручку вниз', correct: false, why: 'Средний чек почти не изменился: 16 780 → 16 824 ₸.' },
+      { q: 'Часть падения — потому что в ноябре 29 дней данных, а не 31', correct: true, why: 'Неполный период — всегда первая проверка (урок 4.10). Но это объясняет лишь около 6%.' },
+      { q: 'Следующий шаг — посмотреть воронку и новых пользователей ноября', correct: true, why: 'Покупателей мало: проверить, сколько пришло и на каком шаге теряются (урок 9.3).' },
+    ],
+    success: 'Разложение указало, куда смотреть дальше: на привлечение и воронку.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  const N = "event = 'purchase' AND event_date >= '2026-11-01' AND event_date < '2026-12-01'";
+  sqlTasks($('tasks'), '9.2', [
+    { id: 'avg', title: 'Средний чек ноября', brief: 'Средний чек покупки в ноябре, округлённый до тенге, — <code class="i">avg_check</code>.', need: 'Ожидается: 1 строка × 1 столбец: avg_check', solution: `SELECT ROUND(AVG(amount)) AS avg_check FROM events WHERE ${N}`,
+      hints: ['ROUND(AVG(amount)) — AVG по покупкам.', 'Не забудьте условие event = \'purchase\': у других событий amount — NULL, но строки фильтруем явно.'], why: col('avg_check'), ok: '16 824 ₸.' },
+    { id: 'freq', title: 'Покупок на покупателя', brief: 'Число покупок на одного покупателя в ноябре, два знака после запятой, — <code class="i">per_buyer</code>.', need: 'Ожидается: 1 строка × 1 столбец: per_buyer', solution: `SELECT ROUND(1.0 * COUNT(*) / COUNT(DISTINCT user_id), 2) AS per_buyer FROM events WHERE ${N}`,
+      hints: ['COUNT(*) / COUNT(DISTINCT user_id).', 'Умножьте на 1.0 — иначе деление целых даст 1.'], why: (q, r) => col('per_buyer')(q, r) ?? (r.rows[0]?.[0] === 1 ? 'Получилась 1 — целочисленное деление. Умножьте числитель на 1.0.' : null), ok: '1,15 покупки на покупателя: 145 / 126.' },
+  ], ['SELECT', 'FROM', 'events', 'WHERE', 'AND', 'COUNT', 'DISTINCT', 'AVG', 'ROUND', '1.0', '(', ')', '*', '/', 'AS', '=', "'…'", ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Как разложить выручку на множители?', o: ['Выручка = заказы + чек', 'Покупатели × покупок на покупателя × средний чек', 'Выручка / покупатели', 'Нельзя'], a: 1,
+      e: 'Произведение трёх множителей даёт выручку.' },
+    { q: 'Выручка упала, средний чек не изменился, покупателей меньше. Куда смотреть?', o: ['На цены', 'На привлечение и воронку', 'На склад', 'Никуда'], a: 1,
+      e: 'Упал множитель «покупатели».' },
+    { q: 'Чем маржа отличается от наценки?', o: ['Ничем', 'Маржа делится на выручку, наценка — на себестоимость', 'Маржа всегда больше', 'Наценка — в тенге'], a: 1,
+      e: 'Товар за 10 000 при себестоимости 8 000: маржа 20%, наценка 25%.' },
+    { q: 'Ноябрь в данных — 29 дней, октябрь — 31. Как сравнивать?', o: ['Как есть', 'Учесть разную длину: например, сравнить выручку в день', 'Удалить октябрь', 'Сравнивать только чек'], a: 1,
+      e: 'Неполный период — первая проверка любого «падения».' },
+  ], {
+    lessonId: '9.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Разложение</b>Покупатели × частота × средний чек.</div><div><b>Владельцы</b>Привлечение, удержание, ассортимент.</div><div><b>Маржа</b>(Выручка − себестоимость) / выручка.</div><div><b>Период</b>Сравнимые длины — или на один день.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l92-q{margin:0;font:15px/1.7 "JetBrains Mono",monospace;color:#fff;white-space:pre}
+</style>

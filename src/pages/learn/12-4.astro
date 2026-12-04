@@ -1,0 +1,107 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Из чего проект', 'Расчёты по каналам', 'Выводы', 'Готовность', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.4" steps={steps} minutes={120}
+  lead="Третий проект — продуктовый анализ приложения магазина. Основа — мини-проект 9.9: воронка, удержание и сверка SQL с pandas. Добавьте главный вопрос, ради которого такие анализы заказывают: куда вкладывать маркетинговый бюджет. Для этого нужны два новых расчёта по каналам — доля покупателей и прибыль на пользователя после затрат на привлечение — и рекомендация.">
+ <Fragment slot="card">
+  <div class="l124-hc"><span>воронка</span><span>когорты</span><span>каналы</span><span>окупаемость</span><b>→ куда вкладывать</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Из чего проект" title="Структура отчёта" goal="расставьте разделы отчёта" next="каналы: кто покупает">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Расчёты по каналам" title="Кто покупает и кто окупается" goal="решите два задания" next="выводы">
+  <div slot="intro" class="prose"><p>Задание 1 — доля покупателей канала за всё время. Задание 2 — прибыль на пользователя = выручка канала / пользователи × 0,3 (маржа, урок 9.6) − CAC; для organic CAC = 0. Это нижняя оценка: пользователи ещё будут покупать.</p></div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Выводы" title="Что рекомендовать" goal="отметьте верные выводы" next="готовность">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Готовность" title="Проверьте проект перед публикацией" goal="отметьте все критерии" next="проверка">
+  <fieldset class="panel l124-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт ваш ноутбук не видит</legend>
+   <label class="sw"><input type="checkbox"> Определения метрик в начале: активный, покупатель, неделя N, CAC, маржа</label>
+   <label class="sw"><input type="checkbox"> Воронка и удержание из проекта 9.9 со сверкой SQL и pandas</label>
+   <label class="sw"><input type="checkbox"> Таблица по каналам: пользователи, доля покупателей, удержание, CAC, прибыль на пользователя</label>
+   <label class="sw"><input type="checkbox"> Рекомендация по бюджету с цифрами</label>
+   <label class="sw"><input type="checkbox"> Ограничения: короткий срок наблюдения, условная маржа, маленькие группы, вымышленные данные</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { orderItems, pickMany } from '../../lib/exercises';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  orderItems($('ord'), {
+    lessonId: '12.4', exId: 'report',
+    items: ['Рекомендация по бюджету одной фразой', 'Воронка: где теряем людей', 'Удержание по когортам', 'Каналы: кто покупает и окупается', 'Ограничения и что проверить дальше', 'Приложение: определения, запросы, сверка'],
+    why: ['Ответ — первым.', 'Урок 9.3.', 'Урок 9.5.', 'Уроки 9.6 и этот.', 'Честно о слабых местах.', 'Для проверяющих.'],
+    success: 'Решение сверху, доказательства ниже.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const KW = ['SELECT', 'FROM', 'users', 'events', 'marketing', 'JOIN', 'LEFT JOIN', 'ON', 'WHERE', 'GROUP BY', 'ORDER BY', 'WITH', 'COUNT', 'DISTINCT', 'SUM', 'ROUND', 'COALESCE', '1.0', '100.0', '0.3', '(', ')', '*', '/', '-', 'AS', '=', "'purchase'", ',', ';'];
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '12.4', [
+    { id: 'buyers', title: 'Доля покупателей по каналам', brief: 'Канал <code class="i">channel</code> и доля пользователей, купивших хоть раз, % с одним знаком — <code class="i">buyer_pct</code>.', need: 'Ожидается: 4 строки × 2 столбца: channel, buyer_pct',
+      solution: "SELECT u.channel, ROUND(100.0 * COUNT(DISTINCT e.user_id) / COUNT(DISTINCT u.user_id), 1) AS buyer_pct FROM users AS u LEFT JOIN events AS e ON e.user_id = u.user_id AND e.event = 'purchase' GROUP BY u.channel",
+      hints: ['LEFT JOIN с условием покупки в ON (урок 4.7): иначе пропадут пользователи без покупок.'], why: (q, r) => col('buyer_pct')(q, r) ?? (r.rows.some((x) => x[1] === 100) ? 'Получилось 100% — условие покупки в WHERE отбросило некупивших. Перенесите его в ON.' : null), ok: 'Referral — почти три из четырёх, Instagram — меньше половины.' },
+    { id: 'profit', title: 'Прибыль на пользователя после CAC', brief: 'Канал <code class="i">channel</code> и <code class="i">profit_per_user</code> = выручка / пользователи × 0,3 − CAC, до тенге.', need: 'Ожидается: 4 строки × 2 столбца: channel, profit_per_user',
+      solution: "WITH u AS (SELECT channel, COUNT(*) AS users FROM users GROUP BY channel), s AS (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel), r AS (SELECT us.channel, SUM(e.amount) AS revenue FROM events AS e JOIN users AS us ON us.user_id = e.user_id WHERE e.event = 'purchase' GROUP BY us.channel) SELECT u.channel, ROUND(1.0 * r.revenue / u.users * 0.3 - 1.0 * COALESCE(s.spend, 0) / u.users) AS profit_per_user FROM u JOIN r ON r.channel = u.channel LEFT JOIN s ON s.channel = u.channel",
+      hints: ['Три CTE, как в уроке 9.6. У organic строки в marketing могут быть нулевыми — COALESCE(spend, 0) и LEFT JOIN защищают от потери канала.'], why: col('profit_per_user'), ok: 'Instagram и Google пока в минусе, referral и organic — в плюсе.' },
+  ], KW, (k) => L.goal(2, k, 2));
+  L.goal(2, 0, 2);
+
+  pickMany($('pick'), {
+    lessonId: '12.4', exId: 'concl', seed: 4,
+    items: [
+      { q: 'Referral окупается уже сейчас и приводит самых активных покупателей', correct: true, why: 'Низкий CAC и высокая выручка на пользователя.' },
+      { q: 'Instagram надо немедленно отключить навсегда', correct: false, why: 'Срок наблюдения 1–3 месяца: LTV ещё растёт. Рекомендация — сократить и проверить, а не отключать навсегда.' },
+      { q: 'Разумно перенести часть бюджета из Instagram в referral-программу и следить за CAC', correct: true, why: 'Действие с проверкой.' },
+      { q: 'Вывод держится на условной марже 30% — это нужно указать', correct: true, why: 'При другой марже границы окупаемости сдвинутся (урок 9.6).' },
+    ],
+    success: 'Рекомендация с цифрами и честными ограничениями.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, n === all.length ? 1 : 0, 1); P.setEx('12.4', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему условие покупки ставят в ON при LEFT JOIN?', o: ['Так быстрее', 'В WHERE оно отбросит пользователей без покупок', 'Так требует PostgreSQL', 'Разницы нет'], a: 1,
+      e: 'Урок 4.7.' },
+    { q: 'Прибыль на пользователя Instagram отрицательная. Вывод?', o: ['Канал бесполезен навсегда', 'Пока не окупается за наблюдаемый срок — сократить и проверить', 'Ошибка расчёта', 'Удвоить бюджет'], a: 1,
+      e: 'LTV — нижняя оценка.' },
+    { q: 'Что главное в продуктовом проекте для работодателя?', o: ['Число графиков', 'Рекомендация, связанная с деньгами, и проверенные цифры', 'Сложный код', 'Цвета'], a: 1,
+      e: 'Аналитик нужен ради решений.' },
+  ], {
+    lessonId: '12.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Основа</b>Проект 9.9.</div><div><b>Каналы</b>Доля покупателей, прибыль после CAC.</div><div><b>Решение</b>Куда вкладывать бюджет.</div><div><b>Оговорки</b>Срок, маржа, размер групп.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l124-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ .l124-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}.l124-hc b{color:#7fe3b0}
+ .l124-rub{margin-top:6px;display:grid;gap:2px}
+</style>

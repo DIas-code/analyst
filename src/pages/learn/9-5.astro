@@ -1,0 +1,135 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Что такое удержание', 'Когортная таблица', 'Читать таблицу', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.5" steps={steps} minutes={35}
+  lead="Привлечь пользователя — дорого, удержать — дешевле. Удержание отвечает на вопрос: какая доля пришедших возвращается через неделю, две, месяц. Чтобы не смешивать «старых» и «новых», пользователей делят на когорты — по неделе регистрации — и следят за каждой отдельно. Получается когортная таблица — главный инструмент продуктового аналитика.">
+ <Fragment slot="card">
+  <div class="l95-hc"><span>неделя 0</span><b>100%</b><span>неделя 1</span><b>59%</b><span>неделя 4</span><b>~38%</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Что такое удержание" title="Retention недели N" goal="разберите определения" next="когортная таблица">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Когорта</b> — пользователи, пришедшие в одну неделю (или месяц).</li>
+    <li><b>Неделя N</b> — дни с 7N по 7N+6 после регистрации каждого пользователя.</li>
+    <li><b>Удержание недели N</b> = активные в неделю N / размер когорты.</li>
+   </ul>
+   <p>В PostgreSQL номер недели — <code class="i">(e.event_date - u.signup_date) / 7</code> (разность дат — дни, урок 3.13). В учебной SQLite такой разности нет, поэтому здесь пишем <code class="i">julianday(e.event_date) - julianday(u.signup_date)</code> — это функция SQLite, а не PostgreSQL.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Когортная таблица" title="От событий к таблице" goal="посмотрите два запроса" next="читать таблицу">
+  <div slot="intro" class="prose"><p>Два шага: для каждого события — когорта и номер недели; затем уникальные пользователи по паре «когорта — неделя», делённые на размер когорты. Результат — длинная таблица; ниже она развёрнута в привычную «тепловую» сетку.</p></div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="heat"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Читать таблицу" title="Строки, столбцы и диагональ" goal="отметьте верные выводы" next="практика">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Строка</b> — жизнь одной когорты: как она «тает» со временем.</li>
+    <li><b>Столбец</b> — сравнение когорт на одном сроке: лучше или хуже стало удержание у новых пользователей.</li>
+    <li><b>Правый край</b> не заполнен: молодые когорты ещё не дожили до поздних недель. Сравнивать можно только равные сроки.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Посчитайте удержание" goal="решите два задания" next="проверка">
+  <p slot="intro" class="intro">Номер недели: CAST((julianday(e.event_date) - julianday(u.signup_date)) / 7 AS INTEGER).</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { USERS, EVENTS } from '../../data/events';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  classify($('cls'), {
+    lessonId: '9.5', exId: 'def', label: 'Это', options: [{ v: 'c', l: 'Когорта' }, { v: 'w', l: 'Неделя N' }, { v: 'r', l: 'Удержание' }],
+    items: [
+      { q: 'Все, кто зарегистрировался 5–11 октября', a: 'c', why: { w: 'Это группа пользователей, а не срок.', r: 'Это группа, а не доля.' }, ok: 'Когорта недели 5 октября.' },
+      { q: 'С 7-го по 13-й день после регистрации', a: 'w', why: { c: 'Это срок, а не группа.', r: 'Это срок, а не доля.' }, ok: 'Неделя 1.' },
+      { q: '38 из 70 пользователей когорты были активны на неделе 2', a: 'r', why: { c: 'Это доля когорты.', w: 'Это доля, а не срок.' }, ok: 'Удержание недели 2 — 54%.' },
+    ],
+    success: 'Когорта × неделя → доля: три понятия когортного анализа.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const A = `WITH a AS (\n  SELECT u.user_id,\n    DATE_TRUNC('week', u.signup_date) AS cohort,\n    CAST((julianday(e.event_date) - julianday(u.signup_date)) / 7 AS INTEGER) AS week_n\n  FROM users AS u\n  JOIN events AS e ON e.user_id = u.user_id\n)`;
+  demo($('d2'), [
+    { k: 'long', l: 'Активные по когорте и неделе', q: `${A}\nSELECT cohort, week_n, COUNT(DISTINCT user_id) AS active\nFROM a\nGROUP BY cohort, week_n\nORDER BY cohort, week_n;`, say: () => 'Длинная таблица: одна строка — когорта и неделя.' },
+    { k: 'pct', l: 'Доля от размера когорты', q: `${A},\nsize AS (SELECT cohort, COUNT(DISTINCT user_id) AS n FROM a WHERE week_n = 0 GROUP BY cohort),\nact AS (SELECT cohort, week_n, COUNT(DISTINCT user_id) AS active FROM a GROUP BY cohort, week_n)\nSELECT act.cohort, act.week_n, ROUND(100.0 * act.active / size.n, 1) AS retention\nFROM act JOIN size ON size.cohort = act.cohort\nWHERE act.week_n BETWEEN 1 AND 4\nORDER BY act.cohort, act.week_n;`, say: () => 'Удержание недель 1–4 по каждой когорте. Три CTE: события → размеры → доли (урок 4.6).' },
+  ], (k) => L.goal(2, k, 2));
+  L.goal(2, 0, 2);
+
+  const jd = (d: string) => Date.parse(d + 'T00:00:00Z') / 86400000;
+  const monday = (d: string) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
+  const su = new Map(USERS.map((u) => [u.user_id, u.signup_date]));
+  const coh = new Map<string, Set<string>>(); for (const u of USERS) { const c = monday(u.signup_date); (coh.get(c) ?? coh.set(c, new Set()).get(c)!).add(u.user_id); }
+  const act = new Map<string, Set<string>>();
+  for (const e of EVENTS) { const s = su.get(e.user_id)!, w = Math.floor((jd(e.event_date) - jd(s)) / 7), k = `${monday(s)}|${w}`; (act.get(k) ?? act.set(k, new Set()).get(k)!).add(e.user_id); }
+  const cohorts = [...coh.keys()].sort(), WK = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const last = jd('2026-11-29');
+  $('heat').innerHTML = `<p class="ph">Удержание по неделям, % (когорта — неделя регистрации)</p><div class="tw"><div class="scroll"><table class="l95-t"><thead><tr><th>когорта</th><th class="r">n</th>${WK.map((w) => `<th class="r">нед. ${w}</th>`).join('')}</tr></thead><tbody>${cohorts.map((c) => { const n = coh.get(c)!.size; return `<tr><td>${c.slice(8)}.${c.slice(5, 7)}</td><td class="r">${n}</td>${WK.map((w) => { const full = jd(c) + 7 * w + 13 <= last; const v = act.get(`${c}|${w}`)?.size; if (!full || v === undefined) return '<td class="na">—</td>'; const p = Math.round((v / n) * 100); return `<td class="r" style="--a:${p / 100}${p >= 55 ? ';color:#fff' : ''}">${p}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div></div><p class="mute">«—» — неделя ещё не завершилась для всех пользователей когорты: данные заканчиваются 29 ноября. Такие клетки не сравнивают.</p>`;
+
+  pickMany($('pick'), {
+    lessonId: '9.5', exId: 'read', seed: 5,
+    items: [
+      { q: 'Больше всего пользователей теряется между неделей 0 и неделей 1', correct: true, why: 'Около 40% не возвращаются уже на второй неделе — самый резкий спад.' },
+      { q: 'Удержание недели 1 у всех когорт похоже — 53–64%', correct: true, why: 'Столбец «нед. 1» ровный: продукт не стал ни лучше, ни хуже.' },
+      { q: 'Последние когорты хуже, потому что у них пустые клетки справа', correct: false, why: 'Пустые клетки — они ещё не дожили до этих недель. Это не плохое удержание.' },
+      { q: 'Чтобы сравнить когорты, берут один и тот же срок — столбец', correct: true, why: 'Строки разной длины напрямую не сравнивают.' },
+    ],
+    success: 'Строка — жизнь когорты, столбец — сравнение когорт, правый край — незавершённые данные.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  const W = 'CAST((julianday(e.event_date) - julianday(u.signup_date)) / 7 AS INTEGER)';
+  sqlTasks($('tasks'), '9.5', [
+    { id: 'w1', title: 'Удержание недели 1', brief: 'Доля всех пользователей, активных на неделе 1 после регистрации, % с одним знаком — <code class="i">retention_w1</code>.', need: 'Ожидается: 1 строка × 1 столбец: retention_w1', solution: `SELECT ROUND(100.0 * COUNT(DISTINCT CASE WHEN ${W} = 1 THEN u.user_id END) / COUNT(DISTINCT u.user_id), 1) AS retention_w1 FROM users AS u JOIN events AS e ON e.user_id = u.user_id`,
+      hints: ['Знаменатель — все пользователи: COUNT(DISTINCT u.user_id).', 'Числитель — уникальные пользователи с событием, где номер недели = 1.'], why: col('retention_w1'), ok: '59% — 306 из 519 вернулись на второй неделе.' },
+    { id: 'ch', title: 'Лучший канал по удержанию', brief: 'Канал с самым высоким удержанием недели 4: <code class="i">channel</code> и <code class="i">retention_w4</code> (%, один знак), одна строка.', need: 'Ожидается: 1 строка × 2 столбца: channel, retention_w4', ordered: true, solution: `SELECT u.channel, ROUND(100.0 * COUNT(DISTINCT CASE WHEN ${W} = 4 THEN u.user_id END) / COUNT(DISTINCT u.user_id), 1) AS retention_w4 FROM users AS u JOIN events AS e ON e.user_id = u.user_id GROUP BY u.channel ORDER BY retention_w4 DESC LIMIT 1`,
+      hints: ['То же, что в задании 1, но = 4 и GROUP BY u.channel.', 'ORDER BY retention_w4 DESC LIMIT 1.'], why: (q, r) => col('retention_w4')(q, r) ?? (r.rows[0]?.[0] === 'instagram' ? 'Instagram — худший канал: сортировка по возрастанию. Нужен DESC.' : null), ok: 'Referral — 51,9% против 27,4% у Instagram. Пользователи по рекомендации возвращаются почти вдвое чаще.' },
+  ], ['WITH', 'AS', 'SELECT', 'FROM', 'users', 'events', 'JOIN', 'ON', 'GROUP BY', 'ORDER BY', 'DESC', 'LIMIT', 'CASE', 'WHEN', 'THEN', 'END', 'COUNT', 'DISTINCT', 'ROUND', 'CAST', 'julianday', '100.0', '(', ')', '*', '/', '=', ',', ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Зачем делить пользователей на когорты?', o: ['Для красоты', 'Чтобы не смешивать новых и старых и видеть, меняется ли удержание со временем', 'Чтобы ускорить запрос', 'Так требует SQL'], a: 1,
+      e: 'Общий процент активных смешивает пользователей разного «возраста».' },
+    { q: 'Что значит «—» в правом нижнем углу когортной таблицы?', o: ['Удержание 0%', 'Неделя ещё не наступила или не завершилась для когорты', 'Ошибка данных', 'Нет пользователей'], a: 1,
+      e: 'Незавершённые клетки не сравнивают.' },
+    { q: 'Как сравнить, стало ли удержание лучше у новых когорт?', o: ['По строкам', 'По столбцу одного срока, например неделя 2', 'По сумме строки', 'Никак'], a: 1,
+      e: 'Один срок — сравнимые числа.' },
+    { q: 'Как в PostgreSQL посчитать дни между датами регистрации и события?', o: ['julianday(a) - julianday(b)', 'a - b (для типа date)', 'DATEDIFF(a, b)', 'Нельзя'], a: 1,
+      e: 'julianday — функция SQLite; DATEDIFF — MySQL (урок 4.12).' },
+  ], {
+    lessonId: '9.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Когорта</b>Пришедшие в один период.</div><div><b>Удержание N</b>Активные в неделю N / размер когорты.</div><div><b>Таблица</b>Строка — жизнь когорты, столбец — сравнение.</div><div><b>Край</b>Незавершённые клетки не сравнивать.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l95-hc{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;color:#dfe6ff}
+ .l95-hc span{font-size:13px;color:#98a6d6}.l95-hc b{font-size:22px;color:#fff}
+ .l95-t td,.l95-t th{padding:6px 8px;font-size:13px}
+ .l95-t td[style]{background:color-mix(in srgb,var(--co) calc(var(--a) * 70%),transparent);color:var(--ink)}
+ .l95-t td.na{color:var(--mute);text-align:center}
+</style>

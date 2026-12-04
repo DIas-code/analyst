@@ -1,0 +1,269 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Первая формула', 'Протягивание', 'Знак $', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="2.2" steps={steps} minutes={25}
+  lead="Формула — это не число, а правило: «сумма = цена × количество». Поменялись данные — пересчиталось всё. Вы напишете первые формулы, протянете их на всю таблицу и разберётесь с ошибкой, которая не выдаёт никакого сообщения: ссылкой, «уехавшей» при копировании.">
+ <Fragment slot="card">
+  <div class="l22-hc">
+   <div class="l22-row"><span class="a">D2</span><code>=B2*C2</code></div>
+   <div class="l22-row"><span class="a">D3</span><code>=B3*C3</code><small>ссылки сдвинулись</small></div>
+   <div class="l22-row"><span class="a">E3</span><code>=D3*(1-<b>$G$2</b>)</code><small>скидка закреплена</small></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Первая формула" title="Сумма = цена × количество" goal="напишите формулу в D2 и проверьте, что она пересчитывается" next="протягивание">
+  <div slot="intro" class="prose">
+   <p>Формула начинается со знака <code class="i">=</code>. Вместо чисел в ней пишут <b>адреса ячеек</b>: <code class="i">=B2*C2</code> значит «возьми значение из B2 и умножь на значение из C2». Умножение — звёздочка <code class="i">*</code>, деление — косая черта <code class="i">/</code>.</p>
+   <p><b>Задание.</b> Выберите ячейку D2, наберите формулу суммы позиции и нажмите Enter. Затем измените количество в C2 — например, на 3 — и посмотрите на D2.</p>
+  </div>
+  <div id="grid1"></div>
+  <div id="out1" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Протягивание" title="Одна формула на всю таблицу" goal="протяните формулу до D7 и посмотрите формулы" next="знак $">
+  <div slot="intro" class="prose">
+   <p>Писать формулу в каждой строке не нужно. Её <b>протягивают</b> (копируют вниз), и адреса в ней сдвигаются: в строке 3 формула превратится в <code class="i">=B3*C3</code>. Такие ссылки называются <b>относительными</b> — они запоминают не адрес, а положение: «ячейка на два столбца левее».</p>
+   <p><b>Задание.</b> Выделите D2:D7 (выберите D2 и нажмите Shift + стрелку вниз пять раз) и нажмите «Протянуть вниз» или Ctrl + D — как в Google Sheets. Затем включите показ формул.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill2">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF2"> Показать формулы вместо результатов</label>
+  </div>
+  <div id="grid2"></div>
+  <div id="out2" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Знак $" title="Ссылка, которая не должна сдвигаться" goal="посчитайте сумму со скидкой для всех строк" next="практика">
+  <div slot="intro" class="prose">
+   <p>Скидка 10% записана один раз — в ячейке G2. Сумма со скидкой: <code class="i">=D2*(1-G2)</code>. Но при протягивании G2 превратится в G3, G4… — а там пусто. Пустая ячейка считается нулём, скидка пропадёт, и <b>никакой ошибки таблица не покажет</b>.</p>
+   <p>Чтобы ссылка не сдвигалась, её <b>закрепляют</b> знаком доллара: <code class="i">$G$2</code>. Это <b>абсолютная ссылка</b>. Знак можно напечатать или нажать <b>F4</b>, когда курсор стоит на адресе, — так же, как в Google Sheets и Excel.</p>
+  </div>
+  <div class="l22-refs">
+   <div><code>G2</code><span>сдвигается и по строкам, и по столбцам</span></div>
+   <div><code>$G$2</code><span>не сдвигается никогда</span></div>
+   <div><code>G$2</code><span>строка закреплена, столбец сдвигается</span></div>
+   <div><code>$G2</code><span>столбец закреплён, строка сдвигается</span></div>
+  </div>
+  <p class="prose" style="margin-top:14px"><b>Задание.</b> В E2 напишите формулу суммы со скидкой и протяните её до E7. Если ошибётесь — попробуйте увидеть, что пошло не так, прежде чем исправлять.</p>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill3">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF3"> Показать формулы</label>
+   <button type="button" class="ghost" id="chk3">Проверить столбец E</button>
+  </div>
+  <div id="grid3"></div>
+  <div id="out3" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Доля каждого заказа в выручке" goal="посчитайте итог и долю каждого заказа" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Руководитель хочет видеть, какую долю общей суммы даёт каждый заказ. Это частая задача: «вклад» города, товара или менеджера в итог.</p>
+   <ol class="l22-steps">
+    <li>В C12 посчитайте итог по C2:C11 функцией <code class="i">SUM</code>.</li>
+    <li>В D2 напишите долю заказа: его сумма, делённая на итог. Подумайте, какую ссылку закрепить.</li>
+    <li>Протяните D2 до D11 и, если хотите, примените процентный формат.</li>
+   </ol>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill4">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <button type="button" class="ghost" id="pct4">Формат: процент</button>
+   <label class="sw"><input type="checkbox" id="showF4"> Показать формулы</label>
+  </div>
+  <div id="grid4"></div>
+  <div class="acts">
+   <button class="btn" type="button" id="chk4">Проверить</button>
+   <button class="ghost" type="button" id="hint4">Подсказка 1 из 3</button>
+   <button class="ghost" type="button" id="show4" hidden>Показать решение</button>
+  </div>
+  <p class="att" id="att4" aria-live="polite"></p>
+  <div class="out" id="out4" aria-live="polite"></div>
+  <p class="gnote" id="note4"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { createGrid, GRID_NOTE, type Grid } from '../../lib/grid';
+  import { refsOf, isErr } from '../../lib/formula';
+  import { $, esc, msg, nf } from '../../lib/dom';
+  import * as P from '../../lib/progress';
+  import { orders } from '../../data/shop';
+
+  const L = createLesson();
+  const ITEMS = [['Наушники', 39900, 1], ['Чехол для телефона', 9000, 2], ['Футболка', 4500, 3], ['Плед', 14900, 1], ['Кружка', 2500, 4], ['Настольная лампа', 11000, 2]] as const;
+  const base = (withD: boolean, withE = false) => [
+    ['Товар', 'Цена, ₸', 'Кол-во', 'Сумма', 'Со скидкой', '', 'Скидка'],
+    ...ITEMS.map(([n, p, q], i) => [n, p, q, withD ? `=B${i + 2}*C${i + 2}` : '', withE ? '' : '', '', i === 0 ? '10%' : '']),
+  ];
+  const sumOk = (g: Grid, r: number) => typeof g.value(r, 3) === 'number' && g.value(r, 3) === (g.value(r, 1) as number) * (g.value(r, 2) as number);
+  const usesRefs = (s: string, want: string[]) => { const rs = refsOf(s.replace(/^=/, '')).map((x) => x.a.replace(/\$/g, '')); return want.every((w) => rs.includes(w)); };
+
+  /* ---------- шаг 1 ---------- */
+  let typedD2 = false, recalc = false, lastC2 = '1';
+  const g1 = createGrid($('grid1'), {
+    rows: 7, cols: 4, header: true, label: 'Товары: цена и количество', data: base(false).map((r) => r.slice(0, 4)),
+    fmt: { 'B2:B7': 'cur', 'D2:D7': 'cur' },
+    locked: (r, c) => r === 0 || c < 2 || (c === 2 && r !== 1) || (c === 3 && r !== 1),
+    onChange: check1,
+  });
+  g1.select(1, 3, 1, 3, false);
+  function check1() {
+    const s = g1.raw(1, 3);
+    let out = '';
+    if (s === '') out = '';
+    else if (!s.startsWith('=')) out = msg('wn', 'Это не формула', `Вы ввели число «${esc(s)}». Оно не пересчитается, если изменится цена или количество. Начните со знака <code>=</code> и укажите адреса: цена в B2, количество в C2.`);
+    else if (isErr(g1.value(1, 3))) out = msg('bad', `Ошибка ${(g1.value(1, 3) as any).err}`, (g1.value(1, 3) as any).why);
+    else if (!usesRefs(s, ['B2', 'C2'])) out = msg('wn', 'Формула есть, но не та', `Сейчас <code>${esc(s)}</code> = ${nf(g1.value(1, 3) as number)}. Сумма позиции — цена (B2) × количество (C2).`);
+    else if (!sumOk(g1, 1)) out = msg('wn', 'Почти', 'Формула ссылается на B2 и C2, но результат не равен цене × количество. Проверьте знак действия: умножение — <code>*</code>.');
+    else {
+      typedD2 = true;
+      if (g1.raw(1, 2) !== lastC2 && g1.raw(1, 2) !== '1') recalc = true;
+      out = msg('ok', recalc ? 'Формула пересчиталась' : 'Формула работает', recalc
+        ? `Вы изменили количество — D2 сама стала ${nf(g1.value(1, 3) as number)} ₸. Именно поэтому в таблицах пишут формулы, а не готовые числа.`
+        : `D2 = ${nf(g1.value(1, 3) as number)} ₸. Теперь выберите C2, введите другое количество (например, 3) и нажмите Enter.`);
+    }
+    $('out1').innerHTML = out;
+    L.goal(1, +typedD2 + +recalc, 2);
+  }
+  L.goal(1, 0, 2);
+
+  /* ---------- шаг 2 ---------- */
+  let filled2 = false, shown2 = false;
+  const g2 = createGrid($('grid2'), {
+    rows: 7, cols: 4, header: true, label: 'Товары: формула в D2', data: base(true).map((r, i) => (i < 2 ? r : [...r.slice(0, 3), '']).slice(0, 4)),
+    fmt: { 'B2:B7': 'cur', 'D2:D7': 'cur' }, locked: (r, c) => c < 3 || r === 0,
+    onChange: () => check2(),
+  });
+  g2.select(1, 3, 1, 3, false);
+  function check2() {
+    const ok = [1, 2, 3, 4, 5, 6].every((r) => sumOk(g2, r) && usesRefs(g2.raw(r, 3), [`B${r + 1}`, `C${r + 1}`]));
+    if (ok) filled2 = true;
+    $('out2').innerHTML = filled2
+      ? msg('ok', shown2 ? 'Видите, как сдвинулись адреса?' : 'Формулы протянуты', shown2 ? 'В каждой строке своя формула: <code>=B3*C3</code>, <code>=B4*C4</code>… Вы написали одну, остальные таблица вывела сама.' : 'Все суммы посчитаны. Включите «Показать формулы», чтобы увидеть, как изменились адреса.')
+      : '';
+    L.goal(2, +filled2 + +(filled2 && shown2), 2);
+  }
+  $('fill2').addEventListener('click', () => { const m = g2.fillDown(); $('out2').innerHTML = m ? msg('wn', 'Сначала выделите диапазон', m) : $('out2').innerHTML; });
+  $('showF2').addEventListener('change', (e) => { g2.showFormulas = (e.target as HTMLInputElement).checked; if (g2.showFormulas) shown2 = true; g2.render(); check2(); });
+  L.goal(2, 0, 2);
+
+  /* ---------- шаг 3 ---------- */
+  let solved3 = false;
+  const g3 = createGrid($('grid3'), {
+    rows: 7, cols: 7, header: true, label: 'Товары со скидкой', data: base(true),
+    fmt: { 'B2:B7': 'cur', 'D2:E7': 'cur' }, locked: (r, c) => c !== 4 || r === 0,
+    colWidths: [150],
+  });
+  g3.select(1, 4, 1, 4, false);
+  $('fill3').addEventListener('click', () => { const m = g3.fillDown(); if (m) $('out3').innerHTML = msg('wn', 'Сначала выделите диапазон', m); });
+  $('showF3').addEventListener('change', (e) => { g3.showFormulas = (e.target as HTMLInputElement).checked; g3.render(); });
+  $('chk3').addEventListener('click', () => {
+    const want = (r: number) => Math.round((g3.value(r, 3) as number) * 0.9 * 100) / 100;
+    const vals = [1, 2, 3, 4, 5, 6].map((r) => g3.value(r, 4));
+    const okRows = [1, 2, 3, 4, 5, 6].filter((r, i) => typeof vals[i] === 'number' && Math.abs((vals[i] as number) - want(r)) < 0.01 && g3.raw(r, 4).startsWith('='));
+    const e2 = g3.raw(1, 4), e3 = g3.raw(2, 4);
+    let out: string;
+    if (!e2) out = msg('wn', 'E2 пустая', 'Начните с формулы в E2: сумма из D2, уменьшенная на скидку из G2.');
+    else if (!e2.startsWith('=')) out = msg('wn', 'В E2 число, а не формула', 'Если скидка изменится, число не пересчитается. Напишите формулу со ссылками на D2 и G2.');
+    else if (!okRows.includes(1)) out = msg('wn', 'В E2 не тот результат', `Сейчас <code>${esc(e2)}</code> = ${esc(g3.text(1, 4))}. Нужно: ${nf(want(1))} ₸ = D2 × (1 − G2). Не забудьте скобки: без них сначала выполнится умножение.`);
+    else if (!e3) out = msg('wn', 'Формула только в E2', 'E2 верна. Теперь выделите E2:E7 и протяните её вниз.');
+    else if (okRows.length === 6) {
+      solved3 = true;
+      P.setEx('2.2', 'abs', { solved: true });
+      out = msg('ok', 'Скидка применена во всех строках', `Формула в E3: <code>${esc(e3)}</code> — ссылка на скидку осталась на месте, а D сдвинулась. Это и есть смешение относительных и абсолютных ссылок в одной формуле.`);
+    } else if (/G3/i.test(e3) && !/\$G\$?2/i.test(e3)) {
+      P.setEx('2.2', 'abs', { attempts: P.ex('2.2', 'abs').attempts + 1 });
+      out = msg('bad', 'Ссылка на скидку «уехала»', `В E3 формула <code>${esc(e3)}</code>: вместо G2 она берёт G3 — пустую ячейку, то есть скидку 0. Поэтому в строках 3–7 суммы без скидки, и таблица <b>не показывает никакой ошибки</b>. Закрепите ссылку: <code>$G$2</code> (поставьте курсор на G2 в формуле и нажмите F4), затем протяните заново.`);
+      g3.showFormulas = true; ($('showF3') as HTMLInputElement).checked = true; g3.render();
+    } else out = msg('wn', `Верно в ${okRows.length} строках из 6`, 'Включите «Показать формулы» и сравните формулы в разных строках.');
+    $('out3').innerHTML = out;
+    L.goal(3, solved3 ? 1 : 0, 1);
+  });
+  L.goal(3, 0, 1);
+
+  /* ---------- шаг 4 ---------- */
+  const O = orders;
+  const g4 = createGrid($('grid4'), {
+    rows: 12, cols: 4, header: true, label: 'Доля заказов в итоге',
+    data: [['order_id', 'city', 'amount', 'доля'], ...O.map((o) => [o.order_id, o.city, o.amount, '']), ['', 'Итого', '', '']],
+    fmt: { 'C2:C12': 'cur' }, locked: (r, c) => !((c === 3 && r >= 1 && r <= 10) || (r === 11 && c === 2)),
+  });
+  g4.select(11, 2, 11, 2, false);
+  $('note4').textContent = GRID_NOTE;
+  $('fill4').addEventListener('click', () => { const m = g4.fillDown(); if (m) $('out4').innerHTML = msg('wn', 'Сначала выделите диапазон', m); });
+  $('pct4').addEventListener('click', () => { const s = g4.sel; for (let r = Math.min(s.r, s.r2); r <= Math.max(s.r, s.r2); r++) if (r >= 1 && r <= 10) g4.setFmt(r, 3, 'pct'); });
+  $('showF4').addEventListener('change', (e) => { g4.showFormulas = (e.target as HTMLInputElement).checked; g4.render(); });
+  const H4 = ['Итог: <code>=SUM(C2:C11)</code> в ячейке C12.', 'Доля первого заказа: <code>=C2/C12</code>. Но что станет с C12 при протягивании вниз?', 'Закрепите строку итога: <code>=C2/C$12</code> или <code>=C2/$C$12</code>.'];
+  let tries4 = 0, hint4 = 0, solved4 = false;
+  function att4() {
+    $('att4').textContent = solved4 ? 'Задание решено' : tries4 ? `Попытка ${tries4 + 1} · подсказок открыто: ${hint4} из 3` : '';
+    ($('show4') as HTMLButtonElement).hidden = solved4 || !(tries4 >= 2 || hint4 >= 3);
+    const hb = $('hint4') as HTMLButtonElement; hb.disabled = hint4 >= 3; hb.textContent = hint4 >= 3 ? 'Подсказки закончились' : `Подсказка ${hint4 + 1} из 3`;
+  }
+  $('hint4').addEventListener('click', () => { if (hint4 >= 3) return; $('out4').innerHTML = msg('hint', `Подсказка ${hint4 + 1} из 3`, H4[hint4]); hint4++; P.setEx('2.2', 'share', { hints: hint4 }); att4(); });
+  $('show4').addEventListener('click', () => {
+    g4.setRaw(11, 2, '=SUM(C2:C11)');
+    for (let r = 1; r <= 10; r++) g4.setRaw(r, 3, `=C${r + 1}/C$12`, false);
+    g4.showFormulas = true; ($('showF4') as HTMLInputElement).checked = true; g4.render();
+    $('out4').innerHTML = msg('hint', 'Решение вставлено', 'Посмотрите формулы: числитель сдвигается, знаменатель закреплён на строке 12. Нажмите «Проверить», чтобы засчитать задание.');
+  });
+  $('chk4').addEventListener('click', () => {
+    const tot = g4.value(11, 2), c12 = g4.raw(11, 2);
+    const fail = (h: string, b: string, kind: 'wn' | 'bad' = 'wn') => { tries4++; P.setEx('2.2', 'share', { attempts: tries4 }); $('out4').innerHTML = msg(kind, h, b); att4(); };
+    if (!c12) return fail('Нет итога', 'Начните с C12: сумма столбца C со 2-й по 11-ю строку.');
+    if (!c12.startsWith('=')) return fail('Итог введён числом', `В C12 число «${esc(c12)}», а не формула. Если суммы заказов изменятся, итог останется прежним. Используйте <code>=SUM(C2:C11)</code>.`);
+    if (tot !== 376200) return fail('Итог не сходится', `C12 = ${esc(g4.text(11, 2))}, а сумма C2:C11 — 376 200 ₸. Проверьте диапазон в SUM: он должен начинаться со 2-й строки и заканчиваться 11-й.`);
+    const errs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((r) => isErr(g4.value(r, 3)));
+    if (g4.raw(1, 3) === '') return fail('Нет доли', 'Итог верный. Теперь в D2 — доля первого заказа: C2, делённая на итог.');
+    if (errs.length) {
+      const d3 = g4.raw(2, 3);
+      return fail('#DIV/0! — деление на ноль', `В D3 формула <code>${esc(d3)}</code>: знаменатель сдвинулся на C13 — пустую ячейку. Закрепите строку итога: <code>C$12</code> или <code>$C$12</code>, и протяните заново.`, 'bad');
+    }
+    const okRows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((r) => { const v = g4.value(r, 3); return typeof v === 'number' && Math.abs(v - (O[r - 1].amount / 376200)) < 1e-9 && g4.raw(r, 3).startsWith('='); });
+    if (okRows.length < 10) return fail(`Верно в ${okRows.length} строках из 10`, 'Протяните формулу из D2 до D11 и проверьте, что доля — это сумма заказа, делённая на итог, а не наоборот.');
+    solved4 = true; P.setEx('2.2', 'share', { solved: true, attempts: tries4 + 1 });
+    const top = O.reduce((a, b) => (b.amount > a.amount ? b : a));
+    $('out4').innerHTML = msg('ok', tries4 ? 'Верно' : 'Верно с первой попытки', `Сумма долей — 100%. Заказ ${top.order_id} даёт ${(Math.round((top.amount / 376200) * 1000) / 10).toLocaleString('ru-RU')}% всей суммы — тот самый отменённый смартфон из урока 1.1. Закреплённый итог — стандартный приём для долей, процентов от плана и сравнения с базой.`);
+    att4(); L.goal(4, 1, 1);
+  });
+  att4(); L.goal(4, 0, 1);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'В D2 формула <code class="i">=B2*C2</code>. Что окажется в D5 после протягивания вниз?', o: ['<code>=B2*C2</code>', '<code>=B5*C5</code>', '<code>=B3*C3</code>', 'Число из D2'], a: 1,
+      e: 'Относительные ссылки сдвигаются вместе с формулой: на три строки вниз — B2 стала B5, C2 — C5.' },
+    { q: 'Формулу <code class="i">=D2*(1-G2)</code> протянули вниз, ошибок нет, но в строках 3–7 скидка не применилась. Почему?', o: ['Скидка неверно записана', 'Ссылка G2 сдвинулась на пустые G3, G4…, а пустая ячейка считается нулём', 'Протягивание не копирует формулы', 'Нужно было использовать SUM'], a: 1,
+      e: 'Это коварная ошибка: таблица не показывает сообщения, просто считает скидку нулевой. Лечится закреплением: <code>$G$2</code>.' },
+    { q: 'Чем отличается <code class="i">C$12</code> от <code class="i">$C$12</code> при протягивании <b>вниз</b>?', o: ['Ничем: строка закреплена в обоих случаях, а столбец при протягивании вниз не меняется', '<code>C$12</code> сдвинется на C13', '<code>$C$12</code> сдвинется на D12', 'Обе ссылки дадут ошибку'], a: 0,
+      e: 'Вниз меняется только номер строки, а он закреплён в обоих вариантах. Разница появится, если тянуть вправо: <code>C$12</code> станет <code>D$12</code>.' },
+    { q: 'Зачем вводить итог как <code class="i">=SUM(C2:C11)</code>, а не набрать готовое число 376200?', o: ['Так быстрее', 'Формула пересчитается, если данные изменятся; набранное число — нет', 'Числа больше 100 000 вводить нельзя', 'Разницы нет'], a: 1,
+      e: 'Набранное вручную число «замораживает» результат. Через неделю данные обновятся, а итог останется старым — и это никто не заметит.' },
+  ], {
+    lessonId: '2.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Формула</b>Начинается с = и ссылается на ячейки.</div><div><b>Относительная ссылка</b>B2 сдвигается при копировании.</div><div><b>Абсолютная</b>$G$2 стоит на месте. F4 — переключить.</div><div><b>Тихая ошибка</b>Ссылка уехала на пустую ячейку — сообщений нет.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l22-hc{display:grid;gap:10px;font:14px "JetBrains Mono",monospace;color:#dfe6ff}
+ .l22-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 10px;align-items:center;background:rgba(255,255,255,.06);padding:10px 12px;border-radius:10px}
+ .l22-row .a{color:#98a6d6}
+ .l22-row code{font-size:15px;color:#fff}
+ .l22-row b{color:#ffcf7a}
+ .l22-row small{grid-column:2;font-family:Onest,sans-serif;font-size:12px;color:#98a6d6}
+ .l22-refs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+ .l22-refs div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+ .l22-refs code{font-size:18px;font-weight:700;color:var(--coi)}
+ .l22-refs span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+ .l22-steps{margin:10px 0 0;padding-left:1.3em;display:grid;gap:6px}
+ kbd{font:12px "JetBrains Mono",monospace;opacity:.8;border:1px solid currentColor;border-radius:5px;padding:1px 5px;margin-left:4px}
+ @media(max-width:900px){.l22-refs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

@@ -1,0 +1,198 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+import { orders } from '../../data/shop';
+const steps = ['Как решать задачу', 'Задачи заказчика', 'Ответ от AI', 'Настоящий PostgreSQL', 'Проверка'];
+const T = steps.length;
+const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
+const PG = `CREATE TABLE orders (
+  order_id    integer PRIMARY KEY,
+  customer_id text,
+  customer    text,
+  city        text,
+  category    text,
+  amount      integer,
+  status      text,
+  order_date  date
+);
+
+INSERT INTO orders VALUES
+${orders.map((o) => `  (${o.order_id}, ${q(o.customer_id)}, ${q(o.customer)}, ${q(o.city)}, ${q(o.category)}, ${o.amount}, ${q(o.status)}, DATE ${q(o.order_date)})`).join(',\n')};`;
+---
+<Lesson id="3.13" steps={steps} minutes={45}
+  lead="Заказчик не пишет «сделай GROUP BY с HAVING». Он пишет: «Какие категории у нас хорошо продаются?» Работа аналитика — превратить такой вопрос в точное определение, запрос и проверенную цифру. В этом практикуме — задачи в формулировках заказчика, проверка запроса от AI-ассистента и первый запуск на настоящем PostgreSQL.">
+ <Fragment slot="card">
+  <ol class="l313-hc">
+   <li><b>Вопрос</b><span>что именно хочет знать заказчик</span></li>
+   <li><b>Определение</b><span>что считаем и что исключаем</span></li>
+   <li><b>Запрос</b><span>по частям, с проверкой каждой</span></li>
+   <li><b>Контроль</b><span>сверка другим способом</span></li>
+   <li><b>Ответ</b><span>одна фраза с цифрой</span></li>
+  </ol>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Как решать задачу" title="От вопроса до проверенного ответа" goal="расставьте шаги по порядку" next="задачи заказчика">
+  <div slot="intro" class="prose">
+   <p>Опытный аналитик почти не пишет запрос сразу целиком. Он уточняет определения (урок 1.4: что такое «заказ», «выручка», «клиент»), пишет запрос по частям и проверяет каждую часть, а в конце сверяет итог с контрольной цифрой, посчитанной иначе.</p>
+   <p>Задача: <b>«Сколько выручки принесла Астана на прошлой неделе?»</b> Расставьте шаги работы в правильном порядке.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Задачи заказчика" title="Три вопроса от коллег" goal="решите три задачи" next="ответ от AI">
+  <div slot="intro" class="prose">
+   <p>Формулировки — как в рабочем чате. Определения по умолчанию: <b>выручка</b> — сумма заказов без отменённых; <b>средний чек</b> — выручка, делённая на число заказов. Имена столбцов результата указаны в каждой задаче, чтобы сайт мог сверить ответ.</p>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Ответ от AI" title="AI написал запрос — проверьте его" goal="найдите ошибку и исправьте запрос" next="настоящий PostgreSQL">
+  <div slot="intro" class="prose">
+   <p>Коллега спросил AI-ассистента: <b>«Выручка по городам — только доставленные и находящиеся в пути заказы дороже 10 000 ₸»</b>. Ассистент уверенно ответил запросом, он уже в редакторе. Запустите его и сверьте с контрольной цифрой: таких заказов шесть, их сумма — 215 900 ₸.</p>
+   <p class="note">Правило из урока 2.6 действует и для SQL: запрос от AI проверяют на контрольной цифре, посчитанной другим способом. В AI-сервис отправляют структуру таблицы и вымышленные данные, а не реальные выгрузки (урок 1.8).</p>
+  </div>
+  <div id="ai" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Настоящий PostgreSQL" title="Запустите запросы в настоящей базе" goal="сверьте два числа" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Учебная база на сайте — SQLite. Она быстро загружается, но некоторых возможностей PostgreSQL в ней нет: разности дат и INTERVAL. Эту часть выполните в настоящем PostgreSQL.</p>
+   <ol>
+    <li>Откройте любую онлайн-песочницу PostgreSQL — например, <a href="https://www.db-fiddle.com/" target="_blank" rel="noopener">DB Fiddle</a> (выберите PostgreSQL в списке баз) — или PostgreSQL на своём компьютере.</li>
+    <li>Скопируйте скрипт ниже: он создаёт таблицу <code class="i">orders</code> с теми же десятью заказами. В DB Fiddle скрипт вставляют в левое поле (Schema SQL), запрос — в правое.</li>
+    <li>Выполните два запроса и введите полученные числа.</li>
+   </ol>
+  </div>
+  <div class="l313-script">
+   <div class="l313-bar"><span>Скрипт для PostgreSQL · 10 строк</span><button class="ghost" type="button" id="copy">Скопировать скрипт</button></div>
+   <pre class="sql" id="pg">{PG}</pre>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+   <p class="ph">Запрос 1. Разность дат</p>
+   <p>В PostgreSQL разность двух дат — число дней. Сколько дней прошло на 16 ноября с самого старого заказа, который ещё <b>в пути</b>?</p>
+   <pre class="sql l313-q">SELECT MAX(DATE '2026-11-16' - order_date) AS days_waiting
+FROM orders
+WHERE status = 'В пути';</pre>
+   <div id="pg1"></div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <p class="ph">Запрос 2. INTERVAL</p>
+   <p>Сколько заказов оформлено за 7 дней до 16 ноября? Граница «16 ноября минус 7 дней» вычисляется в запросе.</p>
+   <pre class="sql l313-q">SELECT COUNT(*) AS orders_count
+FROM orders
+WHERE order_date &gt;= DATE '2026-11-16' - INTERVAL '7 days'
+  AND order_date &lt; DATE '2026-11-16';</pre>
+   <div id="pg2"></div>
+  </div>
+  <div class="extool">
+   <h4>Что проверяет сайт</h4>
+   <ul>
+    <li><span class="yes">Проверяется:</span> введённое число совпадает с результатом запроса на этих данных.</li>
+    <li><span class="no">Не проверяется:</span> что вы действительно запускали запрос в PostgreSQL — сайт не видит вашу песочницу. Смысл шага — один раз увидеть настоящую базу, её сообщения и типы данных.</li>
+   </ul>
+   <p style="margin-top:10px"><b>Самопроверка:</b> попробуйте в песочнице запрос с двойными кавычками вокруг текста — <code class="i">WHERE status = "В пути"</code> — и прочитайте ошибку PostgreSQL. Сайт предупреждал о ней с урока 3.3.</p>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import { orderItems, numberAnswer } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  orderItems($('ord'), {
+    lessonId: '3.13', exId: 'order',
+    items: [
+      'Уточнить: «прошлая неделя» — это с 9 по 15 ноября? Выручка — без отменённых?',
+      'Найти таблицу и столбцы: orders — city, amount, status, order_date',
+      'Написать отбор строк и посмотреть на них: Астана, нужные даты, без отмен',
+      'Добавить SUM и получить число',
+      'Сверить с контрольной цифрой: сложить суммы отобранных строк вручную',
+      'Ответить заказчику одной фразой с цифрой и определением',
+    ],
+    why: [
+      'Без уточнения можно посчитать другую неделю или включить отмены.',
+      'Сначала — где лежат данные.',
+      'Глазами проверить отбор проще, чем итоговое число.',
+      'Агрегат — когда строки отобраны верно.',
+      'Контроль — до того, как цифра ушла заказчику.',
+      'Например: «Выручка Астаны за 9–15 ноября без отмен — 47 300 ₸».',
+    ],
+    success: 'Порядок, который экономит часы: уточнение и проверка по частям дешевле, чем переделка отчёта.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Добавьте <code>AS ${want}</code>.` : null);
+  const cols = (...w: string[]) => (q: string, r: { columns: string[] }) => w.reduce<string | null>((a, x) => a ?? col(x)(q, r), null);
+  sqlTasks($('tasks'), '3.13', [
+    { id: 'size', title: 'Маркетинг: «Какие заказы нам выгоднее — мелкие или крупные?»', brief: 'Разбейте заказы без отмен на группы <code class="i">size</code>: «малый» — до 10 000 ₸, «средний» — от 10 000 до 30 000, «крупный» — от 30 000. Для каждой группы — число заказов <code class="i">orders_count</code> и выручка <code class="i">revenue</code>.', need: 'Ожидается: 3 строки × 3 столбца: size, orders_count, revenue', solution: "SELECT CASE WHEN amount < 10000 THEN 'малый' WHEN amount < 30000 THEN 'средний' ELSE 'крупный' END AS size, COUNT(*) AS orders_count, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY size",
+      hints: ['CASE из урока 3.8 даёт группу, GROUP BY — по этой группе.', "<code>GROUP BY size</code> — в SQLite и PostgreSQL можно группировать по псевдониму."], why: (q, r) => cols('size', 'orders_count', 'revenue')(q, r) ?? (r.rows.some((x) => x[1] === 4) ? 'В крупных 4 заказа — среди них отменённый смартфон. Исключите отмены.' : null), ok: 'Три крупных заказа дали 156 800 из 231 900 ₸ — две трети выручки. Короткий ответ маркетингу: «основные деньги — в заказах от 30 000 ₸».' },
+    { id: 'cancel', title: 'Директор: «Где у нас чаще отменяют заказы?»', brief: 'Для каждого города — число заказов <code class="i">orders_count</code> и доля отменённых в процентах с одним знаком после запятой <code class="i">cancel_pct</code>.', need: 'Ожидается: 4 строки × 3 столбца: city, orders_count, cancel_pct', solution: "SELECT city, COUNT(*) AS orders_count, ROUND(100.0 * SUM(CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END) / COUNT(*), 1) AS cancel_pct FROM orders GROUP BY city",
+      hints: ['Число отмен — SUM флага (урок 3.9). Доля — отмены, делённые на COUNT(*).', 'Умножьте на 100.0, а не на 100, — иначе деление целых (урок 3.7).'], why: (q, r) => cols('orders_count', 'cancel_pct')(q, r) ?? (r.rows.some((x) => x[2] === 33 || x[2] === 0 && x[0] === 'Алматы') ? 'У Алматы получилось целое число вместо 33,3 — целочисленное деление отбросило дробь (урок 3.7). Умножьте на 100.0.' : null), ok: 'Алматы — 33,3%, Астана — 25%. Но в Алматы это 1 отмена из 3: на таких малых числах вывод «в Алматы проблема» делать рано. Хороший ответ директору это оговаривает.' },
+    { id: 'cats', title: 'Закупки: «Какие категории покупают дорого?»', brief: 'Категории, где средний чек <b>доставленных</b> заказов больше 20 000 ₸: категория и <code class="i">avg_check</code> (округлить до тенге), от большего к меньшему.', need: 'Ожидается: 3 строки × 2 столбца: category, avg_check', solution: "SELECT category, ROUND(AVG(amount)) AS avg_check FROM orders WHERE status = 'Доставлен' GROUP BY category HAVING AVG(amount) > 20000 ORDER BY avg_check DESC", ordered: true,
+      hints: ['Условие на строки (доставлен) — WHERE, условие на средний чек группы — HAVING.', 'В HAVING повторите выражение AVG(amount): псевдоним там в PostgreSQL не работает.'], why: (q, r) => col('avg_check')(q, r) ?? (r.rows.some((x) => x[1] === 85800) ? 'Средний чек Электроники 85 800 — в расчёт попал отменённый заказ на 132 000. Нужны только доставленные.' : null), ok: 'Электроника, Одежда, Дом. Книги со средним 6 200 ₸ отсеяны.' },
+  ], ['SELECT', 'FROM', 'orders', 'WHERE', 'GROUP BY', 'HAVING', 'ORDER BY', 'DESC', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'COUNT', 'SUM', 'AVG', 'ROUND', '(', ')', '*', 'AS', '<>', "'…'", ',', ';'], (k) => L.goal(2, k, 3));
+  L.goal(2, 0, 3);
+
+  const AIQ = "SELECT city, SUM(amount) AS revenue\nFROM orders\nWHERE status = 'Доставлен' OR status = 'В пути' AND amount > 10000\nGROUP BY city;";
+  sqlTasks($('ai'), '3.13', [
+    { id: 'ai', title: 'Запрос от AI-ассистента', start: AIQ, brief: 'Запустите запрос, сверьте сумму с контрольной цифрой 215 900 ₸ и исправьте его. Нужны города и выручка <code class="i">revenue</code>.', need: 'Ожидается: 4 строки × 2 столбца: city, revenue; в сумме 215 900 ₸', solution: "SELECT city, SUM(amount) AS revenue FROM orders WHERE (status = 'Доставлен' OR status = 'В пути') AND amount > 10000 GROUP BY city",
+      hints: ['Сложите revenue по всем городам: 222 100 вместо 215 900. Какой заказ лишний?', 'AND выполняется раньше OR (урок 3.4). Ассистент забыл скобки.'], why: (q, r) => (r.rows.some((x) => x[0] === 'Астана' && x[1] === 53500) ? 'Сумма — 222 100 ₸, на 6 200 больше контрольной: попал доставленный заказ 1002 на 6 200 ₸. Условие amount &gt; 10000 применилось только к «В пути». Вспомните приоритет AND и OR из урока 3.4.' : null),
+      ok: 'Ошибка — приоритет AND над OR. Запрос «выглядел правильно» и выполнился без ошибок; поймала его только сверка с контрольной цифрой. Так и работают с ответами AI.' },
+  ], ['(', ')', 'AND', 'OR'], (k) => L.goal(3, k, 1));
+  L.goal(3, 0, 1);
+
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('pg').textContent ?? ''); $('copy').textContent = 'Скопировано'; }
+    catch { const s = getSelection(); const rg = document.createRange(); rg.selectNodeContents($('pg')); s?.removeAllRanges(); s?.addRange(rg); $('copy').textContent = 'Выделено — нажмите Ctrl+C'; }
+    setTimeout(() => ($('copy').textContent = 'Скопировать скрипт'), 2500);
+  });
+  let pgDone = 0; const pgd = () => L.goal(4, ++pgDone, 2);
+  numberAnswer($('pg1'), {
+    lessonId: '3.13', exId: 'pg-days', label: 'Дней:', answer: 11, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 1, msg: 'Это MIN — самый свежий заказ в пути. В запросе MAX: самый старый.' }, { v: 7, msg: 'Это заказ 1006 от 9 ноября. Самый старый в пути — 1003 от 5 ноября.' }],
+    fallback: 'Проверьте, что скрипт выполнился целиком, а в запросе — статус «В пути» и дата 2026-11-16.',
+    success: '11 дней ждёт заказ 1003 от 5 ноября. В PostgreSQL разность дат — целое число дней; в SQLite так нельзя, там понадобилась бы функция julianday.', onSolved: pgd,
+  });
+  numberAnswer($('pg2'), {
+    lessonId: '3.13', exId: 'pg-interval', label: 'Заказов:', answer: 5, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 10, msg: 'Это все заказы. Проверьте условие с INTERVAL.' }, { v: 4, msg: 'Потерян один день. Граница — «&gt;= 16 ноября минус 7 дней», то есть с 9 ноября включительно.' }],
+    success: 'Пять заказов с 9 по 15 ноября. Полуинтервал из урока 3.12, только начало периода вычислено через INTERVAL — так пишут отчёты «за последние 7 дней».', onSolved: pgd,
+  });
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Заказчик просит «выручку за прошлую неделю». Что сделать первым?', o: ['Написать запрос', 'Уточнить период и что считается выручкой', 'Построить график', 'Спросить AI'], a: 1,
+      e: 'Неделя с понедельника или последние 7 дней? С отменами или без? Ответ на неточный вопрос — неточный.' },
+    { q: 'Запрос от AI выполнился без ошибок. Что это значит?', o: ['Он верный', 'Только что синтаксис правильный; смысл проверяют контрольной цифрой', 'Ничего не значит, AI всегда ошибается', 'Его можно отправлять заказчику'], a: 1,
+      e: 'База проверяет синтаксис, но не смысл. Ошибка AND/OR не вызывает сообщений об ошибке.' },
+    { q: 'Доля отмен в Алматы — 33,3%, в Астане — 25%. Какой вывод корректен?', o: ['В Алматы серьёзная проблема с отменами', 'Это 1 отмена из 3 и 1 из 4 — данных слишком мало для выводов', 'В Астане отменяют реже, значит там лучше сервис', 'Нужно закрыть Алматы'], a: 1,
+      e: 'Процент на трёх заказах — один случай. Вместе с долей всегда смотрят и на количество.' },
+    { q: 'Почему разность дат и INTERVAL проверялись во внешнем PostgreSQL?', o: ['На сайте нет данных', 'В учебной SQLite их нет, а в рабочих базах они используются постоянно', 'PostgreSQL быстрее', 'Сайт не умеет считать дни'], a: 1,
+      e: 'Сайт работает на SQLite ради быстрой загрузки (см. «Как устроена практика»). То, что SQLite не умеет, выполняется в настоящем PostgreSQL.' },
+  ], {
+    lessonId: '3.13', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Порядок</b>Вопрос → определение → запрос по частям → контроль → ответ.</div><div><b>AI</b>Выполнился — не значит верно. Сверка с контрольной цифрой.</div><div><b>Выводы</b>Доля без количества обманывает.</div><div><b>PostgreSQL</b>Разность дат — дни, INTERVAL — сдвиг даты.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l313-hc{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:s}
+ .l313-hc li{counter-increment:s;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);color:#dfe6ff}
+ .l313-hc li::before{content:counter(s);grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(143,176,255,.25);color:#fff;font-size:12px;font-weight:700;align-self:center}
+ .l313-hc b{color:#fff;font-size:14px}.l313-hc span{font-size:12px;color:#98a6d6}
+ .l313-script{margin-top:18px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+ .l313-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:var(--zone);font-size:14px}
+ .l313-script pre{margin:0;border-radius:0;max-height:280px;overflow:auto}
+ .l313-q{margin-top:10px}
+</style>

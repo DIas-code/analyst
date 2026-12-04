@@ -1,0 +1,117 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Воронка', 'Конверсия шага', 'Воронка по каналам', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.3" steps={steps} minutes={30}
+  lead="Воронка показывает путь пользователя к цели: зашёл → посмотрел товар → положил в корзину → купил. На каждом шаге часть людей уходит. Задача аналитика — найти шаг с наибольшими потерями и сегмент, где он хуже всего: это самое дешёвое место для роста. Воронку из урока 5.5 теперь посчитаете сами — SQL-запросом по событиям.">
+ <Fragment slot="card">
+  <div id="cardFun"></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Воронка" title="Пользователи на каждом шаге" goal="посмотрите два запроса" next="конверсия шага">
+  <div slot="intro" class="prose">
+   <p>Воронку считают в <b>пользователях</b>, а не в событиях: один человек мог посмотреть десять товаров. Приём — <code class="i">COUNT(DISTINCT CASE WHEN event = '…' THEN user_id END)</code>: для каждого шага отдельный столбец, всё одним запросом (CASE из урока 3.8 + COUNT DISTINCT из 3.9).</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Конверсия шага" title="Где теряем больше всего" goal="ответьте на вопрос" next="воронка по каналам">
+  <div slot="intro" class="prose">
+   <p>Две конверсии: <b>шаговая</b> — доля перешедших на следующий шаг; <b>сквозная</b> — доля дошедших до цели от первого шага (урок 5.5). Ноябрь: 395 → 358 → 228 → 126.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="fun"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Воронка по каналам" title="Средняя воронка прячет проблему" goal="посмотрите запрос и отметьте выводы" next="практика">
+  <div slot="intro" class="prose"><p>Соединим события с пользователями (JOIN, урок 4.1) и разрежем воронку по каналу привлечения.</p></div>
+  <div id="d3" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Посчитайте конверсии" goal="решите два задания" next="проверка">
+  <p slot="intro" class="intro">Период — ноябрь. Конверсии — в процентах с одним знаком.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { chartSVG } from '../../lib/chart';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const F = [395, 358, 228, 126], FL = ['Визит', 'Просмотр', 'Корзина', 'Покупка'];
+  $('cardFun').innerHTML = `<div class="l93-hc">${F.map((v, i) => `<div style="--w:${(v / F[0]) * 100}%"><span>${FL[i]}</span><b>${v}</b></div>`).join('')}</div>`;
+  const NOV = "event_date >= '2026-11-01' AND event_date < '2026-12-01'";
+  const FUN = `COUNT(DISTINCT CASE WHEN event = 'visit' THEN user_id END) AS visit,\n  COUNT(DISTINCT CASE WHEN event = 'view_item' THEN user_id END) AS view_item,\n  COUNT(DISTINCT CASE WHEN event = 'add_to_cart' THEN user_id END) AS cart,\n  COUNT(DISTINCT CASE WHEN event = 'purchase' THEN user_id END) AS purchase`;
+  demo($('d1'), [
+    { k: 'ev', l: 'В событиях (неверно)', q: `SELECT event, COUNT(*) AS events\nFROM events\nWHERE ${NOV}\nGROUP BY event;`, say: () => 'Это события: просмотров больше, чем людей. Для воронки так считать нельзя.' },
+    { k: 'us', l: 'В пользователях', q: `SELECT\n  ${FUN}\nFROM events\nWHERE ${NOV};`, say: () => '395 → 358 → 228 → 126 пользователей. Одна строка — вся воронка.' },
+  ], (k) => L.goal(1, k, 2));
+  L.goal(1, 0, 2);
+
+  $('fun').innerHTML = chartSVG({ kind: 'bar', labels: FL.map((l, i) => `${l} ${i ? Math.round((F[i] / F[i - 1]) * 1000) / 10 + '%' : ''}`), values: F, title: 'Воронка ноября: шаговая конверсия в подписях', showValues: true });
+  classify($('cls'), {
+    lessonId: '9.3', exId: 'step', label: 'Ответ', options: [{ v: 'v', l: 'Визит → просмотр' }, { v: 'c', l: 'Просмотр → корзина' }, { v: 'p', l: 'Корзина → покупка' }],
+    items: [{ q: 'На каком шаге теряется наибольшая доля пользователей?', a: 'p', why: { v: 'Здесь 90,6% переходят дальше — потери малы.', c: 'Здесь переходят 63,7% — потери 36%.' }, ok: 'Корзина → покупка: доходят 55,3%, почти половина бросает корзину.' }],
+    success: 'Брошенные корзины — первый кандидат на разбор: доставка, цена, оплата.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, s3 + (c3 ? 1 : 0), 2);
+  demo($('d3'), [
+    { k: 'ch', l: 'Воронка по каналам', q: `SELECT u.channel,\n  ${FUN.replace(/user_id/g, 'e.user_id').replace(/event =/g, 'e.event =')},\n  ROUND(100.0 * COUNT(DISTINCT CASE WHEN e.event = 'purchase' THEN e.user_id END)\n    / COUNT(DISTINCT CASE WHEN e.event = 'visit' THEN e.user_id END), 1) AS conv_pct\nFROM events AS e\nJOIN users AS u ON u.user_id = e.user_id\nWHERE e.${NOV}\nGROUP BY u.channel\nORDER BY conv_pct;`, say: () => 'Instagram приводит больше всего посетителей, но покупает лишь 16,9% из них — особенно много бросают корзину (21 из 53 доходят до покупки). Organic — 42,3%.' },
+  ], (k) => { s3 = k; g3(); });
+  pickMany($('pick'), {
+    lessonId: '9.3', exId: 'ch', seed: 3,
+    items: [
+      { q: 'Средняя сквозная конверсия (32%) скрывает разброс от 17% до 42% между каналами', correct: true, why: 'Сегменты различаются в разы.' },
+      { q: 'Instagram — лучший канал, потому что даёт больше всего посетителей', correct: false, why: 'Посетителей много, но покупателей меньше, чем у organic и google.' },
+      { q: 'Разбор брошенных корзин стоит начать с пользователей из Instagram', correct: true, why: 'У них самая низкая конверсия корзины в покупку.' },
+      { q: 'Разница каналов доказывает, что реклама в Instagram не работает', correct: false, why: 'Это связь, а не причина: аудитории каналов разные (урок 5.12). Нужен эксперимент или разбор.' },
+    ],
+    success: 'Воронку всегда режут по сегментам: каналам, устройствам, городам.',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '9.3', [
+    { id: 'cart', title: 'Корзина → покупка', brief: 'Конверсия пользователей с корзиной в покупку в ноябре, % — <code class="i">cart_to_purchase</code>.', need: 'Ожидается: 1 строка × 1 столбец: cart_to_purchase', solution: `SELECT ROUND(100.0 * COUNT(DISTINCT CASE WHEN event = 'purchase' THEN user_id END) / COUNT(DISTINCT CASE WHEN event = 'add_to_cart' THEN user_id END), 1) AS cart_to_purchase FROM events WHERE ${NOV}`,
+      hints: ['Числитель — покупатели, знаменатель — пользователи с корзиной (COUNT DISTINCT CASE …).', 'Умножьте на 100.0.'], why: (q, r) => col('cart_to_purchase')(q, r) ?? (!/distinct/i.test(q) ? 'В запросе нет DISTINCT: посчитаны события, а не пользователи. Воронку считают в пользователях.' : null), ok: '55,3% — 126 из 228.' },
+    { id: 'worst', title: 'Худший канал', brief: 'Канал с самой низкой сквозной конверсией визита в покупку за ноябрь: <code class="i">channel</code> и <code class="i">conv_pct</code> (одна строка).', need: 'Ожидается: 1 строка × 2 столбца: channel, conv_pct', ordered: true, solution: `SELECT u.channel, ROUND(100.0 * COUNT(DISTINCT CASE WHEN e.event = 'purchase' THEN e.user_id END) / COUNT(DISTINCT CASE WHEN e.event = 'visit' THEN e.user_id END), 1) AS conv_pct FROM events AS e JOIN users AS u ON u.user_id = e.user_id WHERE e.${NOV} GROUP BY u.channel ORDER BY conv_pct LIMIT 1`,
+      hints: ['JOIN events с users по user_id, GROUP BY u.channel.', 'ORDER BY conv_pct LIMIT 1 — по возрастанию.'], why: (q, r) => col('conv_pct')(q, r) ?? (r.rows[0]?.[0] === 'organic' ? 'Это лучший канал: сортировка по убыванию. Нужна самая низкая конверсия.' : null), ok: 'Instagram — 16,9%.' },
+  ], ['SELECT', 'FROM', 'events', 'users', 'JOIN', 'ON', 'WHERE', 'GROUP BY', 'ORDER BY', 'LIMIT', 'CASE', 'WHEN', 'THEN', 'END', 'COUNT', 'DISTINCT', 'ROUND', '100.0', '(', ')', '*', '/', 'AS', '=', "'…'", ',', ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему воронку считают в пользователях, а не в событиях?', o: ['Так быстрее', 'Один пользователь может сделать много событий — доли исказятся', 'Событий нет', 'Так принято'], a: 1,
+      e: 'COUNT(DISTINCT user_id) на каждом шаге.' },
+    { q: 'Что такое шаговая конверсия?', o: ['Доля дошедших до цели', 'Доля перешедших с шага на следующий', 'Число шагов', 'Время на шаге'], a: 1,
+      e: 'Сквозная — от первого шага до цели.' },
+    { q: 'Средняя конверсия 32%, у одного канала 17%, у другого 42%. Вывод?', o: ['Всё в порядке', 'Средняя прячет сегменты — разбирать худший', 'Удалить худший канал', 'Ошибка данных'], a: 1,
+      e: 'Резать воронку по сегментам — обязательный шаг.' },
+    { q: 'Как одним запросом получить все шаги воронки?', o: ['UNION четырёх запросов', 'COUNT(DISTINCT CASE WHEN event = … THEN user_id END) для каждого шага', 'Нельзя', 'Только в pandas'], a: 1,
+      e: 'Условная агрегация — «сводная таблица» в SQL.' },
+  ], {
+    lessonId: '9.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Воронка</b>Пользователи на каждом шаге — COUNT(DISTINCT CASE …).</div><div><b>Конверсии</b>Шаговая и сквозная.</div><div><b>Потери</b>Шаг с наибольшей долей ушедших.</div><div><b>Сегменты</b>Средняя прячет разброс каналов.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l93-hc{display:grid;gap:6px}
+ .l93-hc div{width:var(--w);min-width:120px;display:flex;justify-content:space-between;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:14px}
+</style>

@@ -1,0 +1,43 @@
+import { chromium } from 'playwright-core';
+const BASE = process.env.BASE || 'http://localhost:4321';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
+const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const K = async (k, n = 1) => { for (let i = 0; i < n; i++) await p.keyboard.press(k); };
+const T = (t) => p.keyboard.type(t);
+const txt = (s) => p.innerText(s).catch(() => '');
+const cell = (g) => `#${g} td[tabindex="0"]`;
+const sel = async (n, dir = 'ArrowDown') => { await p.keyboard.down('Shift'); await K(dir, n); await p.keyboard.up('Shift'); };
+const log = []; const ok = (n, c, x = '') => log.push(`${c ? 'OK  ' : 'FAIL'} ${n}${x ? ' — ' + x.replace(/\s+/g, ' ').slice(0, 140) : ''}`);
+const check = async (ex) => { await p.focus(`#${ex} [data-a=check]`); await K('Enter'); return txt(`#${ex} .out`); };
+const put = async (g, f, rows) => { await p.focus(cell(g)); await K('ArrowDown'); await K('ArrowUp'); await K('Delete'); await T(f); await K('Enter'); await K('ArrowUp'); await sel(rows); await p.keyboard.press('Control+d'); };
+await p.goto(BASE + '/learn/2-5/');
+await put('grid1', '=TRIM(A2)', 7);
+ok('2.5 ш1: только TRIM → регистр', (await check('ex1')).includes('регистр'), await txt('#ex1 .out'));
+await put('grid1', '=PROPER(TRIM(A2))', 7);
+ok('2.5 ш1 верно', (await check('ex1')).includes('Верно') && (await txt('#uniq1')).includes('Четыре'));
+// ш2: код с неверной позицией, домен через RIGHT
+await p.focus(cell('grid2')); await T('=MID(A2;1;3)'); await K('Tab'); await T('=RIGHT(D2;11)'); await K('Enter');
+ok('2.5 ш2: неверная позиция кода', (await check('ex2')).includes('4-го'), await txt('#ex2 .out'));
+await p.focus(cell('grid2')); await K('ArrowUp'); await K('ArrowLeft'); await K('Delete'); await T('=MID(A2;4;3)'); await K('Enter'); await K('ArrowUp');
+await sel(5); await p.keyboard.press('Control+d');
+await K('ArrowRight'); await sel(5); await p.keyboard.press('Control+d');
+ok('2.5 ш2: домен фиксированной длины', (await check('ex2')).includes('разной длины'), await txt('#ex2 .out'));
+await put('grid2', '=MID(D2;FIND("@";D2)+1;100)', 5);
+ok('2.5 ш2 верно', (await check('ex2')).includes('Верно'), await txt('#ex2 .out'));
+// ш3 песочница
+await p.focus(cell('grid3a')); await T('31.12.2026'); await K('Enter'); await K('ArrowUp'); await T('29.02.2028'); await K('Enter');
+ok('2.5 ш3 песочница: конец февраля 2028', (await txt('#grid3a tbody')).includes('29.02.2028'));
+await p.focus(cell('grid3')); await T('=WEEKDAY(B2)'); await K('Tab'); await T('=EOMONTH(B2;0)-B2'); await K('Enter');
+await p.focus(cell('grid3')); await K('ArrowUp'); await K('ArrowLeft'); await sel(5); await sel(1, 'ArrowRight'); await p.keyboard.press('Control+d');
+ok('2.5 ш3: неделя с воскресенья', (await check('ex3')).includes('воскресенья'), await txt('#ex3 .out'));
+await put('grid3', '=WEEKDAY(B2;2)', 5);
+ok('2.5 ш3 верно', (await check('ex3')).includes('Верно'), await txt('#ex3 .out'));
+await put('grid4', '=MONTH(B2)', 7);
+ok('2.5 ш4: MONTH без года', (await check('ex4')).includes('число'), await txt('#ex4 .out'));
+await put('grid4', '=TEXT(B2;"yyyy-mm")', 7);
+ok('2.5 ш4 верно', (await check('ex4')).includes('Верно'));
+for (const a of [1, 1, 1, 1]) { await p.focus('#quiz .opt[tabindex="0"]'); if (a === 0) await K('Space'); else await K('ArrowDown', a); await K('Tab'); await K('Enter'); await K('Enter'); }
+ok('2.5 урок пройден', (await txt('#finishHead')) === 'Урок пройден', `целей ${await p.$$eval('.goal.ok', (x) => x.length)}`);
+console.log(log.join('\n')); console.log(errs.length ? 'ОШИБКИ: ' + errs.join(' | ') : 'ошибок на странице нет');
+await b.close();

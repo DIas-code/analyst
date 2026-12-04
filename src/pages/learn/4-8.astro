@@ -1,0 +1,107 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Накопительный итог', 'Скользящее среднее', 'Рамка окна', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.8" steps={steps} minutes={30}
+  lead="«Сколько мы заработали с начала месяца на каждый день?» и «Как выглядит выручка без дневного шума?» — два частых вопроса к отчёту по времени. Оба решаются окном с ORDER BY: накопительный итог складывает всё до текущей строки, скользящее среднее усредняет несколько соседних. Важная деталь — рамка окна: какие именно строки в него входят.">
+ <Fragment slot="card">
+  <pre class="l48-q"><span class="kw">SUM</span>(amount) <span class="kw">OVER</span> (
+  <span class="kw">ORDER BY</span> order_date
+  <span class="kw">ROWS BETWEEN UNBOUNDED PRECEDING</span>
+       <span class="kw">AND CURRENT ROW</span>
+) <span class="kw">AS</span> running_total</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Накопительный итог" title="Сумма с начала периода" goal="посмотрите три варианта" next="скользящее среднее">
+  <div slot="intro" class="prose">
+   <p>Если в OVER есть <code class="i">ORDER BY</code>, окно для каждой строки — от начала до неё самой. <code class="i">SUM(amount) OVER (ORDER BY order_date)</code> даёт накопительный итог — «выручка с начала месяца». С <code class="i">PARTITION BY</code> накопление начинается заново в каждой группе.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Скользящее среднее" title="Сгладить дневные скачки" goal="посмотрите три варианта" next="рамка окна">
+  <div slot="intro" class="prose">
+   <p>Рамку окна можно задать явно: <code class="i">ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code> — текущая строка и две предыдущие. <code class="i">AVG</code> по такой рамке — скользящее среднее по трём строкам. Оно сглаживает выбросы вроде заказа на 76 500 ₸ и показывает тенденцию.</p>
+   <p>Первые строки усредняют меньше значений: у первой строки «двух предыдущих» нет. Это нормально, но помните об этом, читая начало графика.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Рамка окна" title="ROWS или RANGE: две тихие ловушки" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Одинаковые значения в ORDER BY.</b> Если рамка не указана, используется RANGE: строки с одинаковым значением сортировки считаются «одновременными» и получают один и тот же накопительный итог. Явная рамка <code class="i">ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> считает строго по строкам.</li>
+    <li><b>Пропуски дат.</b> «3 строки» — это не «3 дня»: если в какой-то день заказов не было, окно захватит более ранний день. Для честного среднего по дням сначала строят ряд из всех дней — этим займёмся в Python (раздел 7).</li>
+   </ul>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Итоги по времени" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Порядок строк результата не проверяется — проверяются значения в каждой строке.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const M = "WITH month AS (\n  SELECT order_date, amount FROM orders WHERE status <> 'Отменён'\n  UNION ALL\n  SELECT order_date, amount FROM orders_late WHERE status <> 'Отменён'\n)\n";
+  demo($('d1'), [
+    { k: 'run', l: 'Выручка с начала месяца', q: M + 'SELECT order_date, amount,\n  SUM(amount) OVER (ORDER BY order_date) AS running_total\nFROM month\nORDER BY order_date;', say: () => 'К 15 ноября — 231 900 ₸, к концу месяца — 278 700. Последнее значение накопительного итога всегда равно общей сумме — хорошая проверка.' },
+    { k: 'pct', l: 'Доля плана', q: M + 'SELECT order_date,\n  SUM(amount) OVER (ORDER BY order_date) AS running_total,\n  ROUND(100.0 * SUM(amount) OVER (ORDER BY order_date) / 300000, 1) AS plan_pct\nFROM month\nORDER BY order_date;', say: () => 'При условном плане 300 000 ₸ к концу месяца выполнено 92,9%. Так строят графики «выполнение плана с начала месяца».' },
+    { k: 'city', l: 'По городам', q: "SELECT city, order_date, amount,\n  SUM(amount) OVER (PARTITION BY city ORDER BY order_date) AS city_running\nFROM orders\nWHERE status <> 'Отменён'\nORDER BY city, order_date;", say: () => 'В каждом городе накопление начинается с нуля.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'ma3', l: 'Среднее по 3 строкам', q: M + 'SELECT order_date, amount,\n  ROUND(AVG(amount) OVER (\n    ORDER BY order_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n  )) AS avg3\nFROM month\nORDER BY order_date;', say: () => 'Скачок 14 ноября (76 500) в среднем сглажен до 39 233. Первые две строки усредняют одно и два значения.' },
+    { k: 'cnt', l: 'Сколько строк в окне', q: M + 'SELECT order_date, amount,\n  COUNT(*) OVER (ORDER BY order_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS rows_in_window\nFROM month\nORDER BY order_date;', say: () => 'Проверка рамки: 1, 2, затем всегда 3. Так легко убедиться, что окно устроено как задумано.' },
+    { k: 'center', l: 'Центрированное', q: M + 'SELECT order_date, amount,\n  ROUND(AVG(amount) OVER (\n    ORDER BY order_date ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING\n  )) AS avg_center\nFROM month\nORDER BY order_date;', say: () => 'Предыдущая, текущая и следующая строки. Для отчётов «по факту» обычно берут только прошлое: будущего в момент отчёта ещё нет.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'range', l: 'Без рамки: равные значения', q: 'SELECT category, order_id, amount,\n  SUM(amount) OVER (ORDER BY category) AS running\nFROM orders\nORDER BY category;', say: () => 'У трёх заказов «Дом» одинаковый «накопительный» итог 52 900 — все они считаются одной ступенькой. Это RANGE по умолчанию.' },
+    { k: 'rows', l: 'С рамкой ROWS', q: 'SELECT category, order_id, amount,\n  SUM(amount) OVER (ORDER BY category, order_id\n    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running\nFROM orders\nORDER BY category, order_id;', say: () => 'Теперь итог растёт на каждой строке. Явная рамка и однозначный порядок (category, order_id) — привычка, которая убирает сюрпризы.' },
+    { k: 'gaps', l: 'Пропуски дат', q: M + "SELECT order_date,\n  LAG(order_date) OVER (ORDER BY order_date) AS prev_date\nFROM month\nORDER BY order_date;", say: () => 'Между соседними строками бывает 1, 2, 3 и даже 4 дня. «Среднее по 3 строкам» охватывает разное число дней. LAG — тема следующего урока.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.8', [
+    { id: 'run', title: 'Накопительная сумма заказов', brief: 'По таблице orders (все заказы): дата <code class="i">order_date</code>, сумма <code class="i">amount</code> и накопительная сумма заказов с 1 ноября <code class="i">running_total</code>.', need: 'Ожидается: 10 строк × 3 столбца: order_date, amount, running_total', solution: 'SELECT order_date, amount, SUM(amount) OVER (ORDER BY order_date) AS running_total FROM orders',
+      hints: ['<code>SUM(amount) OVER (ORDER BY order_date)</code>'], why: (q, r) => col('running_total')(q, r) ?? (r.rows.every((x) => x[2] === 376200) ? 'У всех строк общий итог: в OVER нет ORDER BY, и окно — вся таблица.' : null), ok: 'Последняя строка — 376 200 ₸, сумма всех заказов. Совпало — значит, накопление верное.' },
+    { id: 'city', title: 'Накопление по городам', brief: 'Город <code class="i">city</code>, дата <code class="i">order_date</code>, сумма <code class="i">amount</code> и накопительная сумма <b>внутри города</b> <code class="i">city_running</code> (все заказы).', need: 'Ожидается: 10 строк × 4 столбца: city, order_date, amount, city_running', solution: 'SELECT city, order_date, amount, SUM(amount) OVER (PARTITION BY city ORDER BY order_date) AS city_running FROM orders',
+      hints: ['PARTITION BY city и ORDER BY order_date — внутри OVER.'], why: (q, r) => col('city_running')(q, r) ?? (r.rows.some((x) => x[3] === 376200) ? 'Накопление общее, без деления по городам. Добавьте PARTITION BY city.' : null), ok: 'Последнее значение каждого города равно сумме его заказов из урока 3.10.' },
+    { id: 'ma', title: 'Скользящее среднее месяца', brief: 'Все неотменённые заказы месяца (orders и orders_late): дата <code class="i">order_date</code>, сумма <code class="i">amount</code> и среднее по текущему и двум предыдущим заказам <code class="i">avg3</code>, округлённое до тенге.', need: 'Ожидается: 12 строк × 3 столбца: order_date, amount, avg3', solution: "WITH month AS (SELECT order_date, amount FROM orders WHERE status <> 'Отменён' UNION ALL SELECT order_date, amount FROM orders_late WHERE status <> 'Отменён') SELECT order_date, amount, ROUND(AVG(amount) OVER (ORDER BY order_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)) AS avg3 FROM month",
+      hints: ['Шаг 1 — CTE month (UNION ALL без отмен), как в уроке 4.6.', '<code>ROUND(AVG(amount) OVER (ORDER BY order_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)) AS avg3</code>'], why: (q, r) => col('avg3')(q, r) ?? (r.rows.length === 14 ? '14 строк — отменённые заказы не исключены.' : /3\s+preceding/i.test(q) ? 'Рамка 3 PRECEDING — это четыре строки: три предыдущих и текущая. Для трёх нужно 2 PRECEDING.' : null), ok: 'Скользящее среднее готово. На графике оно покажет тенденцию без дневных скачков.' },
+  ], ['WITH', 'AS', 'SELECT', 'FROM', 'WHERE', 'UNION ALL', 'SUM', 'AVG', 'ROUND', 'OVER', 'PARTITION BY', 'ORDER BY', 'ROWS BETWEEN', 'PRECEDING', 'AND', 'CURRENT ROW', '(', ')', '<>', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт <code class="i">SUM(amount) OVER (ORDER BY order_date)</code>?', o: ['Общую сумму в каждой строке', 'Накопительную сумму от первой даты до текущей строки', 'Сумму за день', 'Ошибку'], a: 1,
+      e: 'ORDER BY в OVER превращает окно в «от начала до текущей строки».' },
+    { q: 'Сколько строк в рамке <code class="i">ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code>?', o: ['2', '3 (кроме первых двух строк)', 'Все предыдущие', '1'], a: 1,
+      e: 'Две предыдущие и текущая. У первых строк предыдущих меньше.' },
+    { q: 'Почему у нескольких строк может оказаться одинаковый «накопительный» итог?', o: ['Ошибка базы', 'Без явной рамки используется RANGE: строки с равным значением сортировки входят в окно вместе', 'Из-за PARTITION BY', 'Из-за NULL'], a: 1,
+      e: 'Укажите ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW и однозначный порядок.' },
+    { q: 'Скользящее среднее «по 3 строкам» по дням с пропусками — это…', o: ['Всегда среднее за 3 дня', 'Среднее по трём строкам, которые могут охватывать больше трёх дней', 'Среднее за неделю', 'Медиана'], a: 1,
+      e: 'Строка — не день. Для среднего по дням сначала нужен полный ряд дат.' },
+  ], {
+    lessonId: '4.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Накопление</b>SUM(…) OVER (ORDER BY дата).</div><div><b>Скользящее</b>AVG(…) OVER (… ROWS BETWEEN n PRECEDING AND CURRENT ROW).</div><div><b>Рамка</b>Указывайте явно: ROWS, а не RANGE по умолчанию.</div><div><b>Пропуски</b>Строка ≠ день.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l48-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l48-q .kw{color:#8fb0ff;font-weight:700}
+</style>

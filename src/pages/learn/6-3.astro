@@ -1,0 +1,132 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Чистка текста', 'Части строки', 'f-строки', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.3" steps={steps} minutes={25}
+  lead="В уроке 2.9 вы чистили «Астана » с пробелом и «24 700 ₸» в ячейках таблицы. В Python для этого есть методы строк: strip, replace, lower, split. А f-строки собирают текст отчёта с числами в нужном формате: «Выручка: 231 900 ₸, отмен 14,3%».">
+ <Fragment slot="card">
+  <pre class="l63-q"><span class="s">"  астана "</span>.strip().title()
+<span class="c"># → 'Астана'</span>
+
+f<span class="s">"&#123;revenue:,&#125;"</span>
+<span class="c"># → '231,900'</span></pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Чистка текста" title="strip, title, lower, replace" goal="посмотрите три примера" next="части строки">
+  <div slot="intro" class="prose">
+   <p>Метод вызывается через точку: <code class="i">city.strip()</code>. Методы строк <b>возвращают новую строку</b> — исходная не меняется. Их можно ставить цепочкой.</p>
+   <ul>
+    <li><code class="i">strip()</code> — убрать пробелы по краям (TRIM в таблицах);</li>
+    <li><code class="i">lower()</code>, <code class="i">upper()</code>, <code class="i">title()</code> — регистр;</li>
+    <li><code class="i">replace(что, на что)</code> — замена, как «Найти и заменить».</li>
+   </ul>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Части строки" title="Срезы, split и поиск" goal="посмотрите три примера" next="f-строки">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Срез</b> <code class="i">s[:7]</code> — первые 7 символов (как LEFT). Нумерация с нуля: <code class="i">s[8:]</code> — с девятого символа до конца. Так из «2026-11-15» получают ключ месяца «2026-11» (урок 2.5).</li>
+    <li><code class="i">split(";")</code> — разрезать строку по разделителю на список частей. Так устроено чтение CSV.</li>
+    <li><code class="i">"Электро" in category</code> — есть ли подстрока (как LIKE '%Электро%'). Регистр важен.</li>
+   </ul>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="f-строки" title="Текст отчёта с числами" goal="посмотрите примеры и ответьте на вопрос" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p>Буква <code class="i">f</code> перед кавычками разрешает вставлять значения в фигурных скобках: <code class="i">f"Выручка &#123;city&#125;: &#123;revenue&#125; ₸"</code>. После двоеточия — формат:</p>
+   <ul>
+    <li><code class="i">&#123;x:,&#125;</code> — разделитель тысяч (запятая; для русского отчёта замените на пробел);</li>
+    <li><code class="i">&#123;x:.0f&#125;</code>, <code class="i">&#123;x:.2f&#125;</code> — число знаков после точки;</li>
+    <li><code class="i">&#123;x:.1%&#125;</code> — доля как процент с одним знаком.</li>
+   </ul>
+   <p>Склеивать текст с числом через <code class="i">+</code> нельзя — f-строка решает это сама.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Сумма из выгрузки" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Две суммы пришли из выгрузки в виде <code class="i">" 24 700 ₸ "</code> и <code class="i">"31 400 ₸"</code>. Очистите их, превратите в числа и сложите.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SNIPS } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'clean', l: 'strip и title', id: '6.3-clean', say: 'upper() не убрал пробелы — исходная строка не изменилась, методы возвращают новую.' },
+    { k: 'rep', l: 'replace', id: '6.3-replace', say: 'Две замены подряд превратили «24 700 ₸» в «24700», а int() — в число.' },
+    { k: 'concat', l: 'Текст + число', id: '6.3-concat', say: 'Склеить текст с числом через + нельзя. Решение — f-строка (шаг 3).' },
+  ], (n) => L.goal(1, n, 3));
+  L.goal(1, 0, 3);
+  pyDemo($('d2'), [
+    { k: 'slice', l: 'Срезы даты', id: '6.3-slice', say: '[:4] — год, [:7] — ключ месяца, [8:] — день. len() — длина строки.' },
+    { k: 'split', l: 'split', id: '6.3-split', say: 'Строка CSV разрезана на 4 части. parts[2] — третья часть: нумерация с нуля.' },
+    { k: 'in', l: 'in', id: '6.3-in', say: '«электро» с маленькой буквы не нашлось. Надёжнее приводить к одному регистру: lower().' },
+  ], (n) => L.goal(2, n, 3));
+  L.goal(2, 0, 3);
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, s3 + (c3 ? 1 : 0), 3);
+  pyDemo($('d3'), [
+    { k: 'f', l: 'Подстановка', id: '6.3-fstr', say: 'Значения переменных встали на место фигурных скобок.' },
+    { k: 'fmt', l: 'Форматы', id: '6.3-fmt', say: 'Разделитель тысяч, знаки после точки и процент. Для отчёта на русском замените запятую-разделитель на пробел.' },
+  ], (n) => { s3 = n; g3(); });
+  const fm = SNIPS['6.3-fmt'].out.split('\n');
+  classify($('cls'), {
+    lessonId: '6.3', exId: 'fmt', label: 'Формат', options: [{ v: 'a', l: '{x:,}' }, { v: 'b', l: '{x:.1%}' }, { v: 'c', l: '{x:.2f}' }],
+    items: [
+      { q: `Нужно: ${fm[0]}`, a: 'a', why: { b: 'Это формат процента.', c: 'Это два знака после точки.', ok: 'Разделитель тысяч.' }, ok: '{x:,}' },
+      { q: `Нужно: ${fm[4]}`, a: 'b', why: { a: 'Это разделитель тысяч.', c: 'Это просто два знака после точки, без %.', ok: 'Доля 0,143 стала процентом.' }, ok: '{x:.1%}' },
+      { q: `Нужно: ${fm[3]}`, a: 'c', why: { a: 'Это разделитель тысяч.', b: 'Это процент.', ok: 'Два знака после точки.' }, ok: '{x:.2f}' },
+    ],
+    success: 'Три формата закрывают почти все числа отчёта.',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  colabTask($('colab'), {
+    lessonId: '6.3', exId: 'clean', title: 'Задание: очистить и сложить суммы', label: 'Сумма:', unit: '₸', answer: 56100,
+    starter: 'a = " 24 700 ₸ "\nb = "31 400 ₸"\n\n# уберите «₸» и пробелы, превратите в int и сложите\ntotal = ...\nprint(total)',
+    wrong: [{ v: 24700, msg: 'Это только первая сумма. Очистите и вторую.' }],
+    fallback: 'Например: int(a.replace("₸", "").replace(" ", "")) — и так же для b.',
+    success: '24 700 + 31 400 = 56 100 ₸. strip() не обязателен: replace(" ", "") убирает все пробелы, включая крайние.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт <code class="i">"2026-11-15"[:7]</code>?', o: ['"2026-11-1"', '"2026-11"', '"11-15"', '7'], a: 1,
+      e: 'Первые 7 символов — ключ месяца.' },
+    { q: 'После <code class="i">city.upper()</code> переменная city…', o: ['стала заглавной', 'не изменилась — метод вернул новую строку', 'стала пустой', 'вызвала ошибку'], a: 1,
+      e: 'Чтобы сохранить, присвойте: city = city.upper().' },
+    { q: 'Как вывести долю 0.1429 как «14.3%»?', o: ['f"{x:.1f}"', 'f"{x:.1%}"', 'f"{x*100}"', 'round(x, 1)'], a: 1, code: true,
+      e: 'Формат % сам умножает на 100 и добавляет знак.' },
+    { q: 'Что вернёт <code class="i">"a;b;c".split(";")[1]</code>?', o: ['"a"', '"b"', '"c"', '1'], a: 1,
+      e: 'Нумерация с нуля: [0] — «a», [1] — «b».' },
+  ], {
+    lessonId: '6.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Чистка</b>strip, lower/title, replace — возвращают новую строку.</div><div><b>Части</b>s[:7], split(";"), in.</div><div><b>f-строки</b>{x:,}, {x:.2f}, {x:.1%}.</div><div><b>Нумерация</b>С нуля.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l63-q{margin:0;font:15px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l63-q .s{color:#7fe3b0}.l63-q .c{color:#98a6d6;font-style:italic}
+</style>

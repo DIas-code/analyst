@@ -1,0 +1,111 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Итоги таблицы', 'Агрегаты и NULL', 'Условия в итогах', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.9" steps={steps} minutes={22}
+  lead="До сих пор запрос возвращал строки. Агрегатные функции сворачивают много строк в одно число: сколько заказов, какая выручка, какой средний чек. Это ответы на главные вопросы бизнеса — и в них есть тонкость, которая уже встречалась в уроке 1.4 и 3.5: что именно вы считаете.">
+ <Fragment slot="card">
+  <div class="l39-hc">
+   <div><code>COUNT(*)</code><b>8</b><span>строк</span></div>
+   <div><code>COUNT(rating)</code><b>4</b><span>оценок</span></div>
+   <div><code>AVG(rating)</code><b>4,25</b><span>NULL не считаются</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Итоги таблицы" title="Пять главных агрегатов" goal="посмотрите три варианта" next="агрегаты и NULL">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">COUNT(*)</code> — сколько строк;</li>
+    <li><code class="i">SUM(столбец)</code> — сумма;</li>
+    <li><code class="i">AVG(столбец)</code> — среднее;</li>
+    <li><code class="i">MIN</code> и <code class="i">MAX</code> — наименьшее и наибольшее.</li>
+   </ul>
+   <p>Результат — одна строка с итогами. Имена итогам дают через AS, как в уроке 3.7.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Агрегаты и NULL" title="Что считается, а что нет" goal="посмотрите три варианта" next="условия в итогах">
+  <div slot="intro" class="prose">
+   <p>Агрегаты по столбцу <b>пропускают NULL</b>. Поэтому <code class="i">COUNT(*)</code> и <code class="i">COUNT(rating)</code> отвечают на разные вопросы: «сколько заказов» и «сколько оценок». А <code class="i">AVG(rating)</code> — средняя оценка тех, кто её поставил. Таблица — <code class="i">orders_dec</code> из урока 3.5.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Условия в итогах" title="WHERE, DISTINCT и флаги" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>WHERE работает <b>до</b> подсчёта: сначала отбираются строки, потом считаются итоги. <code class="i">COUNT(DISTINCT city)</code> считает разные значения — как COUNTUNIQUE в сводной таблице из урока 2.8. А сумма флага из урока 3.8 даёт количество, его среднее — долю.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Ответьте на вопросы запросами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Имена итоговых столбцов — как в задании.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'count', l: 'COUNT и SUM', q: 'SELECT COUNT(*) AS orders_count, SUM(amount) AS total\nFROM orders;', say: () => '10 заказов на 376 200 ₸. Одна строка результата вместо десяти.' },
+    { k: 'avg', l: 'AVG, MIN, MAX', q: 'SELECT ROUND(AVG(amount)) AS avg_check, MIN(amount) AS min_amount, MAX(amount) AS max_amount\nFROM orders;', say: () => 'Средний чек 37 620 ₸ при разбросе от 6 200 до 132 000. Среднее тянется вверх крупными заказами — к этому вернёмся в разделе 5.' },
+    { k: 'date', l: 'MIN и MAX дат', q: 'SELECT MIN(order_date) AS first_day, MAX(order_date) AS last_day\nFROM orders;', say: () => 'MIN и MAX работают и с датами, и с текстом: первый и последний день заказов.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'cnt', l: 'COUNT(*) и COUNT(rating)', q: 'SELECT COUNT(*) AS orders_count, COUNT(rating) AS rated\nFROM orders_dec;', say: () => '8 заказов, но только 4 оценки. COUNT(столбец) пропускает NULL.' },
+    { k: 'avg', l: 'AVG(rating)', q: 'SELECT AVG(rating) AS avg_rating\nFROM orders_dec;', say: () => '4,25 — средняя по четырём оценкам. Заказы без оценки в расчёт не вошли, и это правильно.' },
+    { k: 'zero', l: 'AVG с нулями вместо NULL', q: 'SELECT AVG(COALESCE(rating, 0)) AS avg_rating_wrong\nFROM orders_dec;', say: () => '2,125 — потому что четыре «нет оценки» превратились в четыре «оценки 0». Помните предупреждение из урока 3.5.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'where', l: 'Выручка без отмен', q: "SELECT SUM(amount) AS revenue\nFROM orders\nWHERE status <> 'Отменён';", say: () => '231 900 ₸: WHERE убрал отменённые заказы до суммирования.' },
+    { k: 'distinct', l: 'COUNT(DISTINCT)', q: 'SELECT COUNT(city) AS rows_with_city, COUNT(DISTINCT city) AS cities\nFROM orders;', say: () => '10 строк с городом, но городов — 4. Так же считают уникальных клиентов и заказы в позициях (урок 1.4).' },
+    { k: 'flag', l: 'Сумма и среднее флага', q: "SELECT SUM(CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END) AS cancelled,\n       AVG(CASE WHEN status = 'Отменён' THEN 1.0 ELSE 0 END) AS cancel_share\nFROM orders;", say: () => '2 отменённых заказа, доля 0,2 = 20%. Обратите внимание на 1.0: так среднее получается дробным (урок 3.7).' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Добавьте <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '3.9', [
+    { id: 'rev', title: 'Выручка', brief: 'Выручка — сумма заказов <b>без отменённых</b> — в столбце <code class="i">revenue</code>.', need: 'Ожидается: 1 строка × 1 столбец: revenue', solution: "SELECT SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён'",
+      hints: ['SUM по amount, а отменённые убирает WHERE.'], why: (q, r) => col('revenue')(q, r) ?? (r.rows[0]?.[0] === 376200 ? '376 200 — это сумма всех заказов, включая отменённые. Добавьте условие на статус.' : null), ok: 'Выручка — 231 900 ₸.' },
+    { id: 'avg', title: 'Средний чек', brief: 'Средний чек <b>доставленных</b> заказов, округлённый до тенге, в столбце <code class="i">avg_check</code>.', need: 'Ожидается: 1 строка × 1 столбец: avg_check', solution: "SELECT ROUND(AVG(amount)) AS avg_check FROM orders WHERE status = 'Доставлен'",
+      hints: ["<code>ROUND(AVG(amount)) AS avg_check</code> и <code>WHERE status = 'Доставлен'</code>"], why: col('avg_check'), ok: 'Средний чек доставленных — 37 540 ₸.' },
+    { id: 'rated', title: 'Сколько оценок', brief: 'Сколько заказов в <code class="i">orders_dec</code> <b>получили оценку</b> — столбец <code class="i">rated</code>.', need: 'Ожидается: 1 строка × 1 столбец: rated', solution: 'SELECT COUNT(rating) AS rated FROM orders_dec',
+      hints: ['COUNT(столбец) не считает NULL.'], why: (q, r) => col('rated')(q, r) ?? (r.rows[0]?.[0] === 8 ? '8 — это все заказы. COUNT(*) считает строки; чтобы посчитать оценки, используйте COUNT(rating).' : null), ok: 'Четыре оценки из восьми заказов. Доля ответивших — 50%, это тоже полезная метрика.' },
+  ], ['SELECT', 'FROM', 'orders', 'orders_dec', 'WHERE', 'COUNT', 'SUM', 'AVG', 'ROUND', '(', ')', '*', 'AS', '<>', '=', "'…'", ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Чем отличаются <code class="i">COUNT(*)</code> и <code class="i">COUNT(rating)</code>?', o: ['Ничем', 'COUNT(*) считает строки, COUNT(rating) — строки, где rating не NULL', 'COUNT(rating) считает сумму оценок', 'COUNT(*) не работает с NULL'], a: 1,
+      e: 'Агрегат по столбцу пропускает NULL. COUNT(*) считает все строки.' },
+    { q: 'Как получить выручку без отменённых заказов?', o: ["SUM(amount) WHERE status <> 'Отменён' после FROM", 'SUM(amount) - COUNT(*)', 'AVG(amount)', "SUM(status <> 'Отменён')"], a: 0,
+      e: 'WHERE отбирает строки до суммирования: SELECT SUM(amount) FROM orders WHERE status <> \'Отменён\'.' },
+    { q: 'Почему AVG(rating) и AVG(COALESCE(rating, 0)) дают разный результат?', o: ['Ошибка базы', 'Во втором случае «нет оценки» стало «оценкой 0» и занизило среднее', 'COALESCE округляет', 'Разницы нет'], a: 1,
+      e: 'AVG пропускает NULL. Подменив NULL нулём, вы добавили в расчёт несуществующие плохие оценки.' },
+    { q: 'Как посчитать число разных городов в заказах?', o: ['COUNT(city)', 'COUNT(DISTINCT city)', 'SUM(city)', 'DISTINCT COUNT(city)'], a: 1,
+      e: 'COUNT(city) считает строки с городом, COUNT(DISTINCT city) — разные города.' },
+  ], {
+    lessonId: '3.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Агрегаты</b>COUNT, SUM, AVG, MIN, MAX — одна строка итогов.</div><div><b>NULL</b>Агрегаты по столбцу его пропускают.</div><div><b>WHERE</b>Работает до подсчёта.</div><div><b>Разные значения</b>COUNT(DISTINCT …).</div>`,
+  });
+</script>
+
+<style is:global>
+ .l39-hc{display:grid;gap:8px}
+ .l39-hc div{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:0 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);color:#dfe6ff}
+ .l39-hc code{color:#fff;font-size:14px}
+ .l39-hc b{grid-row:span 2;font-size:24px;color:#fff;align-self:center}
+ .l39-hc span{font-size:12px;color:#98a6d6}
+</style>

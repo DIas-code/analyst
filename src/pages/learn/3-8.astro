@@ -1,0 +1,103 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['CASE', 'Порядок условий', 'ELSE и NULL', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.8" steps={steps} minutes={20}
+  lead="В уроке 2.4 вы раскладывали заказы по категориям функцией IFS. В SQL то же самое делает выражение CASE: «если сумма меньше 10 000 — малый, если меньше 30 000 — средний, иначе крупный». Ловушки тоже те же: порядок условий и забытое значение по умолчанию.">
+ <Fragment slot="card">
+  <pre class="l38-q"><span class="kw">CASE</span>
+  <span class="kw">WHEN</span> amount &lt; 10000 <span class="kw">THEN</span> <span class="s">'малый'</span>
+  <span class="kw">WHEN</span> amount &lt; 30000 <span class="kw">THEN</span> <span class="s">'средний'</span>
+  <span class="kw">ELSE</span> <span class="s">'крупный'</span>
+<span class="kw">END AS</span> size</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="CASE" title="Если — то — иначе в запросе" goal="посмотрите три варианта" next="порядок условий">
+  <div slot="intro" class="prose">
+   <p><code class="i">CASE WHEN условие THEN значение … ELSE значение END</code> — выражение, которое для каждой строки выбирает значение по условиям. Как IFS: проверяет условия <b>по порядку</b> и берёт первое выполненное. Обычно ему дают имя через AS.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Порядок условий" title="Первое выполненное побеждает" goal="сравните три варианта" next="ELSE и NULL">
+  <div slot="intro" class="prose">
+   <p>Если первым стоит более общее условие, до частного дело не дойдёт — ровно как в уроке 2.4. Сравните варианты и посмотрите на заказ 1004 (132 000 ₸).</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="ELSE и NULL" title="Когда ни одно условие не подошло" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>Если ни одно WHEN не выполнилось, а ELSE нет — результат <b>NULL</b> (вспомните урок 3.5). Ошибки не будет, просто пустые значения. Поэтому ELSE пишут почти всегда.</p>
+   <p>CASE можно использовать и для флагов «да/нет» — пригодится в уроке 3.9, когда будем считать, сколько заказов отменено.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Напишите запросы сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Значения и имена столбцов — как в задании.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'two', l: 'Два варианта', q: "SELECT order_id, amount,\n  CASE WHEN amount >= 30000 THEN 'крупный' ELSE 'обычный' END AS size\nFROM orders;", say: () => 'Как IF из урока 2.4: одно условие, два значения.' },
+    { k: 'three', l: 'Три категории', q: "SELECT order_id, amount,\n  CASE\n    WHEN amount < 10000 THEN 'малый'\n    WHEN amount < 30000 THEN 'средний'\n    ELSE 'крупный'\n  END AS size\nFROM orders;", say: () => 'Как IFS: условия проверяются сверху вниз. ELSE — «всё остальное».' },
+    { k: 'text', l: 'По тексту', q: "SELECT order_id, status,\n  CASE status WHEN 'Отменён' THEN 'нет' ELSE 'да' END AS counts_in_revenue\nFROM orders;", say: () => 'Короткая форма CASE столбец WHEN значение — когда сравнивают с одним столбцом на равенство.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'good', l: 'От меньшего к большему', q: "SELECT order_id, amount,\n  CASE\n    WHEN amount < 10000 THEN 'малый'\n    WHEN amount < 30000 THEN 'средний'\n    ELSE 'крупный'\n  END AS size\nFROM orders\nORDER BY amount;", say: () => 'Каждая сумма попадает в свою группу.' },
+    { k: 'bad', l: 'Общее условие первым', q: "SELECT order_id, amount,\n  CASE\n    WHEN amount >= 10000 THEN 'средний'\n    WHEN amount >= 30000 THEN 'крупный'\n    ELSE 'малый'\n  END AS size\nFROM orders\nORDER BY amount;", say: () => 'Ни одного «крупного»: 132 000 ≥ 10 000 — сработало первое условие. Ошибки нет, результат неверный.' },
+    { k: 'fixed', l: 'От большего к меньшему', q: "SELECT order_id, amount,\n  CASE\n    WHEN amount >= 30000 THEN 'крупный'\n    WHEN amount >= 10000 THEN 'средний'\n    ELSE 'малый'\n  END AS size\nFROM orders\nORDER BY amount;", say: () => 'Тоже верно: начинаем с самого «строгого» условия. Главное — последовательность.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'noelse', l: 'Без ELSE', q: "SELECT order_id, city,\n  CASE WHEN city = 'Астана' THEN 'столица' END AS label\nFROM orders;", say: () => 'Там, где условие не выполнилось, — NULL.' },
+    { k: 'else', l: 'С ELSE', q: "SELECT order_id, city,\n  CASE WHEN city = 'Астана' THEN 'столица' ELSE 'регион' END AS label\nFROM orders;", say: () => 'Пустот нет — у каждой строки есть значение.' },
+    { k: 'flag', l: 'Флаг 1/0', q: "SELECT order_id, status,\n  CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END AS is_cancelled\nFROM orders;", say: () => 'Флаг из единиц и нулей удобно суммировать: сумма флага — число отменённых. Это пригодится в следующем уроке.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. После END напишите <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '3.8', [
+    { id: 'size', title: 'Размер заказа', brief: 'Номер, сумма и размер заказа <code class="i">size</code>: до 10 000 ₸ (не включая) — «малый», от 10 000 до 30 000 (не включая) — «средний», от 30 000 — «крупный».', need: 'Ожидается: 10 строк × 3 столбца: order_id, amount, size', solution: "SELECT order_id, amount, CASE WHEN amount < 10000 THEN 'малый' WHEN amount < 30000 THEN 'средний' ELSE 'крупный' END AS size FROM orders",
+      hints: ['Условия по порядку: &lt; 10000, затем &lt; 30000, затем ELSE.'], why: (q, r) => col('size')(q, r) ?? (r.rows.every((x) => x[2] !== 'крупный') ? 'Нет ни одного «крупного» — проверьте порядок условий: первое выполненное условие побеждает.' : r.rows.some((x) => x[2] === null) ? 'Есть NULL — у некоторых сумм ни одно условие не выполнилось. Добавьте ELSE.' : null), ok: 'Как в уроке 2.4, только в запросе.' },
+    { id: 'region', title: 'Столица или регион', brief: 'Номер, город и метка <code class="i">region</code>: «столица» для Астаны, «мегаполис» для Алматы и Шымкента, «регион» для остальных.', need: 'Ожидается: 10 строк × 3 столбца: order_id, city, region', solution: "SELECT order_id, city, CASE WHEN city = 'Астана' THEN 'столица' WHEN city IN ('Алматы', 'Шымкент') THEN 'мегаполис' ELSE 'регион' END AS region FROM orders",
+      hints: ["Во втором WHEN пригодится IN из урока 3.4: <code>city IN ('Алматы', 'Шымкент')</code>."], why: col('region'), ok: 'Метки готовы. Такие группы потом удобно сравнивать агрегатами.' },
+    { id: 'flag', title: 'Флаг отмены', brief: 'Номер, статус и флаг <code class="i">is_cancelled</code>: 1, если заказ отменён, иначе 0.', need: 'Ожидается: 10 строк × 3 столбца: order_id, status, is_cancelled', solution: "SELECT order_id, status, CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END AS is_cancelled FROM orders",
+      hints: ["<code>CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END</code>"], why: (q, r) => col('is_cancelled')(q, r) ?? (r.rows.some((x) => typeof x[2] === 'string') ? 'Флаг должен быть числом, без кавычек: 1 и 0, а не \'1\' и \'0\'.' : null), ok: 'Два заказа с единицей. В уроке 3.9 сумма такого флага станет числом отмен.' },
+  ], ['SELECT', 'FROM', 'orders', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'AS', 'IN', '<', '>=', '=', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт CASE, если ни одно WHEN не выполнилось и ELSE нет?', o: ['0', 'Пустую строку', 'NULL', 'Ошибку'], a: 2,
+      e: 'Без ELSE «ничего не подошло» превращается в NULL.' },
+    { q: "<code class=\"i\">CASE WHEN amount &gt;= 10000 THEN 'средний' WHEN amount &gt;= 30000 THEN 'крупный' ELSE 'малый' END</code>. Что получит заказ на 50 000?", o: ['крупный', 'средний', 'малый', 'NULL'], a: 1,
+      e: 'Первое выполненное условие — ≥ 10 000. До второго дело не доходит.' },
+    { q: 'Зачем делать флаг 1/0 через CASE?', o: ['Для красоты', 'Его удобно суммировать и усреднять: сумма — количество, среднее — доля', 'Так быстрее работает WHERE', 'Без флага нельзя фильтровать'], a: 1,
+      e: 'SUM(флаг) — сколько строк с признаком, AVG(флаг) — их доля. Это встретится в уроке 3.9.' },
+    { q: "Какой CASE эквивалентен <code class=\"i\">CASE status WHEN 'Отменён' THEN 0 ELSE 1 END</code>?", o: ["CASE WHEN status = 'Отменён' THEN 0 ELSE 1 END", "CASE WHEN status <> 'Отменён' THEN 0 ELSE 1 END", "IF(status, 0, 1)", "CASE status THEN 0 END"], a: 0, code: true,
+      e: 'Короткая форма — сокращение для сравнений на равенство с одним столбцом.' },
+  ], {
+    lessonId: '3.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>CASE</b>WHEN … THEN … ELSE … END AS имя.</div><div><b>Порядок</b>Первое выполненное условие побеждает.</div><div><b>ELSE</b>Без него — NULL.</div><div><b>Флаг</b>1/0 — удобно считать в агрегатах.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l38-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l38-q .kw{color:#8fb0ff;font-weight:700}.l38-q .s{color:#7fe3b0}
+</style>

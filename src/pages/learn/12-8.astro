@@ -1,0 +1,129 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Структура ответа', 'Кейс: упали заказы', 'Кейс: новая функция', 'Тренировка', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.8" steps={steps} minutes={35}
+  lead="«Заказы вчера упали на 20%. Что будете делать?» — так начинается кейс-интервью. Правильного ответа интервьюер не ждёт: он смотрит на структуру мышления. Проверяете ли вы данные, прежде чем искать причину? Раскладываете ли метрику? Формулируете ли гипотезы и способ их проверить? Это метод уроков 9.8 и 10.2 — только вслух и за 20 минут.">
+ <Fragment slot="card">
+  <div class="l128-hc"><span>уточнить</span><span>данные</span><span>разложить</span><span>сегменты</span><span>гипотезы</span><span>проверка</span><span>решение</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Структура ответа" title="Каркас для «почему упала метрика»" goal="расставьте шаги" next="кейс: упали заказы">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Кейс: упали заказы" title="Интервью шаг за шагом" goal="пройдите кейс до конца" next="кейс: новая функция">
+  <div slot="intro" class="prose"><p>Интервьюер: «Во вторник заказов в приложении на 20% меньше, чем в обычный вторник. Разберитесь». На каждом шаге выберите действие — интервьюер ответит.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="case" aria-live="polite"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Кейс: новая функция" title="«Как оценить, что функция успешна?»" goal="разложите метрики" next="тренировка">
+  <div slot="intro" class="prose"><p>Второй тип кейса: «Мы добавили сохранённые корзины. Как поймёте, что это работает?» Ответ — план эксперимента (урок 10.2): целевая, вспомогательные и защитные метрики.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Тренировка" title="Разберите кейсы вслух" goal="отметьте пункты после тренировки" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Разберите вслух, с таймером на 15 минут, два кейса:</p>
+   <ol><li>«Средний чек вырос на 10%, а выручка не изменилась. Почему?»</li><li>«Как оценить, стоит ли запускать доставку за 2 часа в Астане?»</li></ol>
+  </div>
+  <fieldset class="panel l128-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт вас не слышит</legend>
+   <label class="sw"><input type="checkbox"> Начал с уточняющих вопросов</label>
+   <label class="sw"><input type="checkbox"> Проверил данные и сравнимость периодов до поиска причины</label>
+   <label class="sw"><input type="checkbox"> Разложил метрику (выручка = покупатели × частота × чек)</label>
+   <label class="sw"><input type="checkbox"> Назвал 2–3 гипотезы и как проверить каждую</label>
+   <label class="sw"><input type="checkbox"> Закончил выводом и следующим шагом</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems } from '../../lib/exercises';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  orderItems($('ord'), {
+    lessonId: '12.8', exId: 'frame',
+    items: ['Уточнить: какая метрика, насколько, с чем сравниваем', 'Проверить данные: сбой сбора, загрузка, определение', 'Разложить метрику на множители', 'Найти сегмент, где изменение', 'Гипотезы о причине и как проверить каждую', 'Вывод и следующий шаг'],
+    why: ['«Меньше, чем в обычный вторник» — уже сравнение.', 'Часть падений — сбой данных (урок 11.8).', 'Урок 9.2.', 'Платформа, город, канал (урок 9.8).', 'Релизы, реклама, конкуренты.', 'Что делать сейчас.'],
+    success: 'Тот же порядок, что в уроке 9.8.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const C = [
+    { q: 'С чего начнёте?', o: ['Предположу, что виновата реклама', 'Уточню: 20% — по заказам или выручке? Все платформы и города? Данные за вторник полные?'], a: 1, r: 'Интервьюер: «По числу заказов. Данные загружены полностью, сбоев сбора не было».' },
+    { q: 'Данные в порядке. Дальше?', o: ['Разложу: заказы = активные пользователи × конверсия в заказ', 'Сразу предложу скидку'], a: 0, r: 'Интервьюер: «Активных столько же, как в обычный вторник. Конверсия в заказ упала с 8% до 6,4%».' },
+    { q: 'Упала конверсия. Что смотрите?', o: ['Конверсию по платформам и шагам воронки', 'Погоду'], a: 0, r: 'Интервьюер: «На iOS — как обычно. На Android упала вдвое, на шаге оплаты».' },
+    { q: 'Android, шаг оплаты. Гипотеза?', o: ['Пользователи Android разлюбили магазин', 'Проблема в релизе Android-приложения или платёжного сервиса — проверю дату релиза и ошибки оплаты'], a: 1, r: 'Интервьюер: «Во вторник утром вышла новая версия Android-приложения. Доля ошибок оплаты выросла с 1% до 30%».' },
+    { q: 'Ваш вывод?', o: ['«Падение заказов вызвано ошибкой оплаты в новой версии Android. Предлагаю откатить релиз или срочно исправить, оценить потерю и проверить заказы после исправления»', '«Заказы упали, нужно больше рекламы»'], a: 0, r: 'Интервьюер: «Отлично — данные, разложение, сегмент, причина и действие».' },
+  ];
+  let stp = 0; const log: string[] = [];
+  const draw = () => {
+    const cur = C[stp];
+    $('case').innerHTML = log.join('') + (cur ? `<fieldset class="l128-q"><legend>${cur.q}</legend>${cur.o.map((o, j) => `<button type="button" class="btn ghost l128-o" data-j="${j}">${o}</button>`).join('')}<p class="say" id="cs"></p></fieldset>` : '<p class="l128-done">Кейс разобран.</p>');
+  };
+  $('case').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-j]'); if (!b) return;
+    const cur = C[stp]; const j = +b.dataset.j!;
+    if (j !== cur.a) { $('cs').innerHTML = '<b class="l128-bad">Интервьюер поднимает бровь.</b> Попробуйте другой шаг: сначала факты, потом выводы.'; return; }
+    log.push(`<p class="l128-me"><b>Вы:</b> ${cur.o[j]}</p><p class="l128-it">${cur.r}</p>`); stp++; draw();
+    L.goal(2, stp, C.length);
+    $('case').querySelector<HTMLElement>('[data-j]')?.focus();
+  });
+  draw(); L.goal(2, 0, C.length);
+
+  const O = [{ v: 'target', l: 'Целевая' }, { v: 'aux', l: 'Вспомогательная' }, { v: 'guard', l: 'Защитная' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'У этой метрики другая роль.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '12.8', exId: 'feature', label: 'Роль', options: O,
+    items: [
+      { q: 'Покупок на пользователя за 30 дней', a: 'target', why: W, ok: 'Ради этого сохраняют корзины.' },
+      { q: 'Доля пользователей, сохранивших корзину', a: 'aux', why: W, ok: 'Пользуются ли функцией.' },
+      { q: 'Доля возвратов к сохранённой корзине', a: 'aux', why: W, ok: 'Механизм эффекта.' },
+      { q: 'Скорость загрузки приложения', a: 'guard', why: W, ok: 'Не должна ухудшиться.' },
+      { q: 'Средний чек', a: 'guard', why: W, ok: 'Не должен упасть.' },
+    ],
+    success: 'Дальше — A/B-тест, размер выборки и срок (уроки 10.2–10.3).',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, n === all.length ? 1 : 0, 1); P.setEx('12.8', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Что интервьюер оценивает в кейсе?', o: ['Угадали ли причину', 'Структуру мышления: проверки, разложение, гипотезы, вывод', 'Скорость', 'Знание компании'], a: 1,
+      e: 'Причину часто знает только интервьюер.' },
+    { q: 'Первый шаг в кейсе «метрика упала»?', o: ['Назвать причину', 'Уточнить определение и проверить данные', 'Предложить скидку', 'Попросить SQL'], a: 1,
+      e: 'Дешёвые проверки — первыми.' },
+    { q: 'Как оценить новую функцию?', o: ['Спросить пользователей', 'План A/B-теста: целевая, вспомогательные, защитные метрики', 'Посмотреть до и после', 'По отзывам'], a: 1,
+      e: '«До и после» — слабое доказательство (урок 10.1).' },
+  ], {
+    lessonId: '12.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Каркас</b>Уточнить → данные → разложить → сегменты → гипотезы → вывод.</div><div><b>Функция</b>Метрики теста по ролям.</div><div><b>Вслух</b>Каждый шаг с причиной.</div><div><b>Финал</b>Вывод и следующий шаг.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l128-hc{display:flex;flex-wrap:wrap;gap:6px}
+ .l128-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}
+ .l128-q{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0 0;display:grid;gap:8px}
+ .l128-q legend{font-weight:600;padding:0 4px}
+ .l128-o{text-align:left;white-space:normal;height:auto}
+ .l128-me{margin:8px 0 2px}.l128-it{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:var(--zone)}
+ .l128-bad{color:var(--bad)}.l128-done{font-weight:600;color:var(--ok)}
+ .l128-rub{margin-top:18px;display:grid;gap:2px}
+</style>

@@ -1,0 +1,160 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Задание', 'Макет на бумаге', 'Шесть контрольных чисел', 'Самопроверка и разбор', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.11" steps={steps} minutes={180}
+  lead="Финальный проект раздела — дашборд продаж для директора, третий проект в портфолио. Вы проходите путь из уроков 8.1–8.9: вопросы пользователя → макет → модель → меры → визуалы со срезами → заголовки-выводы. Инструмент — Power BI (или Looker Studio, если у вас Mac). Сайт сверяет шесть контрольных чисел, остальное — по критериям самопроверки.">
+ <Fragment slot="card">
+  <div class="l811-hc">
+   <p class="from">Директор по продажам · 1 декабря</p>
+   <p>«Хочу каждый понедельник за минуту видеть: выполняем ли план, как идут недели, где теряем заказы и кто наши лучшие клиенты. С возможностью выбрать город».</p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Задание" title="Вопросы → показатели" goal="сопоставьте вопросы и визуалы" next="макет на бумаге">
+  <div slot="intro" class="prose">
+   <p>Данные: <a href="/files/orders_month.csv" download>orders_month.csv</a> и <a href="/files/customers_month.csv" download>customers_month.csv</a>. План ноября — <b>3 200 000 ₸</b> (условный, задайте мерой). Определения как в курсе: выручка — без отмен; повторный клиент — 2+ неотменённых заказа; полные недели — 2–29 ноября.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Макет на бумаге" title="Сначала макет, потом Power BI" goal="расставьте блоки макета" next="шесть контрольных чисел">
+  <div slot="intro" class="prose"><p>Нарисуйте макет от руки или в любом редакторе — до первого клика в BI. Расставьте блоки в порядке, в котором их увидит директор (урок 8.5).</p></div>
+  <div class="panel" style="margin-top:18px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Шесть контрольных чисел" title="Соберите дашборд и сверьте" goal="сверьте шесть чисел" next="самопроверка и разбор">
+  <div slot="intro" class="prose">
+   <p>Модель: orders + customers + таблица дат (урок 8.7). Меры: [Выручка], [Заказов], [Средний чек], [Доля отмен], [План] = 3200000, [% плана] = DIVIDE([Выручка], [План]), [Клиентов] = DISTINCTCOUNT по неотменённым (урок 8.8). Срезы: город, период (урок 8.9).</p>
+  </div>
+  <div class="l811-grid">
+   <div class="panel"><p class="ph">1. [% плана] за ноябрь, % (один знак)</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">2. Выручка недели 16–22 ноября, ₸</p><div id="n2"></div></div>
+   <div class="panel"><p class="ph">3. [Доля отмен] при срезе «Шымкент», %</p><div id="n3"></div></div>
+   <div class="panel"><p class="ph">4. [Клиентов] с неотменёнными заказами</p><div id="n4"></div></div>
+   <div class="panel"><p class="ph">5. Выручка сегмента «постоянный» при срезе «Астана», ₸</p><div id="n5"></div></div>
+   <div class="panel"><p class="ph">6. [Средний чек] при срезе «Электроника», ₸</p><div id="n6"></div></div>
+  </div>
+  <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> шесть чисел совпадают с расчётом по тем же данным и определениям.</li><li><span class="no">Не проверяется:</span> ваш дашборд, его вид и удобство — сайт его не видит. Это оценивается по критериям в шаге 4.</li></ul></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Самопроверка и разбор" title="Дашборд для портфолио" goal="пройдите самопроверку и откройте разбор" next="проверка">
+  <div slot="intro" class="prose"><p><b>Самопроверка: сайт ваш дашборд не видит.</b> Отмечайте только сделанное. Для портфолио: скриншот, файл .pbix (или ссылка на Looker Studio с доступом на просмотр) и README с описанием.</p></div>
+  <fieldset class="panel l811-rub" id="rub">
+   <legend class="ph">Критерии дашборда</legend>
+   <label class="sw"><input type="checkbox"> Каждый визуал отвечает на один из четырёх вопросов директора</label>
+   <label class="sw"><input type="checkbox"> Главный показатель против плана — слева сверху</label>
+   <label class="sw"><input type="checkbox"> Все показатели — явные меры; выручка нигде не включает отмены</label>
+   <label class="sw"><input type="checkbox"> Модель — звезда, связи 1 : *, есть таблица дат</label>
+   <label class="sw"><input type="checkbox"> Неполные недели не сравниваются с полными</label>
+   <label class="sw"><input type="checkbox"> Оси столбцов с нуля, нет круговых на много частей</label>
+   <label class="sw"><input type="checkbox"> Заголовки визуалов — выводы, а не названия полей</label>
+   <label class="sw"><input type="checkbox"> Срез по городу работает на всех визуалах, видно, что выбрано</label>
+   <label class="sw"><input type="checkbox"> Подпись: источник, период, определения, дата обновления</label>
+   <label class="sw"><input type="checkbox"> Контрольные числа сверены с SQL или pandas</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+  <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать пример макета</button></div>
+  <div id="example" hidden><div class="panel" id="mock"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems, numberAnswer } from '../../lib/exercises';
+  import { chartSVG, stackSVG } from '../../lib/chart';
+  import * as P from '../../lib/progress';
+  import { CLEAN } from '../../data/project211';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'kpi', l: 'Карточка «% плана»' }, { v: 'line', l: 'Линия по полным неделям с планом' }, { v: 'stack', l: 'Полосы 100% «статусы по городам»' }, { v: 'table', l: 'Таблица лучших клиентов' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Этот визуал отвечает на другой вопрос.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '8.11', exId: 'q', label: 'Визуал', options: O,
+    items: [
+      { q: '«Выполняем ли план?»', a: 'kpi', why: W, ok: 'Одно число против плана.' },
+      { q: '«Как идут недели?»', a: 'line', why: W, ok: 'Динамика с ориентиром.' },
+      { q: '«Где теряем заказы?»', a: 'stack', why: W, ok: 'Доля отмен по городам.' },
+      { q: '«Кто наши лучшие клиенты?»', a: 'table', why: W, ok: 'Точные значения и поиск — таблица (урок 8.1).' },
+    ],
+    success: 'Четыре вопроса — четыре визуала плюс срез по городу.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  orderItems($('ord'), {
+    lessonId: '8.11', exId: 'layout',
+    items: ['Заголовок, период и срезы: город, даты', 'Карточки: % плана, выручка, доля отмен', 'Линия по неделям с линией плана', 'Полосы 100%: статусы по городам', 'Таблица лучших клиентов'],
+    why: ['Контекст и управление — сверху.', 'Главные ответы — первыми.', 'Как идём.', 'Где теряем.', 'Детали — внизу.'],
+    success: 'От общего к частному, от ответа к деталям.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  type O2 = typeof CLEAN[number];
+  const valid = CLEAN.filter((o) => o.status !== 'Отменён'), sum = (r: O2[]) => r.reduce((s, o) => s + o.amount, 0);
+  let got = 0; const g3 = () => L.goal(3, ++got, 6);
+  const base = { lessonId: '8.11', checkLabel: 'Сверить число', winTitle: 'Число совпало', onSolved: g3 };
+  numberAnswer($('n1'), { ...base, exId: 'plan', label: '% плана:', unit: '%', answer: Math.round((sum(valid) / 3200000) * 1000) / 10, tol: 0.05, wrong: [{ v: 110.8, msg: 'Выручка с отменами. [% плана] должен использовать меру [Выручка] без отмен.', tol: 0.1 }], success: '95,9% — план не выполнен на 131 300 ₸.' });
+  numberAnswer($('n2'), { ...base, exId: 'week', label: 'Выручка:', unit: '₸', answer: sum(valid.filter((o) => o.order_date >= '2026-11-16' && o.order_date <= '2026-11-22')), success: 'Неделя 16–22 ноября — чуть выше недельного плана (800 тыс.).' });
+  const sh = CLEAN.filter((o) => o.city === 'Шымкент');
+  numberAnswer($('n3'), { ...base, exId: 'shym', label: 'Доля:', unit: '%', answer: Math.round((sh.filter((o) => o.status === 'Отменён').length / sh.length) * 1000) / 10, tol: 0.05, success: '2 отмены из 22 заказов.' });
+  numberAnswer($('n4'), { ...base, exId: 'clients', label: 'Клиентов:', answer: new Set(valid.map((o) => o.customer_id)).size, wrong: [{ v: 57, msg: 'Это клиенты с любыми заказами. У двух клиентов все заказы отменены.' }, { v: 106, msg: 'Это число заказов. Нужен DISTINCTCOUNT(customer_id).' }], success: '55 клиентов с хотя бы одним неотменённым заказом.' });
+  numberAnswer($('n5'), { ...base, exId: 'seg', label: 'Выручка:', unit: '₸', answer: 684100, fallback: 'Срез города = Астана, в таблицу — segment и [Выручка]. Проверьте связь customers → orders (урок 8.7).', success: '684 100 ₸ — постоянные клиенты дают Астане три четверти её выручки.' });
+  const el = valid.filter((o) => o.category === 'Электроника');
+  numberAnswer($('n6'), { ...base, exId: 'el', label: 'Средний чек:', unit: '₸', answer: Math.round(sum(el) / el.length), tol: 1, wrong: [{ v: 73426, msg: 'Средний чек с отменами. Используйте меру [Средний чек] из урока 8.8.', tol: 1 }], success: '69 044 ₸ — как в уроке 7.4.' });
+  L.goal(3, 0, 6);
+
+  let opened = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = n === all.length ? 'Все критерии отмечены вами. Сравните с примером макета.' : `Отмечено ${n} из ${all.length}.`; L.goal(4, (n === all.length ? 1 : 0) + (opened ? 1 : 0), 2); P.setEx('8.11', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub);
+  const WL = ['02–08', '09–15', '16–22', '23–29'];
+  const weeks = WL.map((_, i) => sum(valid.filter((o) => { const d = +o.order_date.slice(8); return d >= 2 + i * 7 && d <= 8 + i * 7; })));
+  const cities = ['Алматы', 'Астана', 'Шымкент', 'Караганда'], st = ['Доставлен', 'В пути', 'Отменён'];
+  const per = new Map<string, number>(); for (const o of valid) per.set(o.customer_id, (per.get(o.customer_id) ?? 0) + o.amount);
+  const topC = [...per].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('showEx').addEventListener('click', () => {
+    const ex = $('example'); ex.hidden = !ex.hidden;
+    if (!$('mock').innerHTML) $('mock').innerHTML = `<p class="pycap">Пример макета — нарисован сайтом по тем же данным</p>
+      <div class="l811-mock"><div class="k"><span>% плана ноября</span><b>${nf(Math.round((sum(valid) / 3200000) * 1000) / 10)}%</b><em>${nf(sum(valid))} из 3 200 000 ₸</em></div><div class="k"><span>Доля отмен</span><b>11,7%</b><em>Астана — 20%</em></div><div class="k"><span>Клиентов</span><b>55</b><em>32 повторных</em></div>
+      <div class="w">${chartSVG({ kind: 'line', labels: WL, values: weeks, title: 'Недели: 2 из 4 выше плана', ref: { v: 800000, label: 'план недели' } })}</div>
+      <div class="w">${stackSVG({ labels: cities, series: st.map((s) => ({ name: s, values: cities.map((c) => CLEAN.filter((o) => o.city === c && o.status === s).length) })), percent: true, title: 'Астана теряет каждый пятый заказ' })}</div>
+      <div class="w"><p class="ph">Лучшие клиенты ноября</p><table class="l811-t"><thead><tr><th>клиент</th><th class="r">выручка, ₸</th></tr></thead><tbody>${topC.map((c) => `<tr><td>${c[0]}</td><td class="r">${nf(c[1])}</td></tr>`).join('')}</tbody></table></div></div>`;
+    opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); $('showEx').textContent = ex.hidden ? 'Показать пример макета' : 'Скрыть пример'; rub();
+  });
+  rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'С чего начинается работа над дашбордом?', o: ['С открытия Power BI', 'С вопросов пользователя и макета', 'С выбора темы оформления', 'С загрузки всех данных'], a: 1,
+      e: 'Макет до первого клика экономит часы переделок.' },
+    { q: 'Как гарантировать, что выручка нигде не включает отмены?', o: ['Фильтр на каждой странице', 'Явная мера с условием в CALCULATE', 'Удалить отмены из файла', 'Надеяться'], a: 1,
+      e: 'Определение — в мере (урок 8.8).' },
+    { q: 'Что положить в портфолио?', o: ['Только скриншот', 'Скриншот, файл или ссылку на просмотр и README с задачей, данными, определениями и выводами', 'Только файл .pbix', 'Ничего'], a: 1,
+      e: 'README объясняет ход мысли — это и оценивают.' },
+    { q: 'Зачем сверять числа дашборда с SQL или pandas?', o: ['Не нужно', 'Чтобы поймать ошибки модели и мер до того, как их увидит директор', 'Для красоты', 'Так требует Power BI'], a: 1,
+      e: 'Контрольная цифра — главная привычка курса.' },
+  ], {
+    lessonId: '8.11', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Порядок</b>Вопросы → макет → модель → меры → визуалы → выводы.</div><div><b>Честность</b>Меры без отмен, полные недели, оси с нуля.</div><div><b>Удобство</b>Главное слева сверху, срез по городу.</div><div><b>Портфолио</b>Скриншот + файл/ссылка + README.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l811-hc{color:#dfe6ff;font-size:14px}.l811-hc .from{font-size:12px;color:#98a6d6;margin-bottom:6px}
+ .l811-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:18px}
+ .l811-rub{margin-top:18px;display:grid;gap:2px}
+ .l811-mock{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+ .l811-mock .k{padding:12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column;gap:2px}
+ .l811-mock .k span{font-size:13px;color:var(--mute)}.l811-mock .k b{font-size:22px}.l811-mock .k em{font-style:normal;font-size:12px;color:var(--mute)}
+ .l811-mock .w{grid-column:1/-1}
+ .l811-t{width:100%;border-collapse:collapse;font-size:14px}.l811-t td,.l811-t th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.l811-t .r{text-align:right}
+</style>

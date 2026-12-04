@@ -1,0 +1,144 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Переменные', 'Четыре типа', 'Ловушки типов', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.2" steps={steps} minutes={25}
+  lead="В уроке 1.3 вы видели, что у каждого столбца таблицы есть тип: число, текст, дата, да/нет. В Python то же самое: у каждого значения есть тип, и от него зависит, что с ним можно делать. «48900» в кавычках — текст, и прибавить к нему 1 нельзя. Большая часть ошибок начинающих — именно ошибки типов, особенно при чтении выгрузок.">
+ <Fragment slot="card">
+  <div class="l62-hc">
+   <div><code>10</code><span>int — целое</span></div>
+   <div><code>28987.5</code><span>float — дробное</span></div>
+   <div><code>"Алматы"</code><span>str — текст</span></div>
+   <div><code>True</code><span>bool — да/нет</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Переменные" title="Имя для значения" goal="посмотрите примеры и проверьте имена" next="четыре типа">
+  <div slot="intro" class="prose">
+   <p><code class="i">revenue = 231900</code> — переменная: имя <code class="i">revenue</code> теперь означает число 231 900. Знак <code class="i">=</code> здесь не «равно», а «положить в». Новое присваивание заменяет старое значение.</p>
+   <p>Правила имён: латинские буквы, цифры и <code class="i">_</code>; не начинаются с цифры; без пробелов; регистр важен (<code class="i">Revenue</code> и <code class="i">revenue</code> — разные). Принято писать маленькими буквами через подчёркивание: <code class="i">avg_check</code>, <code class="i">orders_count</code> — как столбцы в SQL.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Четыре типа" title="int, float, str, bool" goal="посмотрите примеры" next="ловушки типов">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>int</b> — целые: количество заказов, штуки.</li>
+    <li><b>float</b> — дробные: средний чек, доли. Деление всегда даёт float.</li>
+    <li><b>str</b> — текст в кавычках: город, статус, номер телефона (урок 1.3: телефон — текст, а не число).</li>
+    <li><b>bool</b> — <code class="i">True</code> или <code class="i">False</code>. При сложении True считается как 1 — как флаг 1/0 в SQL (урок 3.8).</li>
+   </ul>
+   <p><code class="i">type(значение)</code> показывает тип.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Ловушки типов" title="Что ломается в выгрузках" goal="посмотрите все ловушки и ответьте на вопрос" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p>Из CSV-файла всё приходит текстом. Числа нужно превращать явно: <code class="i">int("48900")</code>, <code class="i">float("24.7")</code>. Дробные с запятой — частый случай в Казахстане и России — Python не понимает: запятую сначала меняют на точку.</p>
+   <p>Ещё две особенности: <code class="i">round</code> округляет «половинки» к чётному (банковское округление), а дробные числа хранятся приблизительно — поэтому деньги сравнивают после округления.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls2"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Суммы пришли текстом" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Три суммы заказов прочитаны из файла и пока остаются текстом. Превратите их в числа и сложите.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SNIPS } from '../../lib/pycode';
+  import { $, esc } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  let s1 = 0, c1 = false; const g1 = () => L.goal(1, Math.min(s1, 2) + (c1 ? 1 : 0), 3);
+  pyDemo($('d1'), [
+    { k: 'vars', l: 'Переменные в расчёте', id: '6.2-vars', say: 'Средний чек посчитан из двух переменных. Имена делают расчёт понятным без комментариев.' },
+    { k: 're', l: 'Новое значение', id: '6.2-reassign', say: 'Второе присваивание заменило первое. В переменной хранится последнее значение.' },
+  ], (n) => { s1 = n; g1(); });
+  const O = [{ v: 'ok', l: 'Можно' }, { v: 'bad', l: 'Нельзя' }];
+  const W = { ok: 'Такое имя Python не примет.', bad: 'Это правильное имя.' };
+  const it = (q: string, a: string, ok: string) => ({ q: `<code class="i">${q}</code>`, a, why: W, ok });
+  classify($('cls'), {
+    lessonId: '6.2', exId: 'names', label: 'Имя переменной', options: O,
+    items: [
+      it('avg_check', 'ok', 'Латиница и подчёркивание — принятый стиль.'),
+      it('2nd_city', 'bad', 'Имя не может начинаться с цифры. Например: second_city.'),
+      it('orders count', 'bad', 'Пробелов в имени быть не может. Используйте orders_count.'),
+      it('revenue2026', 'ok', 'Цифры можно, но не в начале.'),
+    ],
+    success: 'Имена — как столбцы в SQL: маленькие латинские буквы через подчёркивание.',
+    onSolved: () => { c1 = true; g1(); },
+  });
+  g1();
+
+  pyDemo($('d2'), [
+    { k: 'types', l: 'type()', id: '6.2-types', say: 'Четыре базовых типа. «class» в выводе — так Python называет тип; пока это можно пропустить.' },
+    { k: 'bool', l: 'True + True', id: '6.2-bool', say: 'True = 1, False = 0. Так считают «сколько отменено» — как SUM флага в SQL.' },
+  ], (n) => L.goal(2, n, 2));
+  L.goal(2, 0, 2);
+
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, Math.min(s3, 6) + (c3 ? 1 : 0), 7);
+  pyDemo($('d3'), [
+    { k: 'strnum', l: 'Текст + число', id: '6.2-strnum', say: 'TypeError: текст нельзя сложить с числом. Python не угадывает, что вы имели в виду.' },
+    { k: 'int', l: 'int()', id: '6.2-int', say: 'После int() это число — арифметика работает.' },
+    { k: 'mul', l: 'Текст × 2', id: '6.2-strmul', say: 'Ошибки нет, но и смысла нет: текст повторился дважды. Тихая ошибка типов опаснее громкой.' },
+    { k: 'comma', l: 'Запятая', id: '6.2-comma', say: 'ValueError: float не понимает запятую.' },
+    { k: 'fix', l: 'Запятая → точка', id: '6.2-comma-fix', say: '.replace(",", ".") меняет запятую на точку — строки разберём в уроке 6.3.' },
+    { k: 'round', l: 'round()', id: '6.2-round', say: 'round(2.5) = 2, а round(3.5) = 4: половинки округляются к чётному. Для отчётов это почти не важно, но не удивляйтесь. Второй аргумент — число знаков.' },
+  ], (n) => { s3 = n; g3(); });
+  const q = SNIPS['6.2-strmul'];
+  classify($('cls2'), {
+    lessonId: '6.2', exId: 'predict', label: 'Результат', options: [{ v: 'n', l: '97800' }, { v: 's', l: '4890048900' }, { v: 'e', l: 'Ошибка' }],
+    items: [{ q: `Что выведет код?<pre class="sql py" style="margin-top:8px">${esc(q.code)}</pre>`, a: 's', why: { n: 'Это было бы для числа 48900 без кавычек.', e: 'Умножение текста на целое число разрешено — текст повторяется.', ok: `Вывод: ${q.out}` }, ok: 'Текст повторился.' }],
+    success: 'Если число пришло в кавычках, арифметика может «сработать» неправильно. Проверяйте тип.',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  colabTask($('colab'), {
+    lessonId: '6.2', exId: 'strsum', title: 'Задание: сложить суммы, пришедшие текстом', label: 'Сумма:', unit: '₸', answer: 73600,
+    starter: 'a = "48900"\nb = "6200"\nc = "18500"\n\ntotal = ...   # превратите каждую строку в число и сложите\nprint(total)',
+    wrong: [{ v: 48900620018500, msg: 'Вы склеили текст, а не сложили числа. Оберните каждую переменную в int(...).' }],
+    fallback: 'Проверьте: int(a) + int(b) + int(c).',
+    success: '73 600 ₸. Тот же приём понадобится для каждого числового столбца из CSV.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Какой тип у значения <code class="i">"231900"</code>?', o: ['int', 'float', 'str', 'bool'], a: 2,
+      e: 'Кавычки делают значение текстом, даже если внутри цифры.' },
+    { q: 'Что выведет <code class="i">print(round(2.5))</code>?', o: ['3', '2', '2.5', 'Ошибку'], a: 1,
+      e: `Вывод: ${SNIPS['6.2-round'].out.split('\n')[1]}. Половинки округляются к чётному.` },
+    { q: 'Как превратить текст <code class="i">"24,7"</code> в число 24.7?', o: ['float("24,7")', 'float("24,7".replace(",", "."))', 'int("24,7")', 'Никак'], a: 1, code: true,
+      e: 'Сначала замените запятую на точку, потом float.' },
+    { q: 'Что вернёт <code class="i">True + True + False</code>?', o: ['True', '2', 'Ошибку', '"TrueTrueFalse"'], a: 1,
+      e: 'True = 1, False = 0. Удобно считать флаги.' },
+  ], {
+    lessonId: '6.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Переменная</b>Имя = значение; snake_case.</div><div><b>Типы</b>int, float, str, bool; type() покажет.</div><div><b>Из файлов</b>Всё приходит текстом — int(), float().</div><div><b>Запятая</b>.replace(",", ".") перед float.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l62-hc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .l62-hc div{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px}
+ .l62-hc code{font:600 18px "JetBrains Mono",monospace;color:#fff;background:none}
+ .l62-hc span{font-size:12px;color:#98a6d6}
+</style>

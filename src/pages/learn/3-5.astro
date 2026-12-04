@@ -1,0 +1,113 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Что такое NULL', 'Сравнения', 'COALESCE', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.5" steps={steps} minutes={22}
+  lead="В уроке 1.7 пропуск в выгрузке был «пустой ячейкой». В базе данных у пропуска есть имя — NULL — и особые правила. Из-за них условие «= NULL» не находит ничего, а «оценка не 5» молча теряет заказы без оценки. Вы научитесь находить пропуски и не терять строки.">
+ <Fragment slot="card">
+  <div class="l35-hc">
+   <div class="r"><code>rating = NULL</code><span class="bad">0 строк — всегда</span></div>
+   <div class="r"><code>rating IS NULL</code><span class="ok">4 строки</span></div>
+   <div class="r"><code>rating &lt;&gt; 5</code><span class="bad">теряет NULL</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Что такое NULL" title="Неизвестно — не ноль и не пустая строка" goal="посмотрите три варианта" next="сравнения">
+  <div slot="intro" class="prose">
+   <p>Таблица <code class="i">orders_dec</code> — заказы первых дней декабря. В ней есть столбцы, которые заполнены не всегда:</p>
+   <ul>
+    <li><code class="i">promo_code</code> — промокод; NULL, если покупатель его не вводил;</li>
+    <li><code class="i">delivery_days</code> — сколько дней шла доставка; NULL, если заказ ещё в пути;</li>
+    <li><code class="i">rating</code> — оценка покупателя; NULL, если оценки нет.</li>
+   </ul>
+   <p><b>NULL</b> означает «значения нет или оно неизвестно». Это не 0 и не пустой текст. Проверяют его только особыми словами: <code class="i">IS NULL</code> и <code class="i">IS NOT NULL</code>.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Сравнения" title="Любое сравнение с NULL — «неизвестно»" goal="посмотрите три варианта" next="COALESCE">
+  <div slot="intro" class="prose">
+   <p>Почему <code class="i">rating = NULL</code> не находит ничего? База рассуждает так: «равно ли неизвестное неизвестному? — неизвестно». WHERE оставляет только строки с ответом «да», а «неизвестно» — не «да».</p>
+   <p>То же с любым сравнением: <code class="i">rating &lt;&gt; 5</code> для строки без оценки — «неизвестно», и строка выпадает. Это частая тихая ошибка.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="COALESCE" title="Заменить пропуск для показа" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p><code class="i">COALESCE(a, b)</code> возвращает первое значение, которое не NULL. Удобно для отчётов: вместо пустоты — понятный текст.</p>
+   <p>Но заменять пропуск числом — осторожно: оценка 0 — это не «нет оценки». Если подставить 0 и посчитать среднюю оценку (урок 3.9), она занизится.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Напишите запросы сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Все задания — по таблице <code class="i">orders_dec</code>.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $, plural } from '../../lib/dom';
+
+  const L = createLesson();
+  const rw = (r: { rows: unknown[] }) => `${r.rows.length} ${plural(r.rows.length, 'строка', 'строки', 'строк')}`;
+  demo($('d1'), [
+    { k: 'all', l: 'Вся таблица', q: 'SELECT *\nFROM orders_dec;', say: () => 'NULL в таблице показан словом NULL. В Google Sheets это была бы пустая ячейка.' },
+    { k: 'is', l: 'IS NULL', q: 'SELECT order_id, promo_code\nFROM orders_dec\nWHERE promo_code IS NULL;', say: (r) => `<b>${rw(r)}</b> без промокода. IS NULL — единственный правильный способ найти пропуски.` },
+    { k: 'eq', l: '= NULL (ошибка)', q: 'SELECT order_id, promo_code\nFROM orders_dec\nWHERE promo_code = NULL;', say: (r) => `<b>${rw(r)}</b>. Ошибки нет — и это опасно: запрос выглядит правильным, но не находит ничего никогда.` },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'ne', l: 'rating <> 5', q: 'SELECT order_id, rating\nFROM orders_dec\nWHERE rating <> 5;', say: (r) => `<b>${rw(r)}</b>. Заказы без оценки выпали, хотя их оценка точно не 5.` },
+    { k: 'or', l: '<> 5 OR IS NULL', q: 'SELECT order_id, rating\nFROM orders_dec\nWHERE rating <> 5 OR rating IS NULL;', say: (r) => `<b>${rw(r)}</b>: теперь заказы без оценки на месте. Если пропуски важны — добавляйте их явно.` },
+    { k: 'notnull', l: 'IS NOT NULL', q: 'SELECT order_id, delivery_days\nFROM orders_dec\nWHERE delivery_days IS NOT NULL;', say: (r) => `<b>${rw(r)}</b> — доставленные заказы: у них известен срок доставки.` },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'text', l: 'Пропуск → текст', q: "SELECT order_id, COALESCE(promo_code, 'без промокода')\nFROM orders_dec;", say: () => 'Для отчёта читается лучше, чем NULL. Заголовок столбца некрасивый — дать ему имя научимся в уроке 3.7.' },
+    { k: 'first', l: 'Первое известное', q: 'SELECT order_id, COALESCE(rating, delivery_days, -1)\nFROM orders_dec;', say: () => 'COALESCE берёт первое значение, которое не NULL, слева направо. Пример искусственный — он показывает порядок.' },
+    { k: 'zero', l: 'Пропуск → 0 (осторожно)', q: 'SELECT order_id, rating, COALESCE(rating, 0)\nFROM orders_dec;', say: () => 'Теперь у четырёх заказов «оценка 0». Средняя по такому столбцу будет 2,1 вместо 4,25. Ноль и «нет данных» — разные вещи.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const eqNull = (q: string) => (/=\s*null/i.test(q) && !/is\s+null/i.test(q) ? 'Сравнение «= NULL» никогда не бывает истинным. Используйте IS NULL.' : null);
+  sqlTasks($('tasks'), '3.5', [
+    { id: 'nopromo', title: 'Без промокода', brief: 'Номер и город заказов, <b>в которых не вводили промокод</b>.', need: 'Ожидается: 5 строк × 2 столбца: order_id, city', solution: 'SELECT order_id, city FROM orders_dec WHERE promo_code IS NULL',
+      hints: ['Пропуск ищут через IS NULL.'], why: eqNull, ok: 'Пять заказов без промокода.' },
+    { id: 'transit', title: 'Ещё в пути', brief: 'Номер и сумма заказов, которые <b>ещё не доставлены</b> — у них нет срока доставки.', need: 'Ожидается: 2 строки × 2 столбца: order_id, amount', solution: 'SELECT order_id, amount FROM orders_dec WHERE delivery_days IS NULL',
+      hints: ['Срок доставки — delivery_days. Нет срока — NULL.'], why: (q, r) => eqNull(q) ?? (/delivery_days\s*=\s*0/i.test(q) ? 'Ноль — это «доставили в тот же день», а не «ещё не доставили». Нужен IS NULL.' : null), ok: 'Заказы 3003 и 3007 ещё в пути.' },
+    { id: 'not5', title: 'Не на «пятёрку»', brief: 'Номер и оценка всех заказов, <b>кроме оценённых на 5</b> — в том числе тех, где оценки нет.', need: 'Ожидается: 6 строк × 2 столбца: order_id, rating', solution: 'SELECT order_id, rating FROM orders_dec WHERE rating <> 5 OR rating IS NULL',
+      hints: ['rating &lt;&gt; 5 теряет строки без оценки. Добавьте их явно.', '<code>WHERE rating &lt;&gt; 5 OR rating IS NULL</code>'], why: (q, r) => (r.rows.length === 2 ? 'Две строки — пропали четыре заказа без оценки. Условие rating &lt;&gt; 5 для NULL даёт «неизвестно». Добавьте <code>OR rating IS NULL</code>.' : null), ok: 'Шесть заказов. В аналитике это важно: «недовольные» и «не ответившие» — разные группы, но обе — не «пятёрка».' },
+  ], ['SELECT', 'FROM', 'orders_dec', 'WHERE', 'IS', 'NOT', 'NULL', 'OR', 'AND', '<>', '=', ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт <code class="i">WHERE promo_code = NULL</code>?', o: ['Строки без промокода', 'Ни одной строки', 'Ошибку', 'Все строки'], a: 1,
+      e: 'Сравнение с NULL даёт «неизвестно», а WHERE оставляет только «да». Нужно IS NULL.' },
+    { q: 'Чем NULL отличается от 0 в столбце rating?', o: ['Ничем', 'NULL — оценки нет; 0 — поставили ноль', '0 — оценки нет; NULL — ошибка', 'NULL бывает только у текста'], a: 1,
+      e: 'Ноль — это значение. NULL — отсутствие значения. Средняя оценка с нулями вместо NULL получится ниже правды.' },
+    { q: 'Почему <code class="i">WHERE rating &lt;&gt; 5</code> не возвращает заказы без оценки?', o: ['Это ошибка базы', 'Сравнение NULL с 5 даёт «неизвестно», и строка не проходит', 'NULL всегда равен 5', 'Такие заказы удалены'], a: 1,
+      e: 'Любое сравнение с NULL — «неизвестно». Если такие строки нужны, добавьте OR rating IS NULL.' },
+    { q: "Что вернёт <code class=\"i\">COALESCE(NULL, NULL, 'нет')</code>?", o: ['NULL', "'нет'", 'Ошибку', 'Пустую строку'], a: 1,
+      e: 'COALESCE возвращает первое значение, которое не NULL.' },
+  ], {
+    lessonId: '3.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>NULL</b>Значения нет. Не 0 и не пустой текст.</div><div><b>Поиск</b>IS NULL и IS NOT NULL, а не = NULL.</div><div><b>Сравнения</b>Теряют NULL — добавляйте OR … IS NULL.</div><div><b>COALESCE</b>Замена для показа; числом — осторожно.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l35-hc{display:grid;gap:8px}
+ .l35-hc .r{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);color:#dfe6ff}
+ .l35-hc code{font-size:14px;color:#fff}
+ .l35-hc .bad{color:#ffb4ab;font-size:13px}.l35-hc .ok{color:#7fe3b0;font-size:13px}
+</style>

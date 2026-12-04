@@ -1,0 +1,127 @@
+---
+import Site from '../layouts/Site.astro';
+import RouteIndex from '../components/RouteIndex.astro';
+import { coreSections, sectionHref } from '../data/curriculum';
+---
+<Site title="Прогресс — Аналитика данных с нуля" nav="progress">
+<RouteIndex />
+<section class="band">
+ <div class="wrap">
+  <p class="kick">Ваш путь</p>
+  <h1>Прогресс</h1>
+  <p class="intro" id="summary"></p>
+  <p class="warn" id="noStore" hidden>Браузер не даёт сохранять данные на этой странице (например, в приватном окне). Прогресс будет потерян после закрытия вкладки.</p>
+ </div>
+</section>
+
+<section class="band zone">
+ <div class="wrap">
+  <h2 class="h">По разделам основы</h2>
+  <ol class="secs">
+   {coreSections.map((s) => (
+    <li data-sec={s.id}>
+     <div class="sh"><a href={sectionHref(s.id)}>{s.id}. {s.title}</a><span class="sstate"></span></div>
+     <div class="sbar" aria-hidden="true"><i></i></div>
+     <p class="sm"><span class="scount"></span> · готово к прохождению {s.lessons.filter((l) => l.status === 'ready').length}</p>
+    </li>
+   ))}
+  </ol>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2 class="h">Пройденные уроки</h2>
+   <ol class="done" id="doneList"></ol>
+   <h2 class="h" style="margin-top:36px">Задания, где были ошибки</h2>
+   <p class="note">Задания, решённые не с первой попытки или с подсказкой. Их полезно перерешать через несколько дней.</p>
+   <ul class="done" id="hardList"></ul>
+  </div>
+  <div class="panel">
+   <h2 class="h3">Резервная копия</h2>
+   <p class="note" style="margin-top:8px">Прогресс хранится только в этом браузере. Очистка данных сайта его удалит, на другом устройстве его не будет. Сохраняйте файл время от времени.</p>
+   <div class="acts">
+    <button class="btn" type="button" id="exp">Сохранить прогресс в файл</button>
+    <label class="ghost" for="imp" style="cursor:pointer">Загрузить из файла</label>
+    <input type="file" id="imp" accept="application/json,.json" class="sr">
+   </div>
+   <div id="impOut" aria-live="polite" style="margin-top:14px"></div>
+   <hr>
+   <h3 class="h3">Начать заново</h3>
+   <p class="note" style="margin-top:8px">Удалит весь прогресс в этом браузере. Сначала сохраните файл, если захотите вернуться.</p>
+   <div class="acts" id="resetBox"><button class="ghost" type="button" id="reset">Сбросить прогресс…</button></div>
+  </div>
+ </div>
+</section>
+</Site>
+
+<script>
+  import { readIndex, paintRoute } from '../lib/route';
+  import * as P from '../lib/progress';
+  import { esc, msg, plural } from '../lib/dom';
+  const idx = readIndex();
+  const core = idx.filter((l) => /^\d/.test(l.s));
+  function draw() {
+    paintRoute(idx);
+    const s = P.load();
+    const passed = idx.filter((l) => P.isPassed(l.id));
+    const readyN = core.filter((l) => l.st === 'ready').length;
+    document.getElementById('summary')!.innerHTML = `Пройдено <b>${passed.length}</b> ${plural(passed.length, 'урок', 'урока', 'уроков')} из ${core.length} в основе. Сейчас готово к прохождению ${readyN}.`;
+    document.getElementById('noStore')!.hidden = P.canPersist();
+    document.getElementById('doneList')!.innerHTML = passed.length
+      ? passed.map((l) => { const q = s.lessons[l.id].quiz; return `<li><a href="${l.h}">${l.id} ${esc(l.t)}</a><span class="note" style="margin:0">${new Date(s.lessons[l.id].passed!).toLocaleDateString('ru-RU')}${q ? ` · проверка ${q.score} из ${q.total}` : ''}</span></li>`; }).join('')
+      : '<li class="note">Пока нет пройденных уроков.</li>';
+    const hard = Object.entries(s.ex).filter(([, e]) => e.solved && (e.attempts > 1 || (e.hints ?? 0) > 0));
+    document.getElementById('hardList')!.innerHTML = hard.length
+      ? hard.map(([k, e]) => { const [lid] = k.split('/'); const l = idx.find((x) => x.id === lid); return `<li><a href="${l?.h ?? '#'}">${lid} ${esc(l?.t ?? '')}</a><span class="note" style="margin:0">${e.attempts} ${plural(e.attempts, 'попытка', 'попытки', 'попыток')}${e.hints ? `, подсказок: ${e.hints}` : ''}</span></li>`; }).join('')
+      : '<li class="note">Таких пока нет.</li>';
+  }
+  draw();
+  window.addEventListener('da-progress', draw);
+
+  document.getElementById('exp')!.addEventListener('click', () => {
+    const blob = new Blob([P.exportJSON()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `progress-analytics-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  document.getElementById('imp')!.addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    const r = P.importJSON(await f.text());
+    document.getElementById('impOut')!.innerHTML = r.ok
+      ? msg('ok', 'Прогресс загружен', `Пройдено уроков: ${r.lessons}.`)
+      : msg('bad', 'Не получилось загрузить', r.error);
+    (e.target as HTMLInputElement).value = '';
+  });
+  const box = document.getElementById('resetBox')!;
+  box.addEventListener('click', (e) => {
+    const id = (e.target as HTMLElement).id;
+    if (id === 'reset') box.innerHTML = `<span>Точно удалить весь прогресс?</span><button class="btn" type="button" id="resetYes" style="background:var(--bad)">Да, удалить</button><button class="ghost" type="button" id="resetNo">Отмена</button>`;
+    if (id === 'resetNo') box.innerHTML = `<button class="ghost" type="button" id="reset">Сбросить прогресс…</button>`;
+    if (id === 'resetYes') { P.resetAll(); box.innerHTML = `<span class="note" style="margin:0">Прогресс удалён.</span>`; }
+  });
+</script>
+
+<style>
+ h1{font-size:clamp(34px,5vw,52px)}
+ .h{font-size:clamp(24px,2.6vw,30px)}
+ .h3{font-size:20px}
+ .warn{margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--wnb);color:var(--wn);max-width:44em}
+ .secs{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px}
+ .secs li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+ .sh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+ .sh a{color:var(--ink);font-weight:600;text-decoration:none}
+ .sh a:hover{color:var(--coi);text-decoration:underline}
+ .sbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:10px}
+ .sbar i{display:block;height:100%;width:0;background:var(--ok)}
+ .sm{font-size:13px;color:var(--mute);margin-top:6px}
+ .two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:32px;align-items:start}
+ .done{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+ .done li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+ @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>

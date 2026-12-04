@@ -1,0 +1,116 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Окно', 'Нумерация и ранги', 'Топ-N в группе', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.7" steps={steps} minutes={30}
+  lead="GROUP BY сворачивает строки: из десяти заказов получается четыре города. А если нужно оставить каждый заказ и рядом показать итог его города, или пронумеровать заказы внутри города, или взять самый дорогой заказ каждой категории? Это делают оконные функции — один из главных навыков на SQL-собеседованиях.">
+ <Fragment slot="card">
+  <pre class="l47-q"><span class="kw">ROW_NUMBER</span>() <span class="kw">OVER</span> (
+  <span class="kw">PARTITION BY</span> city
+  <span class="kw">ORDER BY</span> amount <span class="kw">DESC</span>
+) <span class="kw">AS</span> rn</pre>
+  <p class="l47-cap">«Пронумеровать заказы внутри каждого города, начиная с самого дорогого»</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Окно" title="Агрегат без сворачивания" goal="посмотрите три варианта" next="нумерация и ранги">
+  <div slot="intro" class="prose">
+   <p><code class="i">функция() OVER (…)</code> считается по «окну» строк, но <b>не сворачивает</b> их: каждая строка остаётся и получает результат.</p>
+   <ul>
+    <li><code class="i">OVER ()</code> — окно — вся таблица;</li>
+    <li><code class="i">OVER (PARTITION BY city)</code> — окно — строки того же города, как группа в GROUP BY, только без сворачивания.</li>
+   </ul>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Нумерация и ранги" title="ROW_NUMBER, RANK, DENSE_RANK" goal="посмотрите три варианта" next="топ-N в группе">
+  <div slot="intro" class="prose">
+   <p>Три функции нумеруют строки окна в порядке <code class="i">ORDER BY</code> внутри OVER. Различаются они только на одинаковых значениях:</p>
+   <ul>
+    <li><code class="i">ROW_NUMBER</code> — 1, 2, 3, 4: всегда разные номера, при равенстве порядок произвольный;</li>
+    <li><code class="i">RANK</code> — 1, 1, 3, 3: равным — равный ранг, потом пропуск;</li>
+    <li><code class="i">DENSE_RANK</code> — 1, 1, 2, 2: без пропусков.</li>
+   </ul>
+   <p>Пример — категории по числу заказов: у Электроники и Дома по 3, у Книг и Одежды по 2.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Топ-N в группе" title="Лучший в каждой группе" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>Задача «самый дорогой заказ в каждом городе» решается в два шага: пронумеровать внутри города от большего к меньшему, затем оставить номер 1.</p>
+   <p>Отфильтровать прямо в WHERE нельзя: оконные функции вычисляются на этапе SELECT, а WHERE выполняется раньше (урок 3.11). Поэтому нумерацию кладут в CTE, а фильтр — во внешний запрос.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Окна сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Порядок строк результата не проверяется — проверяются значения.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'all', l: 'OVER ()', q: 'SELECT order_id, amount,\n  SUM(amount) OVER () AS total_all\nFROM orders;', say: () => 'У каждого заказа рядом общий итог 376 200. Строк по-прежнему 10.' },
+    { k: 'part', l: 'PARTITION BY', q: 'SELECT order_id, city, amount,\n  SUM(amount) OVER (PARTITION BY city) AS city_total\nFROM orders\nORDER BY city;', say: () => 'Каждый заказ видит итог своего города. Сравните с GROUP BY city: там было бы 4 строки.' },
+    { k: 'share', l: 'Доля в городе', q: 'SELECT order_id, city, amount,\n  ROUND(100.0 * amount / SUM(amount) OVER (PARTITION BY city), 1) AS share_in_city\nFROM orders\nORDER BY city, share_in_city DESC;', say: () => 'Заказ 1004 — 71,2% всех заказов Астаны. Без окон для этого понадобился бы подзапрос и JOIN.' },
+  ], (k) => L.goal(1, k, 3));
+  const CC = "WITH cat AS (\n  SELECT category, COUNT(*) AS orders_count\n  FROM orders\n  GROUP BY category\n)\n";
+  demo($('d2'), [
+    { k: 'rn', l: 'ROW_NUMBER', q: CC + 'SELECT category, orders_count,\n  ROW_NUMBER() OVER (ORDER BY orders_count DESC) AS rn\nFROM cat;', say: () => '1, 2, 3, 4 — хотя у первых двух поровну. Кто получит 1, а кто 2, база решает сама: на это нельзя полагаться.' },
+    { k: 'rank', l: 'RANK', q: CC + 'SELECT category, orders_count,\n  RANK() OVER (ORDER BY orders_count DESC) AS rnk\nFROM cat;', say: () => '1, 1, 3, 3 — как места в спорте: двое разделили первое, следующее место — третье.' },
+    { k: 'dense', l: 'DENSE_RANK', q: CC + 'SELECT category, orders_count,\n  DENSE_RANK() OVER (ORDER BY orders_count DESC) AS drnk\nFROM cat;', say: () => '1, 1, 2, 2 — без пропусков. Удобно для «второго по величине значения».' },
+  ], (k) => L.goal(2, k, 3));
+  const RN = 'WITH ranked AS (\n  SELECT order_id, city, amount,\n    ROW_NUMBER() OVER (PARTITION BY city ORDER BY amount DESC) AS rn\n  FROM orders\n)\n';
+  demo($('d3'), [
+    { k: 'num', l: 'Шаг 1: нумерация', q: RN + 'SELECT * FROM ranked ORDER BY city, rn;', say: () => 'В каждом городе нумерация начинается заново — это делает PARTITION BY.' },
+    { k: 'top1', l: 'Шаг 2: rn = 1', q: RN + 'SELECT city, order_id, amount\nFROM ranked\nWHERE rn = 1;', say: () => 'Самый дорогой заказ каждого города — 4 строки.' },
+    { k: 'where', l: 'Окно в WHERE (ошибка)', q: 'SELECT order_id, city, amount\nFROM orders\nWHERE ROW_NUMBER() OVER (PARTITION BY city ORDER BY amount DESC) = 1;', say: () => '' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.7', [
+    { id: 'num', title: 'Номер заказа в городе', brief: 'Для каждого заказа: город <code class="i">city</code>, номер <code class="i">order_id</code>, дата <code class="i">order_date</code> и порядковый номер заказа в своём городе по дате — <code class="i">n</code> (первый заказ города — 1).', need: 'Ожидается: 10 строк × 4 столбца: city, order_id, order_date, n', solution: 'SELECT city, order_id, order_date, ROW_NUMBER() OVER (PARTITION BY city ORDER BY order_date) AS n FROM orders',
+      hints: ['<code>ROW_NUMBER() OVER (PARTITION BY city ORDER BY order_date) AS n</code>'], why: (q, r) => col('n')(q, r) ?? (r.rows.some((x) => Number(x[3]) > 4) ? 'Номера дошли до 10 — нумерация общая для всей таблицы. Добавьте PARTITION BY city.' : null), ok: 'Номер заказа в городе — основа для вопросов «первая покупка» и «вторая покупка».' },
+    { id: 'top', title: 'Самый дорогой в категории', brief: 'Для каждой категории — самый дорогой заказ: <code class="i">category</code>, <code class="i">order_id</code>, <code class="i">amount</code>.', need: 'Ожидается: 4 строки × 3 столбца: category, order_id, amount', solution: 'WITH r AS (SELECT category, order_id, amount, ROW_NUMBER() OVER (PARTITION BY category ORDER BY amount DESC) AS rn FROM orders) SELECT category, order_id, amount FROM r WHERE rn = 1',
+      hints: ['Шаг 1 — CTE с ROW_NUMBER по категории, от большей суммы.', 'Шаг 2 — <code>WHERE rn = 1</code> во внешнем запросе.'], why: (q, r) => (r.rows.length === 4 && r.rows.some((x) => x[0] === 'Электроника' && x[2] !== 132000) ? 'У Электроники выбран не самый дорогой заказ — проверьте направление сортировки: ORDER BY amount DESC.' : null), ok: 'Электроника — 1004, Книги — 1006, Одежда — 1007, Дом — 1005.' },
+    { id: 'top2', title: 'Два лучших товара в категории', brief: 'По неотменённым заказам: выручка каждого товара <code class="i">revenue</code> = сумма qty × price. Для каждой категории товаров — два товара с наибольшей выручкой: <code class="i">category</code>, <code class="i">product</code>, <code class="i">revenue</code>.', need: 'Ожидается: 8 строк × 3 столбца: category, product, revenue', solution: "WITH pr AS (SELECT p.category, p.product, SUM(i.qty * i.price) AS revenue FROM order_items AS i JOIN products AS p ON p.product_id = i.product_id JOIN orders AS o ON o.order_id = i.order_id WHERE o.status <> 'Отменён' GROUP BY p.category, p.product), r AS (SELECT category, product, revenue, ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) AS rn FROM pr) SELECT category, product, revenue FROM r WHERE rn <= 2",
+      hints: ['Три шага: выручка по товарам (JOIN трёх таблиц, урок 4.1) → нумерация в категории → rn &lt;= 2.', 'Шаг 1: <code>GROUP BY p.category, p.product</code> и <code>SUM(i.qty * i.price) AS revenue</code>.'], why: (q, r) => col('revenue')(q, r) ?? (r.rows.some((x) => x[1] === 'Смартфон') ? 'В результате смартфон — он был только в отменённом заказе. Добавьте условие на статус.' : null), ok: 'Колонка и наушники, куртка и худи, плед и подушка (14 900 и 14 700 — почти поровну), две книги. Классическая задача собеседования решена.' },
+  ], ['WITH', 'AS', 'SELECT', 'FROM', 'WHERE', 'JOIN', 'ON', 'ROW_NUMBER()', 'RANK()', 'OVER', 'PARTITION BY', 'ORDER BY', 'DESC', 'SUM', 'GROUP BY', '(', ')', '=', '<=', '<>', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Чем <code class="i">SUM(amount) OVER (PARTITION BY city)</code> отличается от <code class="i">SUM(amount) … GROUP BY city</code>?', o: ['Ничем', 'Окно не сворачивает строки: каждый заказ остаётся и получает итог своего города', 'Окно быстрее', 'GROUP BY не работает с SUM'], a: 1,
+      e: 'GROUP BY — одна строка на группу, окно — все строки плюс итог группы рядом.' },
+    { q: 'Значения 50, 50, 40. Что вернёт RANK() по убыванию?', o: ['1, 2, 3', '1, 1, 2', '1, 1, 3', '2, 2, 1'], a: 2,
+      e: 'Равным — равный ранг, затем пропуск. DENSE_RANK дал бы 1, 1, 2.' },
+    { q: 'Почему нельзя написать <code class="i">WHERE ROW_NUMBER() OVER (…) = 1</code>?', o: ['ROW_NUMBER не возвращает числа', 'Окна вычисляются на этапе SELECT, а WHERE выполняется раньше', 'Нужно писать HAVING', 'Можно, если есть PARTITION BY'], a: 1,
+      e: 'Нумерацию кладут в CTE или подзапрос, а фильтр — снаружи.' },
+    { q: 'Что делает PARTITION BY в OVER?', o: ['Сортирует строки', 'Делит строки на группы, внутри которых считается функция', 'Удаляет повторы', 'Ограничивает число строк'], a: 1,
+      e: 'Без PARTITION BY окно — вся таблица; с ним — строки своей группы.' },
+  ], {
+    lessonId: '4.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>OVER</b>Агрегат по окну без сворачивания строк.</div><div><b>PARTITION BY</b>Окно — своя группа.</div><div><b>Ранги</b>ROW_NUMBER 1-2-3, RANK 1-1-3, DENSE_RANK 1-1-2.</div><div><b>Топ-N</b>Нумерация в CTE → WHERE rn &lt;= N.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l47-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l47-q .kw{color:#8fb0ff;font-weight:700}
+ .l47-cap{margin-top:12px;font-size:14px;color:#c6d3ff}
+</style>

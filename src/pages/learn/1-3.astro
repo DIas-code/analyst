@@ -1,0 +1,239 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Строки и столбцы', 'Типы данных', 'Почему тип важен', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="1.3" steps={steps} minutes={18}
+  lead="Почти все данные, с которыми работает аналитик, — это таблицы. Вы научитесь читать их как аналитик: что значит одна строка, что хранит столбец и почему число, записанное как текст, ломает итоги.">
+ <Fragment slot="card">
+  <div class="l13-mini">
+   <div class="l13-mh"><span>order_id</span><span>city</span><span>amount</span><span>order_date</span></div>
+   <div class="l13-mt"><span class="tagt">число</span><span class="tagt">текст</span><span class="tagt">число</span><span class="tagt">дата</span></div>
+   <div class="l13-mr"><span>1001</span><span>Алматы</span><span>48 900</span><span>02.11.2026</span></div>
+   <div class="l13-mr"><span>1002</span><span>Астана</span><span>6 200</span><span>03.11.2026</span></div>
+  </div>
+  <p class="l13-cap">У каждого столбца — один тип данных. От него зависит, какие расчёты имеют смысл.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Строки и столбцы" title="Как читать таблицу" goal="выберите любую строку и любой столбец" next="типы данных">
+  <div slot="intro" class="prose">
+   <p>Таблица <code class="i">orders</code> — заказы учебного магазина за ноябрь. <b>Строка</b> описывает один объект или событие — здесь один заказ. <b>Столбец</b> — одно свойство всех объектов: город, сумма, дата.</p>
+   <p>Нажмите на строку — увидите, что она «говорит» обычным языком. Нажмите на заголовок столбца — увидите, что в нём хранится.</p>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">orders</span><span class="c">10 строк · 7 столбцов</span></div>
+   <div class="scroll nudge" id="t1"></div>
+  </div>
+  <div class="lab" style="margin-top:14px">
+   <div class="colinfo" id="rowInfo"><span class="tag">строка</span><span>Здесь появится, что описывает выбранная строка.</span></div>
+   <div class="colinfo" id="colInfo"><span class="tag">столбец</span><span>Здесь появится, что хранит выбранный столбец.</span></div>
+  </div>
+  <p class="note">Английские имена столбцов, как <code class="i">order_id</code>, — обычная практика: так их пишут в базах данных и в SQL. Русская подпись под именем — только для удобства.</p>
+ </Step>
+
+ <Step n={2} total={T} kicker="Типы данных" title="Четыре основных типа" goal="определите тип для всех семи значений" next="почему тип важен">
+  <div slot="intro" class="prose">
+   <p>Каждый столбец хранит значения одного <b>типа</b>. Тип определяет, что с данными можно делать:</p>
+  </div>
+  <div class="l13-types">
+   <div class="panel"><p class="tagt">число</p><p class="l13-ex mono">48900 · 2 · 0.15</p><p>Складывать, усреднять, сравнивать «больше / меньше».</p></div>
+   <div class="panel"><p class="tagt">текст</p><p class="l13-ex mono">'Алматы' · 'C001'</p><p>Сравнивать на равенство, искать по части, группировать. Арифметики нет.</p></div>
+   <div class="panel"><p class="tagt">дата</p><p class="l13-ex mono">2026-11-02</p><p>Брать период, считать дни между датами, группировать по неделям и месяцам.</p></div>
+   <div class="panel"><p class="tagt">логический</p><p class="l13-ex mono">да / нет</p><p>Два значения. Удобно считать долю: сколько клиентов подписаны.</p></div>
+  </div>
+  <p class="note">Главный вопрос при выборе типа: <b>будут ли с этим значением считать?</b> Если цифры в значении, но складывать их бессмысленно — это, скорее всего, текст.</p>
+  <h3 class="l13-h3">Задание: какой это тип?</h3>
+  <div id="ex2"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Почему тип важен" title="Одни и те же цифры — разные ответы" goal="посмотрите итоги при обоих типах столбца" next="практика">
+  <div slot="intro" class="prose">
+   <p>Частая история: выгрузку сделали так, что суммы сохранились <b>как текст</b>. На вид ничего не изменилось. Переключите тип столбца <code class="i">amount</code> и посмотрите, что станет с сортировкой и итогами.</p>
+  </div>
+  <div class="lab">
+   <div class="panel">
+    <p class="ph">Тип столбца amount</p>
+    <div class="chips" role="group" aria-label="Тип столбца amount" id="tType"></div>
+    <p class="say" id="tSay"></p>
+   </div>
+   <div class="l13-kpis" id="kpis" aria-live="polite"></div>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">orders</span><span class="c">отсортировано по amount, от меньшего к большему</span></div>
+   <div class="scroll" id="t3"></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Проверьте выгрузку от коллеги" goal="найдите все столбцы, которые сломают расчёты" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Коллега прислал выгрузку заказов из учётной системы и просит посчитать выручку по дням. Прежде чем считать, проверьте типы. Отметьте столбцы, которые в таком виде <b>сломают расчёты</b>.</p>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">выгрузка_заказы.csv</span><span class="c">первые 5 строк</span></div>
+   <div class="scroll" id="t4"></div>
+  </div>
+  <div id="ex4"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { table, onTable, type TCol } from '../../lib/table';
+  import { $, esc, nf, replay } from '../../lib/dom';
+  import { orders, ORDER_COLS } from '../../data/shop';
+
+  const L = createLesson();
+  const cols: TCol[] = ORDER_COLS.map((c) => ({ k: c.k, ru: c.ru, t: c.t }));
+  const rows = orders.map(({ customer_id, ...r }) => r);
+  const MONTH = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const dateRu = (d: string) => { const [, m, day] = d.split('-'); return `${+day} ${MONTH[+m - 1]}`; };
+  const CITY_GEN: Record<string, string> = { 'Алматы': 'из Алматы', 'Астана': 'из Астаны', 'Шымкент': 'из Шымкента', 'Караганда': 'из Караганды' };
+
+  /* ---------- шаг 1 ---------- */
+  let selRow: number | null = null, hl: string | null = null;
+  const seen1 = { row: false, col: false };
+  function draw1() {
+    $('t1').innerHTML = table(cols, rows, { clickCols: true, hl, clickRows: 'order_id', sel: (r) => r.order_id === selRow, caption: 'Таблица orders: выберите строку или заголовок столбца' });
+  }
+  onTable($('t1'), {
+    row: (id) => {
+      selRow = +id; seen1.row = true; draw1();
+      const r = rows.find((x) => x.order_id === selRow)!;
+      $('rowInfo').innerHTML = `<span class="tag">строка</span><span>Заказ <b>${r.order_id}</b>: клиент <b>${esc(r.customer)}</b> ${CITY_GEN[r.city]}, оформлен <b>${dateRu(r.order_date)}</b>, ${r.category.toLowerCase()} на <b>${nf(r.amount)} ₸</b>, статус «${r.status}».</span>`;
+      replay($('rowInfo'));
+      $('t1').classList.remove('nudge');
+      L.goal(1, +seen1.row + +seen1.col, 2);
+      $('t1').querySelector<HTMLElement>(`tr[data-row="${id}"]`)?.focus();
+    },
+    col: (k) => {
+      hl = k; seen1.col = true; draw1();
+      const c = ORDER_COLS.find((x) => x.k === k)!;
+      const vals = [...new Set(rows.map((r) => (r as any)[k]))];
+      $('colInfo').innerHTML = `<span class="tag">столбец</span><span><b class="mono">${k}</b> — ${esc(c.d)} Разных значений в столбце: <b>${vals.length}</b>${vals.length <= 5 ? ` (${vals.map((v) => esc(v)).join(', ')})` : ''}.</span>`;
+      replay($('colInfo'));
+      $('t1').classList.remove('nudge');
+      L.goal(1, +seen1.row + +seen1.col, 2);
+      $('t1').querySelector<HTMLElement>(`th[data-col="${k}"]`)?.focus();
+    },
+  });
+  draw1(); L.goal(1, 0, 2);
+
+  /* ---------- шаг 2 ---------- */
+  const TY = [{ v: 'num', l: 'число' }, { v: 'text', l: 'текст' }, { v: 'date', l: 'дата' }, { v: 'bool', l: 'логический' }];
+  const v = (s: string, sub: string) => `<code class="i">${s}</code> <span class="mute">— ${sub}</span>`;
+  classify($('ex2'), {
+    lessonId: '1.3', exId: 'types', options: TY, label: 'Тип данных',
+    items: [
+      { q: v('Айгерим С.', 'имя клиента'), a: 'text', why: 'Имя — это слова: его сравнивают и ищут, но не складывают.', ok: 'Текст.' },
+      { q: v('48900', 'сумма заказа, ₸'), a: 'num', why: 'С суммами считают: складывают в выручку, ищут средний чек. Это число.', ok: 'Число — с ним считают выручку и средний чек.' },
+      { q: v('2025-03-14', 'дата регистрации'), a: 'date', why: 'Это дата: по ней берут период и считают, сколько дней клиент с нами.', ok: 'Дата в формате ГГГГ-ММ-ДД — так её хранят базы данных.' },
+      { q: v('да', 'подписан на рассылку'), a: 'bool', why: 'Возможны только два значения: да или нет. Это логический тип.', ok: 'Логический тип: два значения, удобно считать долю подписанных.' },
+      { q: v('+7 701 555 01 12', 'телефон'), a: 'text', why: { num: 'В телефоне цифры, но складывать или усреднять телефоны бессмысленно. А как число он потеряет «+» и пробелы. Это текст.', '*': 'В телефоне только цифры и знаки, но считать с ним нечего. Это текст.' }, ok: 'Цифры есть, а арифметики нет — значит, текст.' },
+      { q: v('040512500123', 'ИИН клиента'), a: 'text', why: { num: 'ИИН может начинаться с нуля. Как число 040512500123 превратится в 40512500123 — потеряется цифра. И считать с ИИН нечего: это текст.', '*': 'ИИН — идентификатор из цифр. С ним не считают, а ведущий ноль важен. Это текст.' }, ok: 'Ведущий ноль в ИИН сохранится только в тексте.' },
+      { q: v('2', 'количество товара в позиции, шт.'), a: 'num', why: 'Количество складывают: сколько единиц продано всего. Это число.', ok: 'Число — по нему считают проданные штуки.' },
+    ],
+    hints: ['Для каждого значения спросите: «Буду ли я это складывать или сравнивать “больше / меньше”?»', 'Два значения из семи состоят из цифр, но с ними не считают.'],
+    success: 'Правило аналитика: тип выбирают по тому, что с данными будут делать. Цифры в значении ещё не делают его числом.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- шаг 3 ---------- */
+  let asText = false;
+  const seen3 = new Set<string>();
+  function draw3() {
+    $('tType').innerHTML = [['num', 'число'], ['text', 'текст']].map(([k, l]) => `<button type="button" class="chip" data-t="${k}" aria-pressed="${(k === 'text') === asText}">${l}</button>`).join('');
+    const sorted = rows.slice().sort((a, b) => asText ? String(a.amount).localeCompare(String(b.amount)) : a.amount - b.amount);
+    const shown = sorted.map((r) => ({ ...r, amountShow: asText ? `'${r.amount}'` : nf(r.amount) }));
+    const max = asText ? sorted[sorted.length - 1] : rows.reduce((a, b) => (b.amount > a.amount ? b : a));
+    const bad = new Set(asText ? [1004, 1002] : []);
+    $('t3').innerHTML = table(
+      [{ k: 'order_id', ru: 'номер', t: 'num' }, { k: 'customer', ru: 'клиент' }, { k: 'amount', ru: asText ? 'сумма — текст' : 'сумма — число', t: asText ? 'text' : 'num', fmt: (_v, r) => (r as any).amountShow }],
+      shown, { hl: 'amount', cell: (k, r) => (k === 'amount' && bad.has(r.order_id) ? 'l13-bad' : null) });
+    $('kpis').innerHTML = `
+      <div class="${asText ? 'bad' : ''}"><span>Сумма по столбцу</span><b>${asText ? '0 ₸' : nf(376200) + ' ₸'}</b><small>${asText ? 'функция суммы в таблицах пропускает текст' : 'выручка за 10 заказов'}</small></div>
+      <div class="${asText ? 'bad' : ''}"><span>Самый крупный заказ</span><b>${nf(max.amount)} ₸</b><small>${asText ? `«${max.amount}» — последний по алфавиту` : `заказ ${max.order_id}`}</small></div>`;
+    $('tSay').innerHTML = asText
+      ? `Текст сортируется <b>по алфавиту — знак за знаком</b>: «132000» стоит перед «15900», потому что «13» раньше «15». А «6200» оказался почти в конце, после «48900».`
+      : `Числа сортируются <b>по величине</b>: 6 200 меньше 132 000. Сумма столбца — выручка магазина.`;
+    seen3.add(asText ? 'text' : 'num');
+    L.goal(3, seen3.size, 2);
+  }
+  $('tType').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); if (!b) return;
+    asText = b.dataset.t === 'text'; draw3();
+    $('tType').querySelector<HTMLElement>(`[data-t="${b.dataset.t}"]`)?.focus();
+  });
+  draw3();
+
+  /* ---------- шаг 4 ---------- */
+  const dirty = [
+    { id: 'C001', d: '2 нояб.', city: 'Алматы', qty: '2 шт.', sum: '48 900 ₸', phone: '+7 701 555 01 12' },
+    { id: 'C002', d: '3 нояб.', city: 'Астана', qty: '2 шт.', sum: '6 200 ₸', phone: '+7 702 555 23 40' },
+    { id: 'C003', d: '5 нояб.', city: 'Шымкент', qty: '3 шт.', sum: '18 500 ₸', phone: '+7 705 555 31 08' },
+    { id: 'C004', d: '6 нояб.', city: 'Астана', qty: '3 шт.', sum: '132 000 ₸', phone: '+7 707 555 44 19' },
+    { id: 'C005', d: '12 нояб.', city: 'Алматы', qty: '3 шт.', sum: '24 700 ₸', phone: '+7 701 555 52 77' },
+  ];
+  $('t4').innerHTML = table([{ k: 'id', ru: 'клиент' }, { k: 'd', ru: 'дата' }, { k: 'city', ru: 'город' }, { k: 'qty', ru: 'количество' }, { k: 'sum', ru: 'сумма' }, { k: 'phone', ru: 'телефон' }], dirty);
+  pickMany($('ex4'), {
+    lessonId: '1.3', exId: 'dirty', seed: 4,
+    items: [
+      { q: '<code class="i">сумма</code> — «48 900 ₸»', correct: true, why: 'Знак ₸ и пробел внутри превращают число в текст: сумма столбца станет 0, сортировка пойдёт по алфавиту. Нужно оставить только цифры.' },
+      { q: '<code class="i">дата</code> — «2 нояб.»', correct: true, why: 'Это текст, а не дата: по нему нельзя сгруппировать заказы по дням или неделям, а «12 нояб.» при сортировке встанет раньше «2 нояб.». И неизвестен год.' },
+      { q: '<code class="i">количество</code> — «2 шт.»', correct: true, why: '«шт.» превращает количество в текст — сложить проданные штуки не получится.' },
+      { q: '<code class="i">клиент</code> — «C001»', correct: false, why: 'Идентификатор клиента и должен быть текстом: его не складывают, а ищут и сравнивают.' },
+      { q: '<code class="i">город</code> — «Алматы»', correct: false, why: 'Город — текст, всё правильно. По нему группируют, но не считают.' },
+      { q: '<code class="i">телефон</code> — «+7 701 555 01 12»', correct: false, why: 'Телефон — текст, и это правильно: с ним не считают.' },
+    ],
+    hints: ['Вам нужно посчитать <b>выручку по дням</b>. Какие столбцы для этого понадобятся и в каком они виде?', 'Ищите значения, где к числу «прилипли» буквы или знаки: ₸, шт., нояб.'],
+    success: 'Проверять типы до расчётов — привычка опытного аналитика. Исправлять такие выгрузки вы научитесь в Google Sheets (урок 2.9) и в pandas (урок 7.9).',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что описывает одна строка таблицы <code class="i">orders</code>?', o: ['Одного клиента', 'Один заказ', 'Один город', 'Один день продаж'], a: 1,
+      e: 'Каждая строка — отдельный заказ со своим номером. У одного клиента может быть несколько строк-заказов, а в одном городе — много заказов.' },
+    { q: 'Суммы заказов сохранены как текст. Что покажет сортировка «от меньшего к большему»?', o: ['Правильный порядок по величине', 'Порядок по алфавиту: «132000» раньше «15900»', 'Ошибку', 'Случайный порядок'], a: 1,
+      e: 'Текст сравнивается знак за знаком: «13…» раньше «15…», хотя 132 000 намного больше 15 900. Ошибки не будет — и это опаснее: результат выглядит правдоподобно.' },
+    { q: 'Какой тип лучше всего подходит для ИИН <code class="i">040512500123</code>?', o: ['Число — там только цифры', 'Текст — с ИИН не считают, а ведущий ноль важен', 'Дата — в начале ИИН дата рождения', 'Логический'], a: 1,
+      e: 'С ИИН не выполняют арифметику, а как число он потеряет ведущий ноль. Цифры в значении ещё не делают его числом.' },
+    { q: 'Как понять, каким типом хранить столбец?', o: ['По тому, как он выглядит на экране', 'По тому, что с этими значениями будут делать: считать, сравнивать, группировать', 'Всегда хранить всё как текст — так надёжнее', 'Как предложит программа при импорте'], a: 1,
+      e: 'Тип выбирают по операциям: с числами считают, с датами берут периоды, текст сравнивают и группируют. Программы при импорте часто угадывают тип неправильно.' },
+  ], {
+    lessonId: '1.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Строка</b>Один объект или событие: заказ, клиент, товар.</div><div><b>Столбец</b>Одно свойство, один тип данных.</div><div><b>Четыре типа</b>Число, текст, дата, логический.</div><div><b>Правило</b>Тип — по тому, что с данными будут делать.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l13-mini{font:13px "JetBrains Mono",monospace;display:grid;gap:6px}
+ .l13-mini>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .l13-mh span{color:#fff;font-weight:700}
+ .l13-mt .tagt{background:rgba(143,176,255,.2);color:#dfe6ff;justify-self:start}
+ .l13-mr span{color:#c6d3ff}
+ .l13-cap{margin-top:16px;font-size:14px;color:#c6d3ff}
+ .l13-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+ .l13-types .panel p:last-child{font-size:15px;color:var(--mute);margin-top:8px}
+ .l13-ex{margin-top:10px;font-size:14px}
+ .l13-h3{margin-top:32px;font-size:22px}
+ .l13-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .l13-kpis>div{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);transition:.3s}
+ .l13-kpis span{font-size:14px;color:var(--mute);display:block}
+ .l13-kpis b{display:block;font-size:30px;font-variant-numeric:tabular-nums;margin-top:4px}
+ .l13-kpis small{color:var(--mute);font-size:13px}
+ .l13-kpis .bad{border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:var(--badb)}
+ .l13-kpis .bad b{color:var(--bad)}
+ td.l13-bad{background:var(--badb)!important;color:var(--bad);font-weight:600}
+ @media(max-width:900px){.l13-types{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:600px){.l13-kpis{grid-template-columns:minmax(0,1fr)}}
+</style>

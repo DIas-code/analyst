@@ -1,0 +1,140 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Интервал разницы', 'Значимо и важно', 'Наш тест в деньгах', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="10.5" steps={steps} minutes={35}
+  lead="«p < 0,05» отвечает только на один вопрос: есть ли эффект. Руководителю нужен другой ответ — насколько он велик и стоит ли внедрения. Его даёт доверительный интервал разницы (урок 5.9): «конверсия выросла на 1,2 п. п., правдоподобно — от 0,2 до 2,1». Сравнивая интервал с нулём и с минимальным полезным эффектом, принимают решение.">
+ <Fragment slot="card">
+  <svg viewBox="0 0 300 70" class="l105-hc" role="img" aria-label="Интервал от 0,22 до 2,13 п. п., ноль слева, порог 1,2 посередине">
+   <line x1="20" y1="40" x2="290" y2="40" stroke="#7d8cc4"/><line x1="40" y1="20" x2="40" y2="58" stroke="#fff" stroke-dasharray="3 3"/><text x="40" y="14" fill="#c6d3ff" font-size="11" text-anchor="middle">0</text>
+   <line x1="160" y1="20" x2="160" y2="58" stroke="#ffcf6e" stroke-dasharray="3 3"/><text x="160" y="14" fill="#ffcf6e" font-size="11" text-anchor="middle">MDE 1,2</text>
+   <line x1="62" y1="40" x2="253" y2="40" stroke="#7fe3b0" stroke-width="6" stroke-linecap="round"/><circle cx="158" cy="40" r="6" fill="#fff"/>
+  </svg>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Интервал разницы" title="Не одно число, а диапазон" goal="посмотрите расчёт" next="значимо и важно">
+  <div slot="intro" class="prose">
+   <p>Интервал разницы = разница ± 1,96 × стандартная ошибка. Если интервал не содержит 0 — разница значима (p < 0,05): это тот же вывод, что z-тест, но с размером эффекта.</p>
+  </div>
+  <div id="note" style="margin-top:14px"></div>
+  <div id="d1" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Значимо и важно" title="Пять результатов — пять решений" goal="разберите пять интервалов" next="наш тест в деньгах">
+  <div slot="intro" class="prose"><p>Порог пользы (MDE) — +1,2 п. п.: меньший рост не окупит поддержку новой версии. Пунктир слева — 0, жёлтый — порог.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="ivs"></div><div id="cls" style="margin-top:12px"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Наш тест в деньгах" title="Интервал в тенге" goal="подвигайте ползунок и отметьте выводы" next="практика">
+  <div slot="intro" class="prose"><p>До корзины в месяц доходят 20 000 пользователей, средний чек — 15 000 ₸, маржа — 30% (условно). Каждый процентный пункт конверсии — 200 покупок в месяц. Выберите точку интервала.</p></div>
+  <div class="panel" style="margin-top:18px">
+   <label class="l105-lbl" for="ef">Эффект: <b id="efV"></b></label>
+   <input type="range" id="ef" min="22" max="213" step="1" value="118">
+   <div class="l105-kpi" id="money" aria-live="polite"></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Интервал и деньги" goal="посчитайте три числа" next="проверка">
+  <div id="colab"></div>
+  <div class="panel" style="margin-top:12px"><p class="ph">Минимальная дополнительная прибыль в месяц по нижней границе интервала (0,22 п. п.), ₸</p><div id="n3"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, numberAnswer } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [{ k: 'ci', l: 'Интервал разницы конверсий', id: '10.5-ci', say: 'Рост от 0,22 до 2,13 п. п. — от +2% до +21% к контролю. Эффект точно больше нуля, но может быть и меньше порога пользы.' }], (n) => L.goal(1, n, 1));
+  L.goal(1, 0, 1);
+
+  const IV = [
+    { n: '1', lo: 1.4, hi: 2.6, a: 'ship' }, { n: '2', lo: 0.05, hi: 0.35, a: 'small' }, { n: '3', lo: -0.3, hi: 2.5, a: 'more' },
+    { n: '4', lo: -0.4, hi: 0.3, a: 'none' }, { n: '5', lo: -1.9, hi: -0.6, a: 'harm' },
+  ];
+  const X = (v: number) => 30 + ((v + 2.5) / 5.5) * 360;
+  $('ivs').innerHTML = `<svg viewBox="0 0 420 ${IV.length * 30 + 30}" class="l105-iv" role="img" aria-label="Пять интервалов разницы">
+    <line x1="${X(0)}" y1="10" x2="${X(0)}" y2="${IV.length * 30 + 12}" class="z"/><line x1="${X(1.2)}" y1="10" x2="${X(1.2)}" y2="${IV.length * 30 + 12}" class="m"/>
+    ${IV.map((v, i) => `<text x="8" y="${30 + i * 30}" class="t">${v.n}</text><line x1="${X(v.lo)}" y1="${26 + i * 30}" x2="${X(v.hi)}" y2="${26 + i * 30}" class="b"/><circle cx="${X((v.lo + v.hi) / 2)}" cy="${26 + i * 30}" r="4" class="c"/><text x="${X(v.hi) + 6}" y="${30 + i * 30}" class="t s">[${nf(v.lo)}; ${nf(v.hi)}]</text>`).join('')}
+    <text x="${X(0)}" y="${IV.length * 30 + 26}" class="t s" text-anchor="middle">0</text><text x="${X(1.2)}" y="${IV.length * 30 + 26}" class="t s" text-anchor="middle">1,2</text></svg>`;
+  const O = [{ v: 'ship', l: 'Внедрять' }, { v: 'small', l: 'Значимо, но мало' }, { v: 'more', l: 'Нужно больше данных' }, { v: 'none', l: 'Эффекта практически нет' }, { v: 'harm', l: 'Вредно — откатить' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Сравните интервал с нулём и с порогом 1,2.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '10.5', exId: 'iv', label: 'Решение', options: O,
+    items: IV.map((v) => ({ q: `Интервал ${v.n}: [${nf(v.lo)}; ${nf(v.hi)}] п. п.`, a: v.a, why: W, ok: ({ ship: 'Весь интервал выше порога.', small: 'Выше нуля, но весь ниже порога: эффект есть, но не окупится.', more: 'Широкий и захватывает 0: тест не хватил мощности.', none: 'Узкий вокруг нуля: если эффект и есть, он ничтожен.', harm: 'Весь ниже нуля.' } as Record<string, string>)[v.a] })),
+    success: 'Решает положение интервала относительно 0 и порога пользы.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  const tried = new Set<number>();
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, s3 + (c3 ? 1 : 0), 3);
+  const money = () => {
+    const pp = +($('ef') as HTMLInputElement).value / 100; $('efV').textContent = `+${nf(pp)} п. п.`;
+    const buyers = 20000 * pp / 100, profit = buyers * 15000 * 0.3;
+    $('money').innerHTML = `<div><span>дополнительных покупок в месяц</span><b>${nf(Math.round(buyers))}</b></div><div><span>доп. прибыль в месяц</span><b>${nf(Math.round(profit / 1000) * 1000)} ₸</b></div>`;
+    tried.add(Math.round(pp * 100)); s3 = Math.min(tried.size - 1, 2); g3();
+  };
+  $('ef').addEventListener('input', money); money();
+  pickMany($('pick'), {
+    lessonId: '10.5', exId: 'money', seed: 8,
+    items: [
+      { q: 'В худшем правдоподобном случае экран даёт около 200 тыс. ₸ прибыли в месяц', correct: true, why: '0,22 п. п. × 20 000 = 44 покупки × 15 000 × 30% ≈ 198 000 ₸.' },
+      { q: 'Экран уже сделан и не стоит дорого в поддержке — внедрение оправдано, даже если эффект у нижней границы', correct: true, why: 'Эффект больше нуля, защитные метрики не пострадали — риск небольшой.' },
+      { q: 'Можно обещать руководителю +2,1 п. п.', correct: false, why: 'Это верхняя граница. Честно: «около +1,2, от +0,2 до +2,1».' },
+      { q: 'Если бы поддержка экрана стоила 500 тыс. ₸ в месяц, вывод был бы неочевиден', correct: true, why: 'Тогда нижняя граница не окупает — нужно решать с учётом риска или собрать больше данных.' },
+    ],
+    success: 'Интервал в деньгах — язык, на котором решает бизнес.',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  let got = 0; const g4 = () => L.goal(4, ++got, 2);
+  colabTask($('colab'), {
+    lessonId: '10.5', exId: 'lo', title: 'Нижняя граница 95% интервала разницы, п. п.', label: 'Нижняя граница:', unit: 'п. п.', answer: 0.22, tol: 0.005, onSolved: g4,
+    starter: `import pandas as pd\nfrom math import sqrt\n\nab = pd.read_csv("${SITE}/files/ab_test.csv")\ng = ab.groupby("group")["converted"].agg(["count", "mean"])\nnA, nB = g.loc["A", "count"], g.loc["B", "count"]\npA, pB = g.loc["A", "mean"], g.loc["B", "mean"]\n\nse = sqrt(pA * (1 - pA) / nA + pB * (1 - pB) / nB)\nlo = ...   # разница − 1,96 × se\nprint(round(lo * 100, 2))`,
+    wrong: [{ v: 1.18, msg: 'Это сама разница. Нижняя граница — разница минус 1,96 × se.', tol: 0.005 }],
+    success: '0,22 п. п. — совпало.' });
+  numberAnswer($('n3'), { lessonId: '10.5', exId: 'profit', checkLabel: 'Проверить', label: 'Прибыль:', unit: '₸', answer: 198000, tol: 0, onSolved: g4,
+    wrong: [{ v: 660000, msg: 'Это выручка. Умножьте на маржу 30%.' }, { v: 44, msg: 'Это дополнительные покупки. Дальше — × чек × маржа.' }],
+    fallback: '20 000 × 0,22% = 44 покупки; × 15 000 × 0,3.', success: '198 000 ₸ в месяц — минимум.' });
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Интервал разницы [−0,3; 2,5]. Вывод?', o: ['Эффект есть', 'Тест не различил: эффект может быть от небольшого вреда до сильной пользы', 'Эффекта нет', 'Внедрять'], a: 1,
+      e: 'Широкий интервал через 0 — мало данных.' },
+    { q: 'Чем «статистически значимо» отличается от «важно для бизнеса»?', o: ['Ничем', 'Значимо — эффект не ноль; важно — эффект достаточно велик, чтобы окупиться', 'Важно — p < 0,01', 'Значимо — больше MDE'], a: 1,
+      e: 'На огромных выборках значим даже ничтожный эффект.' },
+    { q: 'Как честно сообщить результат?', o: ['«+2,1 п. п.»', '«Около +1,2 п. п., правдоподобно от +0,2 до +2,1»', '«p = 0,016»', '«Выросло»'], a: 1,
+      e: 'Оценка + интервал + что это значит в деньгах.' },
+    { q: 'Интервал не содержит 0. Что это говорит о p?', o: ['Ничего', 'p < 0,05 (для 95% интервала)', 'p > 0,05', 'p = 0'], a: 1,
+      e: 'Интервал и тест — две стороны одного расчёта.' },
+  ], {
+    lessonId: '10.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Интервал</b>Разница ± 1,96 × se.</div><div><b>0 и порог</b>Решает положение интервала.</div><div><b>Деньги</b>Границы интервала → прибыль.</div><div><b>Отчёт</b>Оценка, интервал, решение.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l105-hc{width:100%;height:auto}
+ .l105-iv{width:100%;max-width:560px;height:auto}
+ .l105-iv .z{stroke:var(--mute);stroke-dasharray:3 3}.l105-iv .m{stroke:var(--wn);stroke-dasharray:3 3}
+ .l105-iv .b{stroke:var(--co);stroke-width:5;stroke-linecap:round}.l105-iv .c{fill:var(--ink)}
+ .l105-iv .t{font-size:13px;fill:var(--ink)}.l105-iv .s{font-size:11px;fill:var(--mute)}
+ .l105-lbl{display:block;font-size:15px;margin-bottom:4px}
+ .l105-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+ .l105-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l105-kpi span{font-size:13px;color:var(--mute)}.l105-kpi b{font-size:20px}
+</style>

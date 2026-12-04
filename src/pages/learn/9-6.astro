@@ -1,0 +1,128 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['CAC, ARPU, LTV', 'Считаем по каналам', 'Окупается ли клиент', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.6" steps={steps} minutes={35}
+  lead="Маркетинг потратил на Instagram 1,58 млн ₸ и привёл 186 пользователей. Хорошо это или плохо? Зависит от того, сколько эти пользователи принесут. Юнит-экономика сравнивает две цифры на одного клиента: сколько стоило его привлечь (CAC) и сколько он принёс прибыли (LTV). Если LTV меньше CAC, рост продаж только увеличивает убытки.">
+ <Fragment slot="card">
+  <div class="l96-hc"><div><span>CAC</span><b>сколько стоит привлечь</b></div><div class="vs">против</div><div><span>LTV</span><b>сколько принесёт прибыли</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="CAC, ARPU, LTV" title="Три метрики на одного клиента" goal="сопоставьте формулы" next="считаем по каналам">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>CAC</b> (customer acquisition cost) = затраты на привлечение / число привлечённых.</li>
+    <li><b>ARPU</b> (average revenue per user) = выручка / число пользователей за период.</li>
+    <li><b>LTV</b> (lifetime value) = прибыль, которую пользователь принесёт за всё время. Упрощённо: выручка на пользователя за срок × маржа. Считают <b>прибыль, а не выручку</b>: из выручки нужно ещё оплатить товар и доставку.</li>
+   </ul>
+   <p>Маржа здесь — условные 30% (урок 9.2). Данные: <code class="i">users</code>, <code class="i">events</code> и новая таблица <code class="i">marketing</code> — затраты по каналам за сентябрь и октябрь.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Считаем по каналам" title="CAC и выручка на пользователя" goal="посмотрите два запроса" next="окупается ли клиент">
+  <div slot="intro" class="prose"><p>Три таблицы — три CTE: пользователи по каналам, затраты по каналам, выручка пользователей. Соединяем по каналу (урок 4.6).</p></div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Окупается ли клиент" title="LTV против CAC при разной марже" goal="подвигайте маржу" next="практика">
+  <div slot="intro" class="prose">
+   <p>Выручка на пользователя здесь — за весь наблюдаемый срок (до 29 ноября, 1–3 месяца жизни пользователя). Это нижняя оценка LTV: пользователи ещё будут покупать. Двигайте маржу и смотрите, какие каналы окупаются.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <label for="mR" class="l96-lbl">Маржа: <b id="mV"></b></label>
+   <input type="range" id="mR" min="10" max="50" step="5" value="30" aria-describedby="mOut">
+   <div id="mOut" aria-live="polite"></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Посчитайте юнит-экономику" goal="решите два задания" next="проверка">
+  <p slot="intro" class="intro">Затраты — вся таблица marketing; выручка — все покупки в events.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { USERS, EVENTS, SPEND } from '../../data/events';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'cac', l: 'CAC' }, { v: 'arpu', l: 'ARPU' }, { v: 'ltv', l: 'LTV' }];
+  const W = { cac: 'CAC — затраты на привлечение одного пользователя.', arpu: 'ARPU — выручка на пользователя.', ltv: 'LTV — прибыль за всё время.' };
+  classify($('cls'), {
+    lessonId: '9.6', exId: 'def', label: 'Метрика', options: O,
+    items: [
+      { q: '1 580 000 ₸ затрат / 186 пользователей', a: 'cac', why: W, ok: 'CAC Instagram ≈ 8 495 ₸.' },
+      { q: '7 249 000 ₸ выручки / 519 пользователей', a: 'arpu', why: W, ok: 'ARPU ≈ 13 967 ₸ за наблюдаемый срок.' },
+      { q: 'Выручка на пользователя за весь срок × маржа', a: 'ltv', why: W, ok: 'LTV — прибыль, а не выручка.' },
+    ],
+    success: 'Сравнивают LTV и CAC: если LTV / CAC > 1, клиент окупается.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const CTE = `WITH u AS (SELECT channel, COUNT(*) AS users FROM users GROUP BY channel),\ns AS (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel),\nr AS (\n  SELECT us.channel, SUM(e.amount) AS revenue\n  FROM events AS e JOIN users AS us ON us.user_id = e.user_id\n  WHERE e.event = 'purchase'\n  GROUP BY us.channel\n)`;
+  demo($('d2'), [
+    { k: 'cac', l: 'CAC по каналам', q: `${CTE}\nSELECT u.channel, u.users, s.spend, ROUND(1.0 * s.spend / u.users) AS cac\nFROM u JOIN s ON s.channel = u.channel\nORDER BY cac DESC;`, say: () => 'Google и Instagram — самые дорогие пользователи; referral — дешёвый (бонусы за приглашение), organic — без прямых затрат.' },
+    { k: 'arpu', l: '+ выручка на пользователя', q: `${CTE}\nSELECT u.channel, ROUND(1.0 * s.spend / u.users) AS cac,\n  ROUND(1.0 * r.revenue / u.users) AS revenue_per_user\nFROM u JOIN s ON s.channel = u.channel JOIN r ON r.channel = u.channel\nORDER BY revenue_per_user DESC;`, say: () => 'Пользователь из referral приносит 22 939 ₸ выручки — вдвое больше, чем из Instagram, и стоит вдвое дешевле.' },
+  ], (k) => L.goal(2, k, 2));
+  L.goal(2, 0, 2);
+
+  const rev = new Map<string, number>(); for (const e of EVENTS) if (e.amount) rev.set(e.user_id, (rev.get(e.user_id) ?? 0) + e.amount);
+  const CH = ['instagram', 'google', 'referral', 'organic'].map((ch) => { const us = USERS.filter((u) => u.channel === ch); return { ch, cac: SPEND.filter((s) => s.channel === ch).reduce((a, s) => a + s.spend, 0) / us.length, rpu: us.reduce((a, u) => a + (rev.get(u.user_id) ?? 0), 0) / us.length }; });
+  const tried = new Set<number>();
+  const sim = () => {
+    const m = +($('mR') as HTMLInputElement).value / 100; $('mV').textContent = `${Math.round(m * 100)}%`;
+    const max = Math.max(...CH.map((c) => Math.max(c.cac, c.rpu * 0.5)));
+    $('mOut').innerHTML = CH.map((c) => { const ltv = c.rpu * m, ok = c.cac === 0 || ltv >= c.cac; return `<div class="l96-row"><span class="n">${c.ch}</span><div class="bars"><i class="ltv" style="width:${(ltv / max) * 100}%"></i><i class="cac" style="width:${(c.cac / max) * 100}%"></i></div><span class="v">LTV ${nf(Math.round(ltv))} / CAC ${nf(Math.round(c.cac))} ₸ — <b class="${ok ? 'ok' : 'bad'}">${c.cac === 0 ? 'без затрат' : ok ? 'окупается' : 'не окупается'}</b></span></div>`; }).join('') + '<p class="mute">Зелёная полоса — LTV, серая — CAC.</p>';
+    tried.add(m); L.goal(3, Math.min(tried.size - 1, 2), 2);
+  };
+  $('mR').addEventListener('input', sim); sim(); L.goal(3, 0, 2);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '9.6', [
+    { id: 'cac', title: 'Общий CAC', brief: 'Все затраты на маркетинг / все пользователи, до тенге — <code class="i">cac</code>.', need: 'Ожидается: 1 строка × 1 столбец: cac', solution: 'SELECT ROUND(1.0 * (SELECT SUM(spend) FROM marketing) / (SELECT COUNT(*) FROM users)) AS cac',
+      hints: ['Два подзапроса-числа (урок 4.5): сумма затрат и число пользователей.'], why: col('cac'), ok: '5 992 ₸ на пользователя в среднем — но средний CAC прячет разницу каналов в разы.' },
+    { id: 'arpu', title: 'ARPU', brief: 'Вся выручка покупок / все пользователи, до тенге — <code class="i">arpu</code>.', need: 'Ожидается: 1 строка × 1 столбец: arpu', solution: "SELECT ROUND(1.0 * (SELECT SUM(amount) FROM events WHERE event = 'purchase') / (SELECT COUNT(*) FROM users)) AS arpu",
+      hints: ['Знаменатель — все пользователи, не только покупатели.'], why: (q, r) => col('arpu')(q, r) ?? (r.rows[0]?.[0] === 25346 ? 'Это выручка на покупателя (ARPPU). ARPU делят на всех пользователей.' : null), ok: '13 967 ₸ на пользователя. При марже 30% — около 4 190 ₸ прибыли против CAC 5 992: в среднем пока не окупается.' },
+  ], ['SELECT', 'FROM', 'marketing', 'users', 'events', 'WHERE', 'SUM', 'COUNT', 'ROUND', '1.0', '(', ')', '*', '/', 'AS', '=', "'…'", ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему LTV считают по прибыли, а не по выручке?', o: ['Так проще', 'Из выручки ещё оплачиваются товар и доставка — сравнивать с CAC нужно то, что остаётся', 'Выручка неточная', 'Не важно'], a: 1,
+      e: 'Выручка 10 000 при марже 30% — только 3 000 на окупаемость привлечения.' },
+    { q: 'LTV = 3 000 ₸, CAC = 8 500 ₸. Что это значит?', o: ['Всё отлично', 'Каждый привлечённый клиент пока убыточен', 'Нужно больше рекламы', 'Ошибка'], a: 1,
+      e: 'Масштабировать такой канал — увеличивать убыток.' },
+    { q: 'Чем ARPU отличается от ARPPU?', o: ['Ничем', 'ARPU — на всех пользователей, ARPPU — только на платящих', 'ARPPU больше всегда на 10%', 'ARPU — в долларах'], a: 1,
+      e: 'Знаменатель решает (урок 5.5).' },
+    { q: 'Почему LTV по данным за 2 месяца — нижняя оценка?', o: ['Данные неточные', 'Пользователи продолжат покупать после конца наблюдения', 'Маржа растёт', 'Так считают всегда'], a: 1,
+      e: 'Полный LTV оценивают через удержание (урок 9.5) или ждут.' },
+  ], {
+    lessonId: '9.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>CAC</b>Затраты / привлечённые.</div><div><b>ARPU</b>Выручка / все пользователи.</div><div><b>LTV</b>Выручка на пользователя × маржа.</div><div><b>Правило</b>LTV > CAC — по каналам, а не в среднем.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l96-hc{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;color:#dfe6ff}
+ .l96-hc div:not(.vs){padding:12px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+ .l96-hc span{font:700 20px "JetBrains Mono",monospace;color:#fff}.l96-hc b{font-weight:400;font-size:13px;color:#c6d3ff}
+ .l96-hc .vs{font-size:13px;color:#8fb0ff}
+ .l96-lbl{display:block;font-size:15px;margin-bottom:4px}
+ .l96-row{display:grid;grid-template-columns:90px 1fr;gap:4px 12px;align-items:center;margin-top:12px}
+ .l96-row .n{font-weight:600}.l96-row .v{grid-column:2;font-size:13px;color:var(--mute)}
+ .l96-row .bars{display:grid;gap:3px}.l96-row i{display:block;height:10px;border-radius:5px}
+ .l96-row i.ltv{background:var(--ok)}.l96-row i.cac{background:color-mix(in srgb,var(--mute) 50%,transparent)}
+ .l96-row b.ok{color:var(--ok)}.l96-row b.bad{color:var(--bad)}
+</style>

@@ -1,0 +1,162 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Доля и конверсия', 'Проценты и п.п.', 'Средняя доля', 'Посчитайте сами', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="5.5" steps={steps} minutes={20}
+  lead="«Конверсия выросла на 1%» — это с 4,5% до 5,5% или с 4,5% до 4,55%? Разница в двадцать раз. Доли — главный язык продуктовой аналитики: конверсия, доля отмен, доля повторных клиентов. В этом уроке — как их считать, как говорить об их изменениях и почему нельзя просто усреднять проценты.">
+ <Fragment slot="card">
+  <div class="l55-hc">
+   <div><span>было</span><b>4,5%</b></div>
+   <div><span>стало</span><b>5,4%</b></div>
+   <div class="w"><span>изменение</span><b>+0,9 п.п.</b><em>или +20%</em></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Доля и конверсия" title="Доля — часть от целого" goal="посмотрите все переходы воронки" next="проценты и п.п.">
+  <div slot="intro" class="prose">
+   <p>Доля = часть / целое. <b>Конверсия</b> — доля тех, кто перешёл на следующий шаг: из посетителей — в корзину, из корзины — в заказ. Всегда уточняйте <b>знаменатель</b>: «конверсия 30%» от посетителей и от корзин — разные показатели (урок 1.4).</p>
+   <p>Воронка магазина за декабрь. Нажмите на переход.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="l55-fun" id="fun"></div>
+   <div class="chips" role="radiogroup" aria-label="Переход воронки" id="fc" style="margin-top:12px"></div>
+   <p class="say" id="fsay" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Проценты и п.п." title="Процентные пункты и проценты" goal="подвигайте конверсию и сравните два способа" next="средняя доля">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Процентные пункты (п.п.)</b> — разница двух процентов: 5,4% − 4,5% = <b>0,9 п.п.</b></li>
+    <li><b>Проценты</b> — относительное изменение: (5,4 − 4,5) / 4,5 = <b>+20%</b>.</li>
+   </ul>
+   <p>Оба верны, но звучат по-разному. В отчёте пишите явно: «конверсия выросла с 4,5% до 5,4% (+0,9 п.п.)». На маленькой базе проценты особенно впечатляют — и обманывают.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <label for="cv" class="l55-lbl">Конверсия в январе: <b id="cvV"></b> (в декабре — 4,5%)</label>
+   <input type="range" id="cv" min="3" max="7" step="0.1" value="5.4" aria-describedby="cvOut">
+   <div class="l55-kpi" id="cvOut" aria-live="polite"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Средняя доля" title="Почему проценты нельзя просто усреднять" goal="сравните два способа" next="посчитайте сами">
+  <div slot="intro" class="prose">
+   <p>Конверсия в Алматы — 5%, в Караганде — 10%. «Средняя конверсия — 7,5%»? Нет: в Алматы посетителей в 15 раз больше. Общую долю считают из сумм: <b>все заказы / все посетители</b>. Это то же, что взвешенное среднее с весами — числом посетителей.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="tw"><div class="scroll"><table>
+    <thead><tr><th>город</th><th class="r">посетители</th><th class="r">заказы</th><th class="r">конверсия</th></tr></thead>
+    <tbody><tr><td>Алматы</td><td class="r">6 000</td><td class="r">300</td><td class="r">5,0%</td></tr><tr><td>Караганда</td><td class="r">400</td><td class="r">40</td><td class="r">10,0%</td></tr></tbody>
+   </table></div></div>
+   <div class="chips" role="radiogroup" aria-label="Способ" id="avg" style="margin-top:12px"></div>
+   <p class="say" id="avgSay" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте сами" title="Три расчёта" goal="ответьте на три вопроса" next="проверка">
+  <div slot="intro" class="prose"><p>Доля отмен в ноябре — 14,3% (2 из 14 заказов, урок 4.14). В декабре — 10 отмен из 125 заказов.</p></div>
+  <div class="l55-grid">
+   <div class="panel"><p class="ph">Доля отмен в декабре, %</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">Изменение в п.п. (с одним знаком)</p><div id="q2"></div></div>
+   <div class="panel"><p class="ph">Изменение в процентах (целое)</p><div id="q3"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { numberAnswer } from '../../lib/exercises';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const pc = (v: number, d = 1) => `${(Math.round(v * 10 ** d) / 10 ** d).toLocaleString('ru-RU')}%`;
+
+  const F = [{ l: 'Посетители', n: 12000 }, { l: 'Корзина', n: 1800 }, { l: 'Заказ', n: 540 }];
+  const TR = [
+    { l: 'Посетители → корзина', a: 0, b: 1, say: 'Из 12 000 посетителей 1 800 положили товар в корзину: 15%.' },
+    { l: 'Корзина → заказ', a: 1, b: 2, say: 'Из 1 800 корзин 540 стали заказами: 30%. Знаменатель — корзины, а не посетители.' },
+    { l: 'Посетители → заказ', a: 0, b: 2, say: 'Сквозная конверсия: 540 из 12 000 = 4,5%. Она равна произведению шагов: 15% × 30% = 4,5%.' },
+  ];
+  let ti = -1; const seenT = new Set<number>();
+  const drawF = (f = false) => {
+    const t = TR[ti] ?? null;
+    $('fun').innerHTML = F.map((s, i) => `<div class="${t && (i === t.a || i === t.b) ? 'on' : ''}" style="--w:${Math.max(12, (s.n / F[0].n) * 100)}%"><span>${s.l}</span><b>${nf(s.n)}</b></div>`).join('');
+    $('fc').innerHTML = TR.map((x, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === ti}" tabindex="${i === Math.max(ti, 0) ? 0 : -1}" data-i="${i}">${x.l}</button>`).join('');
+    $('fsay').textContent = t ? t.say : '';
+    if (f) $('fc').querySelector<HTMLElement>(`[data-i="${ti}"]`)!.focus();
+  };
+  const pickT = (i: number, f = false) => { ti = i; seenT.add(i); drawF(f); L.goal(1, seenT.size, 3); };
+  $('fc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pickT(+b.dataset.i!); });
+  $('fc').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pickT((Math.max(ti, 0) + 1) % 3, true); } if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pickT((Math.max(ti, 0) + 2) % 3, true); } });
+  drawF(); L.goal(1, 0, 3);
+
+  const vals = new Set<string>();
+  const cvSim = () => {
+    const v = +($('cv') as HTMLInputElement).value, pp = v - 4.5, rel = (pp / 4.5) * 100;
+    $('cvV').textContent = pc(v);
+    $('cvOut').innerHTML = `<div><span>в процентных пунктах</span><b>${pp >= 0 ? '+' : '−'}${pc(Math.abs(pp)).replace('%', '')} п.п.</b></div><div><span>в процентах</span><b>${rel >= 0 ? '+' : '−'}${pc(Math.abs(rel), 0)}</b></div><div><span>заказов из 12 000</span><b>${nf(Math.round(12000 * v / 100))}</b><em>было 540</em></div>`;
+    vals.add(v.toFixed(1)); L.goal(2, Math.min(vals.size - 1, 2), 2);
+  };
+  $('cv').addEventListener('input', cvSim); cvSim();
+
+  const AV = [{ l: 'Среднее двух процентов', say: '(5% + 10%) / 2 = 7,5%. Неверно: Караганда с 400 посетителями весит столько же, сколько Алматы с 6 000.' }, { l: 'Из сумм', say: '(300 + 40) / (6 000 + 400) = 340 / 6 400 ≈ 5,3%. Это и есть общая конверсия: почти как в Алматы, где большинство посетителей.' }];
+  let ai = -1; const seenA = new Set<number>();
+  const drawA = (f = false) => {
+    $('avg').innerHTML = AV.map((x, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === ai}" tabindex="${i === Math.max(ai, 0) ? 0 : -1}" data-i="${i}">${x.l}</button>`).join('');
+    $('avgSay').textContent = ai >= 0 ? AV[ai].say : '';
+    if (f) $('avg').querySelector<HTMLElement>(`[data-i="${ai}"]`)!.focus();
+  };
+  const pickA = (i: number, f = false) => { ai = i; seenA.add(i); drawA(f); L.goal(3, seenA.size, 2); };
+  $('avg').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pickA(+b.dataset.i!); });
+  $('avg').addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); pickA(ai === 0 ? 1 : 0, true); } });
+  drawA(); L.goal(3, 0, 2);
+
+  let g4 = 0; const d4 = () => L.goal(4, ++g4, 3);
+  numberAnswer($('q1'), { lessonId: '5.5', exId: 'dec', label: 'Доля:', unit: '%', answer: 8, tol: 0.05,
+    wrong: [{ v: 0.08, msg: 'Это доля в виде дроби. Умножьте на 100, чтобы получить проценты.' }, { v: 12.5, msg: 'Это 125 / 10. Доля — часть / целое: 10 / 125.' }],
+    success: '10 / 125 = 8%.', onSolved: d4 });
+  numberAnswer($('q2'), { lessonId: '5.5', exId: 'pp', label: 'п.п.:', answer: -6.3, tol: 0.05,
+    wrong: [{ v: 6.3, msg: 'Доля снизилась — изменение со знаком минус.' }, { v: -44, msg: 'Это относительное изменение в процентах. Процентные пункты — простая разность: 8 − 14,3.', tol: 1 }],
+    success: '8% − 14,3% = −6,3 п.п.', onSolved: d4 });
+  numberAnswer($('q3'), { lessonId: '5.5', exId: 'rel', label: '%:', answer: -44, tol: 0.6,
+    wrong: [{ v: 44, msg: 'Доля снизилась — нужен минус.', tol: 0.6 }, { v: -6.3, msg: 'Это процентные пункты. Проценты — разность, делённая на прежнее значение: −6,3 / 14,3.' }],
+    success: '−6,3 / 14,3 ≈ −44%. Но вспомните: в ноябре было всего 14 заказов — 2 отмены. На такой базе любое изменение выглядит огромным — почему, разберём в уроке 5.6.', onSolved: d4 });
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Конверсия выросла с 2% до 3%. Как сказать точно?', o: ['Выросла на 1%', 'Выросла на 1 п.п., то есть на 50%', 'Выросла на 3%', 'Выросла в 1,5 п.п.'], a: 1,
+      e: 'Разность — 1 п.п., относительный рост — 50%. Пишите оба или хотя бы явно «п.п.».' },
+    { q: 'Конверсия корзина → заказ — 30%. Какой знаменатель?', o: ['Посетители', 'Число корзин', 'Число заказов', 'Выручка'], a: 1,
+      e: 'Доля считается от предыдущего шага воронки — корзин.' },
+    { q: 'В двух городах конверсия 5% и 10%. Общая конверсия — это…', o: ['Всегда 7,5%', 'Все заказы / все посетители — зависит от размеров городов', 'Всегда 10%', 'Нельзя посчитать'], a: 1,
+      e: 'Средняя доля — взвешенная: большие группы весят больше.' },
+    { q: 'Доля отмен выросла с 1% до 2%. Заголовок «Отмены выросли вдвое!» — что не так?', o: ['Всё так', 'Верно формально, но без базы пугает: это +1 п.п.; стоит указать и абсолютные числа', 'Нужно писать «на 1%»', 'Отмены не считают в процентах'], a: 1,
+      e: 'На малой базе относительные изменения велики. Указывайте п.п. и количества.' },
+  ], {
+    lessonId: '5.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Доля</b>Часть / целое; знаменатель называйте явно.</div><div><b>П.п.</b>Разность процентов.</div><div><b>%</b>Разность / прежнее значение.</div><div><b>Средняя доля</b>Из сумм, а не среднее процентов.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l55-hc{display:grid;grid-template-columns:1fr 1fr;gap:10px;color:#dfe6ff}
+ .l55-hc div{padding:12px;border-radius:12px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px}
+ .l55-hc .w{grid-column:1/3;background:rgba(143,176,255,.2)}
+ .l55-hc span{font-size:13px;color:#98a6d6}.l55-hc b{font-size:24px;color:#fff}.l55-hc em{font-style:normal;color:#c6d3ff}
+ .l55-fun{display:grid;gap:8px}
+ .l55-fun div{width:var(--w);min-width:180px;display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--zone);border:1.5px solid var(--line)}
+ .l55-fun div.on{background:var(--co);border-color:var(--co);color:#fff}
+ .l55-lbl{display:block;font-size:15px;margin-bottom:4px}
+ .l55-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+ .l55-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l55-kpi span{font-size:13px;color:var(--mute)}.l55-kpi b{font-size:19px}.l55-kpi em{font-style:normal;font-size:12px;color:var(--mute)}
+ .l55-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:18px}
+</style>

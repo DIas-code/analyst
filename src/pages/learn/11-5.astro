@@ -1,0 +1,135 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Вывод сверху', 'Части отчёта', 'Ясные фразы', 'Ваш отчёт', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="11.5" steps={steps} minutes={35}
+  lead="Руководитель читает отчёт 30 секунд между совещаниями. Если вывод в последнем абзаце, его не прочтут. Аналитический отчёт строят «пирамидой»: сначала ответ на вопрос, затем факты, которые его подтверждают, затем рекомендация и ограничения. Методику и код — в приложение, для тех, кто захочет проверить. Пример урока — разбор падения покупателей из урока 9.8.">
+ <Fragment slot="card">
+  <div class="l115-hc"><b>Вывод</b><span>Обоснование: 2–3 факта с цифрами</span><span>Рекомендация · ограничения</span><em>Приложение: методика, запросы</em></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Вывод сверху" title="Какой первый абзац лучше" goal="выберите лучший первый абзац" next="части отчёта">
+  <div class="panel" style="margin-top:6px"><div id="lead"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Части отчёта" title="Разложите предложения" goal="разберите шесть предложений" next="ясные фразы">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Ясные фразы" title="Точно, коротко, с цифрой" goal="выберите лучшую формулировку в четырёх парах" next="ваш отчёт">
+  <div class="panel" style="margin-top:6px"><div id="pairs"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ваш отчёт" title="Напишите первый абзац" goal="напишите абзац, пройдите проверку и сравните с эталоном" next="проверка">
+  <div slot="intro" class="prose"><p>По итогам A/B-теста из урока 10.8 напишите первый абзац для продакт-менеджера: решение, главный эффект с интервалом, одно ограничение. До 60 слов.</p></div>
+  <div class="panel" style="margin-top:14px">
+   <label for="txt" class="ph">Ваш абзац</label>
+   <textarea id="txt" class="l115-ta" rows="6" spellcheck="true"></textarea>
+   <ul class="l115-chk" id="chk" aria-live="polite"></ul>
+   <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> формальные признаки — длина, есть ли числа, слово-решение в первом предложении, упоминание интервала или ограничения.</li><li><span class="no">Не проверяется:</span> смысл и верность выводов. Сравните с эталоном сами.</li></ul></div>
+   <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать эталон</button></div>
+   <div id="example" hidden><p class="l115-ex">Рекомендую внедрить новый экран оплаты: конверсия в покупку выросла с 10,0% до 11,2% (+1,2 п. п., с 95% уверенностью от +0,2 до +2,1), средний чек не изменился. Это не меньше 200 тыс. ₸ прибыли в месяц. Ограничение: эффект может оказаться ниже порога пользы — оставим 5% пользователей на старом экране и проверим через месяц.</p></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  classify($('lead'), {
+    lessonId: '11.5', exId: 'lead', label: 'Оценка', options: [{ v: 'best', l: 'Лучший' }, { v: 'weak', l: 'Слабее' }],
+    items: [
+      { q: '«Для анализа были выгружены таблицы users и events за октябрь–ноябрь. Сначала мы проверили полноту данных…»', a: 'weak', why: { best: 'Методика вместо ответа: вывода нет.' }, ok: 'Методика — в приложение.' },
+      { q: '«Покупателей в ноябре на 27% меньше, потому что почти не было новых пользователей: регистраций 5 против 287 в октябре. Старые покупатели покупают даже чаще. Вероятная причина — остановка рекламы; прошу маркетинг подтвердить»', a: 'best', why: { weak: 'Ответ, факт с цифрой, рекомендация — в первом абзаце.' }, ok: 'Пирамида: вывод → факт → действие.' },
+      { q: '«Ситуация с покупателями неоднозначная, есть разные факторы, которые требуют дальнейшего изучения»', a: 'weak', why: { best: 'Ни одного факта и вывода.' }, ok: 'Пустые слова.' },
+    ],
+    success: 'Первый абзац отвечает на вопрос, даже если дальше не читать.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const O = [{ v: 'concl', l: 'Вывод' }, { v: 'fact', l: 'Обоснование' }, { v: 'rec', l: 'Рекомендация' }, { v: 'lim', l: 'Ограничение' }, { v: 'app', l: 'В приложение' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'У этого предложения другая роль.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '11.5', exId: 'parts', label: 'Часть', options: O,
+    items: [
+      { q: 'Падение покупателей объясняется отсутствием новых пользователей', a: 'concl', why: W, ok: 'Ответ на вопрос.' },
+      { q: 'Новых покупателей: 86 в октябре и 1 в ноябре; старых — 87 и 125', a: 'fact', why: W, ok: 'Факт с цифрами.' },
+      { q: 'Возобновить рекламу в Google и referral — у них лучшая окупаемость', a: 'rec', why: W, ok: 'Действие (урок 9.6).' },
+      { q: 'Затраты за ноябрь в выгрузке отсутствуют — остановку рекламы нужно подтвердить', a: 'lim', why: W, ok: 'Честная оговорка.' },
+      { q: 'Покупатель считается новым, если зарегистрировался в месяц покупки; запрос — в файле 9-8.sql', a: 'app', why: W, ok: 'Методика — для проверяющих.' },
+      { q: 'Instagram потерял больше всех покупателей: 48 → 21', a: 'fact', why: W, ok: 'Ещё один факт.' },
+    ],
+    success: 'Вывод → обоснование → рекомендация → ограничения → приложение.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  const PAIRS = [
+    { a: 'Продажи значительно снизились', b: 'Выручка упала на 34%: с 3,69 до 2,44 млн ₸', good: 'b', why: 'Цифра вместо «значительно».' },
+    { a: 'Рекомендуется рассмотреть возможность оптимизации рекламных каналов', b: 'Перенести бюджет из Instagram в Google: CAC почти тот же, а пользователь из Google приносит на 28% больше', good: 'b', why: 'Конкретное действие и причина.' },
+    { a: 'Конверсия выросла на 1,2 п. п. (от 0,2 до 2,1)', b: 'Конверсия выросла на 11,8% (p = 0,0156, z = 2,42, se = 0,0049)', good: 'a', why: 'Для бизнеса — эффект и интервал; z и se — в приложение.' },
+    { a: 'Мы видим, что, скорее всего, возможно, есть определённая связь', b: 'Связь есть (r = 0,6), но это наблюдение, а не доказательство причины', good: 'b', why: 'Неопределённость — одной точной оговоркой, а не туманом слов.' },
+  ];
+  const res = new Map<number, boolean>();
+  $('pairs').innerHTML = PAIRS.map((p, i) => `<fieldset class="l115-pair"><legend>Пара ${i + 1}</legend>${['a', 'b'].map((k) => `<label class="sw"><input type="radio" name="p${i}" value="${k}"> ${(p as any)[k]}</label>`).join('')}<p class="say" id="ps${i}" aria-live="polite"></p></fieldset>`).join('');
+  $('pairs').addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement; const i = +t.name.slice(1), p = PAIRS[i], ok = t.value === p.good;
+    $(`ps${i}`).innerHTML = `${ok ? '<b class="l115-ok">Да.</b>' : '<b class="l115-bad">Другой вариант лучше.</b>'} ${p.why}`;
+    res.set(i, ok); L.goal(3, [...res.values()].filter(Boolean).length, 4);
+  });
+  L.goal(3, 0, 4);
+
+  let opened = false, passed = false;
+  const check = () => {
+    const t = ($('txt') as HTMLTextAreaElement).value.trim(), words = t ? t.split(/\s+/).length : 0, first = t.split(/[.!?]/)[0].toLowerCase();
+    const C = [
+      { ok: words >= 15 && words <= 60, l: `Длина 15–60 слов (сейчас ${words})` },
+      { ok: /\d/.test(t), l: 'Есть числа' },
+      { ok: /(внедр|рекоменд|не внедр|продл|остав|откат)/.test(first), l: 'Решение в первом предложении' },
+      { ok: /(интервал|от\s*\+?\d|ограничен|риск|может оказаться)/i.test(t), l: 'Есть интервал или ограничение' },
+    ];
+    $('chk').innerHTML = C.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${c.l}</li>`).join('');
+    passed = C.every((c) => c.ok); L.goal(4, (passed ? 1 : 0) + (opened ? 1 : 0), 2);
+  };
+  $('txt').addEventListener('input', check);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); check(); });
+  check();
+
+  mountQuiz($('quiz'), [
+    { q: 'Что в первом абзаце отчёта?', o: ['Описание данных', 'Ответ на вопрос и главный факт', 'Благодарности', 'Код'], a: 1,
+      e: 'Пирамида: вывод сверху.' },
+    { q: 'Куда методику и запросы?', o: ['В начало', 'В приложение или ссылкой', 'Никуда', 'В заголовок'], a: 1,
+      e: 'Для тех, кто будет проверять.' },
+    { q: '«Продажи значительно выросли». Что не так?', o: ['Всё так', 'Нет цифры и сравнения', 'Слишком коротко', 'Нужен график'], a: 1,
+      e: '«Выросли на 18%: с 2,4 до 2,8 млн ₸ к октябрю».' },
+    { q: 'Как писать о неопределённости?', o: ['Не писать', 'Одной точной оговоркой: интервал, ограничение данных', 'Много раз «возможно»', 'Только в приложении'], a: 1,
+      e: 'Честно и коротко (урок 11.9).' },
+  ], {
+    lessonId: '11.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Пирамида</b>Вывод → факты → рекомендация → ограничения.</div><div><b>Цифры</b>Вместо «значительно».</div><div><b>Действие</b>Конкретное и с причиной.</div><div><b>Приложение</b>Методика и код.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l115-hc{display:grid;gap:6px;justify-items:center;text-align:center;color:#dfe6ff;font-size:13px}
+ .l115-hc b{padding:8px 18px;border-radius:10px;background:#fff;color:#1240e0}
+ .l115-hc span{padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.1)}.l115-hc em{color:#98a6d6}
+ .l115-pair{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px;display:grid;gap:4px}
+ .l115-pair legend{font-size:13px;color:var(--mute);padding:0 4px}
+ .l115-ok{color:var(--ok)}.l115-bad{color:var(--bad)}
+ .l115-ta{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-top:6px}
+ .l115-chk{list-style:none;padding:0;margin:10px 0;display:grid;gap:4px;color:var(--mute)}.l115-chk li.ok{color:var(--ok)}
+ .l115-ex{padding:12px 14px;border-radius:12px;background:var(--zone);margin:12px 0 0}
+</style>

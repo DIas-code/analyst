@@ -1,0 +1,137 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Где работает Python', 'Ячейки и вывод', 'Порядок ячеек', 'Первый запуск', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.1" steps={steps} minutes={25}
+  lead="SQL достаёт данные из базы, таблицы удобны для быстрых расчётов, а Python нужен, когда задача длиннее: собрать данные из нескольких файлов, почистить, посчитать, построить графики и повторить всё завтра одной кнопкой. Аналитики пишут Python в ноутбуках — Jupyter и Google Colab. В этом уроке вы запустите первый код и поймёте, как устроены ячейки.">
+ <Fragment slot="card">
+  <div class="l61-hc">
+   <div class="cell"><span>[1]</span><code>orders = 10<br>revenue = 231900</code></div>
+   <div class="cell"><span>[2]</span><code>revenue / 8</code></div>
+   <div class="outc">28987.5</div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Где работает Python" title="Ноутбук: код, вывод и текст вместе" goal="отметьте верные утверждения" next="ячейки и вывод">
+  <div slot="intro" class="prose">
+   <p><b>Ноутбук</b> (notebook) — документ из <b>ячеек</b>. Ячейка кода выполняется отдельно, её вывод появляется прямо под ней. Между ячейками кода можно писать пояснения — получается отчёт, который можно перезапустить.</p>
+   <ul>
+    <li><b>Google Colab</b> — ноутбуки в браузере, ничего не нужно устанавливать, нужен Google-аккаунт. Python и основные библиотеки (pandas, matplotlib) уже есть.</li>
+    <li><b>Jupyter</b> — то же на своём компьютере; ставится вместе с дистрибутивом Anaconda или командой <code class="i">pip install jupyterlab</code>.</li>
+    <li>В компаниях Python ещё запускают в скриптах по расписанию, но анализ почти всегда начинают в ноутбуке.</li>
+   </ul>
+   <div id="note"></div>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Ячейки и вывод" title="print и последнее выражение" goal="посмотрите четыре примера" next="порядок ячеек">
+  <div slot="intro" class="prose">
+   <p>Есть два способа увидеть результат:</p>
+   <ul>
+    <li><code class="i">print(...)</code> — выводит всё, что вы попросили, сколько бы раз ни вызывали;</li>
+    <li>в ноутбуке значение <b>последней строки</b> ячейки показывается само — удобно, чтобы быстро посмотреть число или таблицу. Но показывается только последнее.</li>
+   </ul>
+   <p>Деление <code class="i">/</code> в Python всегда даёт дробное число: <code class="i">376200 / 10</code> — это <code class="i">37620.0</code>. Дробная часть пишется через точку, как в SQL.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Порядок ячеек" title="Ноутбук помнит, что вы запускали" goal="посмотрите три примера и ответьте на вопрос" next="первый запуск">
+  <div slot="intro" class="prose">
+   <p>Переменные живут между ячейками — в порядке <b>запуска</b>, а не в порядке на экране. Отсюда две частые ошибки новичков: запустили ячейку дважды — сумма задвоилась; запустили ячейку раньше той, где создаётся переменная, — ошибка <code class="i">NameError</code>. Лекарство: <b>Среда выполнения → Перезапустить и выполнить всё</b> (в Jupyter — <i>Restart &amp; Run All</i>) перед тем, как отдавать результат.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Первый запуск" title="Сумма десяти заказов в Colab" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Суммы десяти заказов из урока WHERE уже записаны в заготовке списком (о списках — урок 6.4). Функция <code class="i">sum(...)</code> складывает их. Выведите сумму.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { pyDemo, pyShow, colabTask, noteNotRun, SNIPS } from '../../lib/pycode';
+  import { $, esc } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pickMany($('pick'), {
+    lessonId: '6.1', exId: 'where', seed: 3,
+    items: [
+      { q: 'Ноутбук состоит из ячеек кода и ячеек с текстом', correct: true, why: 'Так анализ и пояснения живут в одном документе.' },
+      { q: 'Чтобы начать в Colab, нужно установить Python на компьютер', correct: false, why: 'Colab работает в браузере на серверах Google.' },
+      { q: 'Вывод ячейки появляется прямо под ней', correct: true, why: 'Это главное удобство ноутбуков.' },
+      { q: 'Ноутбук можно перезапустить целиком, и он посчитает всё заново', correct: true, why: 'Поэтому отчёт в ноутбуке легко повторить на новых данных.' },
+      { q: 'Python заменяет SQL: данные из базы достают только Python-кодом', correct: false, why: 'Обычно данные достают SQL-запросом, а Python обрабатывает результат. Инструменты дополняют друг друга.' },
+    ],
+    success: 'Ноутбук = код + вывод + пояснения. В разделах 6–7 вся практика — в нём.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  pyDemo($('d2'), [
+    { k: 'hello', l: 'print', id: '6.1-hello', say: 'Текст пишется в кавычках. print выводит его без кавычек.' },
+    { k: 'calc', l: 'Как калькулятор', id: '6.1-calc', say: 'Последняя строка ячейки показана сама. Деление дало дробное число 37620.0.' },
+    { k: 'prints', l: 'Несколько print', id: '6.1-prints', say: 'print принимает несколько значений через запятую и ставит между ними пробел.' },
+    { k: 'last', l: 'Два выражения', id: '6.1-last', say: 'Показано только последнее выражение — 10 + 5 потерялось. Если нужно увидеть несколько значений, используйте print.' },
+  ], (n) => L.goal(2, n, 4));
+  L.goal(2, 0, 4);
+
+  let solved3 = false, seen3 = 0; const g3 = () => L.goal(3, seen3 + (solved3 ? 1 : 0), 4);
+  pyDemo($('d3'), [
+    { k: 'ok', l: 'По порядку', id: '6.1-state', say: 'Ячейка 1 создала total, ячейка 2 его увеличила. Всё верно.' },
+    { k: 'twice', l: 'Ячейку 2 запустили дважды', id: '6.1-twice', say: '97 800 вместо 48 900: ноутбук не знает, что вы «просто перезапустили» — прибавил ещё раз.' },
+    { k: 'noname', l: 'Ячейку 2 запустили первой', id: '6.1-noname', say: 'NameError: переменной total ещё нет. Читать ошибку нужно с последней строки — там тип и суть (урок 6.8).' },
+  ], (n) => { seen3 = n; g3(); });
+  const q1 = SNIPS['6.1-q1'];
+  classify($('cls'), {
+    lessonId: '6.1', exId: 'predict', label: 'Что покажет ячейка', options: [{ v: 'both', l: '5 и 6' }, { v: 'last', l: 'Только 6' }, { v: 'first', l: 'Только 5' }],
+    items: [{ q: `Что покажет эта ячейка в ноутбуке?<pre class="sql py" style="margin-top:8px">${esc(q1.code)}</pre>`, a: 'last', why: { both: 'Без print показывается только последнее выражение.', first: 'Показывается последнее выражение, а не первое.', ok: `Вывод: ${q1.out}. Строка 2 + 3 посчитана, но не показана.` }, ok: 'Только последнее выражение.' }],
+    success: 'Хотите видеть несколько значений — пишите print.',
+    onSolved: () => { solved3 = true; g3(); },
+  });
+  L.goal(3, 0, 4);
+
+  colabTask($('colab'), {
+    lessonId: '6.1', exId: 'sum10', title: 'Задание: выручка всех 10 заказов', label: 'Сумма:', unit: '₸', answer: 376200,
+    starter: 'amounts = [48900, 6200, 18500, 132000, 24700, 9800, 31400, 12300, 76500, 15900]\n\ntotal = ...   # замените ... на sum(amounts)\nprint(total)',
+    wrong: [{ v: 37620, msg: 'Это среднее. Нужна сумма — sum(amounts), без деления.' }],
+    fallback: 'Проверьте, что в заготовке не изменились числа и что вместо ... стоит sum(amounts).',
+    success: '376 200 ₸ — как SUM(amount) в уроке 3.9. Тот же расчёт, третий инструмент.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что покажет ячейка из двух строк <code class="i">2 + 3</code> и <code class="i">2 * 3</code>?', o: ['5 и 6', 'Только 6', 'Только 5', 'Ошибку'], a: 1,
+      e: 'Ноутбук сам показывает только последнее выражение.' },
+    { q: 'Что выведет <code class="i">print(7 / 2)</code>?', o: ['3', '3.5', '3,5', '4'], a: 1,
+      e: `Деление в Python всегда дробное: ${SNIPS['6.1-q2'].out}. Дробная часть — через точку.` },
+    { q: 'Переменную создаёт ячейка 1, использует ячейка 2. Вы запустили только ячейку 2. Что будет?', o: ['Всё сработает', 'NameError: переменная не определена', 'Python запустит ячейку 1 сам', 'Выведется 0'], a: 1,
+      e: 'Ноутбук помнит только то, что было запущено.' },
+    { q: 'Что сделать перед тем, как отправить ноутбук коллеге?', o: ['Ничего', 'Перезапустить среду и выполнить все ячейки по порядку', 'Удалить вывод', 'Переименовать файл'], a: 1,
+      e: 'Так вы убедитесь, что результат не зависит от случайного порядка запусков.' },
+  ], {
+    lessonId: '6.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Ноутбук</b>Ячейки кода и текста; Colab — в браузере.</div><div><b>Вывод</b>print — всё; без print — только последнее выражение.</div><div><b>Порядок</b>Важен порядок запуска, а не расположение.</div><div><b>Перед отправкой</b>Перезапустить и выполнить всё.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l61-hc{display:grid;gap:8px;font:14px/1.6 "JetBrains Mono",monospace}
+ .l61-hc .cell{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);color:#dfe6ff}
+ .l61-hc .cell span{color:#98a6d6}
+ .l61-hc code{color:#fff;background:none}
+ .l61-hc .outc{padding:8px 12px 8px 44px;color:#7fe3b0}
+</style>

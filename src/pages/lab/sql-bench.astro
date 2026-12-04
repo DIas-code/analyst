@@ -1,0 +1,66 @@
+---
+// Служебная страница: замер загрузки PostgreSQL (PGlite) в браузере. В навигации сайта её нет.
+import Site from '../../layouts/Site.astro';
+---
+<Site title="Замер: PostgreSQL в браузере">
+<section class="band">
+ <div class="wrap">
+  <p class="kick">Служебная страница</p>
+  <h1>Замер загрузки PostgreSQL в браузере</h1>
+  <p class="intro">Страница загружает PGlite только после нажатия кнопки и измеряет каждый этап.</p>
+  <div class="acts"><button class="btn" id="go" type="button">Замер PGlite (PostgreSQL)</button><button class="btn" id="go2" type="button">Замер sql.js (SQLite)</button></div>
+  <pre class="sql" id="out" style="margin-top:20px;white-space:pre-wrap" aria-live="polite">Ещё не запускали.</pre>
+ </div>
+</section>
+</Site>
+<meta name="robots" content="noindex">
+<script>
+  const out = document.getElementById('out')!;
+  const log = (s: string) => { out.textContent += '\n' + s; };
+  document.getElementById('go')!.addEventListener('click', async () => {
+    out.textContent = 'Замер…';
+    const t0 = performance.now();
+    const { PGlite } = await import('@electric-sql/pglite');
+    const t1 = performance.now();
+    const db = new PGlite();
+    await db.waitReady;
+    const t2 = performance.now();
+    await db.exec(`create table orders(order_id int primary key, city text, amount int, status text);
+      insert into orders values (1001,'Алматы',48900,'Доставлен'),(1002,'Астана',6200,'Доставлен'),(1003,'Шымкент',18500,'В пути'),(1004,'Астана',132000,'Отменён');`);
+    const t3 = performance.now();
+    const r = await db.query<{ city: string; s: number }>(`select city, sum(amount) as s from orders where status <> 'Отменён' group by city order by s desc`);
+    const t4 = performance.now();
+    let err = '';
+    try { await db.query('select * from orderz'); } catch (e: any) { err = `${e.code ?? ''} ${e.message} (позиция ${e.position ?? '—'})`; }
+    const t5 = performance.now();
+    const res = performance.getEntriesByType('resource').filter((e: any) => /pglite|\.wasm|\.data/.test(e.name)) as PerformanceResourceTiming[];
+    const kb = (n: number) => `${Math.round(n / 1024)} КБ`;
+    log(`загрузка модуля JS: ${Math.round(t1 - t0)} мс`);
+    log(`запуск базы (wasm + данные): ${Math.round(t2 - t1)} мс`);
+    log(`создание таблицы: ${Math.round(t3 - t2)} мс`);
+    log(`первый запрос: ${Math.round(t4 - t3)} мс → ${JSON.stringify(r.rows)}`);
+    log(`ошибка запроса: ${Math.round(t5 - t4)} мс → ${err}`);
+    log(`ИТОГО до первого результата: ${Math.round(t4 - t0)} мс`);
+    for (const e of res) log(`${e.name.split('/').pop()}: передано ${kb(e.transferSize)}, распаковано ${kb(e.decodedBodySize)}, ${Math.round(e.duration)} мс`);
+    (window as any).__bench = { total: Math.round(t4 - t0), boot: Math.round(t2 - t1), q: Math.round(t4 - t3), transfer: res.reduce((a, e) => a + e.transferSize, 0), err };
+  });
+  document.getElementById('go2')!.addEventListener('click', async () => {
+    out.textContent = 'Замер sql.js…';
+    const t0 = performance.now();
+    const [{ default: initSqlJs }, { default: wasmUrl }] = await Promise.all([import('sql.js'), import('sql.js/dist/sql-wasm.wasm?url')]);
+    const t1 = performance.now();
+    const SQL = await initSqlJs({ locateFile: () => wasmUrl });
+    const db = new SQL.Database();
+    const t2 = performance.now();
+    db.run(`create table orders(order_id int primary key, city text, amount int, status text);
+      insert into orders values (1001,'Алматы',48900,'Доставлен'),(1002,'Астана',6200,'Доставлен'),(1003,'Шымкент',18500,'В пути'),(1004,'Астана',132000,'Отменён');`);
+    const t3 = performance.now();
+    const r = db.exec(`select city, sum(amount) as s from orders where status <> 'Отменён' group by city order by s desc`);
+    const t4 = performance.now();
+    let err = ''; try { db.exec('select * from orderz'); } catch (e: any) { err = e.message; }
+    const res = performance.getEntriesByType('resource').filter((e: any) => /sql-wasm|sql\.js/.test(e.name)) as PerformanceResourceTiming[];
+    log(`загрузка модуля: ${Math.round(t1 - t0)} мс; запуск базы: ${Math.round(t2 - t1)} мс; первый запрос: ${Math.round(t4 - t3)} мс → ${JSON.stringify(r[0]?.values)}`);
+    log(`ИТОГО до первого результата: ${Math.round(t4 - t0)} мс; ошибка: ${err}`);
+    (window as any).__bench2 = { total: Math.round(t4 - t0), boot: Math.round(t2 - t1), q: Math.round(t4 - t3), transfer: res.reduce((a, e) => a + e.transferSize, 0), err };
+  });
+</script>

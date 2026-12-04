@@ -1,0 +1,140 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Задание', 'Часть 1: SQL', 'Часть 2: pandas', 'Сверка и отчёт', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.9" steps={steps} minutes={120}
+  lead="Мини-проект раздела метрик и четвёртый проект в портфолио: воронка и удержание приложения магазина, посчитанные двумя независимыми способами — SQL-запросами и pandas. Если числа совпали, им можно верить; если нет — вы нашли ошибку в одном из расчётов до того, как её нашёл руководитель. Так работают аналитики, когда цифра важна.">
+ <Fragment slot="card">
+  <div class="l99-hc"><div><span>SQL</span><b>31,9%</b></div><div class="eq">=</div><div><span>pandas</span><b>31,9%</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Задание" title="Три вопроса продукта" goal="отметьте, что войдёт в проект" next="часть 1: SQL">
+  <div slot="intro" class="prose">
+   <p>Продакт-менеджер спрашивает: «Какая у нас воронка в ноябре и где мы теряем людей? Возвращаются ли новые пользователи через неделю? Какой канал приводит лучших?» Определения — из уроков 9.1–9.5: всё в уникальных пользователях, период — ноябрь, неделя N — дни 7N…7N+6 после регистрации.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Часть 1: SQL" title="Посчитайте на учебной базе" goal="решите три задания" next="часть 2: pandas">
+  <p slot="intro" class="intro">Те же таблицы users и events. Номер недели в SQLite — через julianday (урок 9.5).</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Часть 2: pandas" title="Те же числа в Colab" goal="сверьте три числа" next="сверка и отчёт">
+  <div slot="intro" class="prose">
+   <p>Повторите расчёт в pandas — не глядя на SQL-код, по определениям. Разность дат в pandas — <code class="i">(a - b).dt.days</code>.</p>
+  </div>
+  <div id="colab" style="margin-top:14px"></div>
+  <div class="l99-grid">
+   <div class="panel"><p class="ph">Удержание недели 1, %</p><div id="n2"></div></div>
+   <div class="panel"><p class="ph">Конверсия Instagram за ноябрь, %</p><div id="n3"></div></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Сверка и отчёт" title="Отчёт проекта" goal="пройдите самопроверку и откройте эталон" next="проверка">
+  <div slot="intro" class="prose"><p><b>Самопроверка: сайт ваш ноутбук не видит.</b> Для портфолио: ноутбук с SQL-запросами (в виде текста или через sqlite3, урок 7.13), pandas-расчётом и таблицей сверки, README с выводами.</p></div>
+  <fieldset class="panel l99-rub" id="rub">
+   <legend class="ph">Критерии</legend>
+   <label class="sw"><input type="checkbox"> Определения метрик записаны в начале</label>
+   <label class="sw"><input type="checkbox"> Воронка и удержание посчитаны и в SQL, и в pandas</label>
+   <label class="sw"><input type="checkbox"> Есть таблица сверки: метрика — SQL — pandas — совпало</label>
+   <label class="sw"><input type="checkbox"> Расхождения (если были) найдены и объяснены</label>
+   <label class="sw"><input type="checkbox"> Когортная таблица с незавершёнными клетками, помеченными отдельно</label>
+   <label class="sw"><input type="checkbox"> Выводы: шаг с наибольшими потерями, лучший и худший канал, удержание</label>
+   <label class="sw"><input type="checkbox"> Рекомендация и ограничения (срок наблюдения, вымышленные данные)</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+  <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать эталон pandas</button></div>
+  <div id="example" hidden><div id="sol"></div>
+   <div class="panel" style="margin-top:12px"><p class="ph">Выводы</p><ol class="l99-ol">
+    <li>Больше всего теряем на оплате: из корзины покупает 55% пользователей.</li>
+    <li>Instagram приводит больше всех посетителей, но конвертирует хуже всех (16,9% против 42,3% у органики) и удерживает хуже (урок 9.5).</li>
+    <li>Удержание недели 1 — 59% и стабильно по когортам: продукт работает, проблема — в привлечении (урок 9.8).</li>
+   </ol></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { pickMany, numberAnswer } from '../../lib/exercises';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import { colabTask, pyShow, SITE } from '../../lib/pycode';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '9.9', exId: 'scope', seed: 3,
+    items: [
+      { q: 'Воронка ноября в уникальных пользователях', correct: true, why: 'Ответ на «где теряем людей».' },
+      { q: 'Удержание по когортам недели регистрации', correct: true, why: 'Ответ на «возвращаются ли».' },
+      { q: 'Конверсия и удержание по каналам', correct: true, why: 'Ответ на «какой канал лучший».' },
+      { q: 'Прогноз выручки на следующий год', correct: false, why: 'Об этом не спрашивали; данных на это мало.' },
+    ],
+    success: 'Объём проекта — ровно три вопроса заказчика.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  const NOV = "event_date >= '2026-11-01' AND event_date < '2026-12-01'";
+  const Wk = 'CAST((julianday(e.event_date) - julianday(u.signup_date)) / 7 AS INTEGER)';
+  sqlTasks($('tasks'), '9.9', [
+    { id: 'conv', title: 'Сквозная конверсия', brief: 'Конверсия визита в покупку за ноябрь, % с одним знаком — <code class="i">conv_pct</code>.', need: 'Ожидается: 1 строка × 1 столбец: conv_pct', solution: `SELECT ROUND(100.0 * COUNT(DISTINCT CASE WHEN event = 'purchase' THEN user_id END) / COUNT(DISTINCT CASE WHEN event = 'visit' THEN user_id END), 1) AS conv_pct FROM events WHERE ${NOV}`,
+      hints: ['Урок 9.3: COUNT(DISTINCT CASE …) для покупки и визита.'], why: col('conv_pct'), ok: '31,9%.' },
+    { id: 'ret', title: 'Удержание недели 1', brief: 'Доля всех пользователей, активных на неделе 1, % — <code class="i">retention_w1</code>.', need: 'Ожидается: 1 строка × 1 столбец: retention_w1', solution: `SELECT ROUND(100.0 * COUNT(DISTINCT CASE WHEN ${Wk} = 1 THEN u.user_id END) / COUNT(DISTINCT u.user_id), 1) AS retention_w1 FROM users AS u JOIN events AS e ON e.user_id = u.user_id`,
+      hints: ['Урок 9.5, задание 1.'], why: col('retention_w1'), ok: '59%.' },
+    { id: 'ch', title: 'Конверсия по каналам', brief: 'Канал <code class="i">channel</code> и конверсия визита в покупку за ноябрь <code class="i">conv_pct</code> — для всех каналов.', need: 'Ожидается: 4 строки × 2 столбца: channel, conv_pct', solution: `SELECT u.channel, ROUND(100.0 * COUNT(DISTINCT CASE WHEN e.event = 'purchase' THEN e.user_id END) / COUNT(DISTINCT CASE WHEN e.event = 'visit' THEN e.user_id END), 1) AS conv_pct FROM events AS e JOIN users AS u ON u.user_id = e.user_id WHERE e.${NOV} GROUP BY u.channel`,
+      hints: ['Урок 9.3: JOIN с users и GROUP BY u.channel.'], why: col('conv_pct'), ok: 'От 16,9% (Instagram) до 42,3% (organic).' },
+  ], ['SELECT', 'FROM', 'events', 'users', 'JOIN', 'ON', 'WHERE', 'AND', 'GROUP BY', 'CASE', 'WHEN', 'THEN', 'END', 'COUNT', 'DISTINCT', 'ROUND', 'CAST', 'julianday', '100.0', '(', ')', '*', '/', 'AS', '=', '>=', '<', "'…'", ',', ';'], (k) => L.goal(2, k, 3));
+  L.goal(2, 0, 3);
+
+  let got = 0; const g3 = () => L.goal(3, ++got, 3);
+  colabTask($('colab'), {
+    lessonId: '9.9', exId: 'pconv', title: 'Конверсия визит → покупка в pandas', label: 'Конверсия:', unit: '%', answer: 31.9, tol: 0.05, onSolved: g3,
+    starter: `import pandas as pd\n\nev = pd.read_csv("${SITE}/files/events.csv", parse_dates=["event_date"])\nusers = pd.read_csv("${SITE}/files/users.csv", parse_dates=["signup_date"])\n\nnov = ev[(ev["event_date"] >= "2026-11-01") & (ev["event_date"] < "2026-12-01")]\nfunnel = nov.groupby("event")["user_id"].nunique()\nprint(funnel)\nprint(...)   # покупка / визит * 100`,
+    fallback: 'Проверьте, что в воронке уникальные пользователи — nunique(), а не count(), — и период: только ноябрь.',
+    success: '31,9% — совпало с SQL.' });
+  const base = { lessonId: '9.9', checkLabel: 'Сверить число', winTitle: 'Число совпало', onSolved: g3 };
+  numberAnswer($('n2'), { ...base, exId: 'pret', label: 'Удержание:', unit: '%', answer: 59, tol: 0.05, fallback: 'Номер недели: (m["event_date"] - m["signup_date"]).dt.days // 7; знаменатель — все пользователи.', success: '59% — совпало с SQL.' });
+  numberAnswer($('n3'), { ...base, exId: 'pinsta', label: 'Конверсия:', unit: '%', answer: 16.9, tol: 0.05, success: '16,9% — совпало с SQL.' });
+  L.goal(3, 0, 3);
+
+  let opened = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = n === all.length ? 'Все критерии отмечены. Сравните с эталоном.' : `Отмечено ${n} из ${all.length}.`; L.goal(4, (n === all.length ? 1 : 0) + (opened ? 1 : 0), 2); P.setEx('9.9', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; if (!$('sol').innerHTML) $('sol').innerHTML = pyShow('9.9-solution', { label: 'Эталон pandas — вывод получен настоящим запуском' }); opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); rub(); });
+  rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Зачем считать одну метрику двумя способами?', o: ['Чтобы было больше работы', 'Совпадение независимых расчётов — сильная проверка; расхождение — найденная ошибка', 'Так требует SQL', 'Незачем'], a: 1,
+      e: 'Особенно когда цифра пойдёт руководителю.' },
+    { q: 'SQL дал 31,9%, pandas — 38,9%. Вероятная причина?', o: ['Ошибка pandas', 'В одном из расчётов посчитаны события, а не уникальные пользователи', 'Разные данные', 'Так бывает'], a: 1,
+      e: 'Сверьте определения: count против nunique.' },
+    { q: 'Как в pandas получить номер недели после регистрации?', o: ['julianday()', '(event_date - signup_date).dt.days // 7', 'DATE_TRUNC', 'Нельзя'], a: 1,
+      e: 'Разность дат — timedelta, .dt.days — дни, // 7 — целые недели.' },
+    { q: 'Что положить в портфолио?', o: ['Только итоговые числа', 'Ноутбук с SQL и pandas, таблицу сверки, README с выводами', 'Скриншот графика', 'Ничего'], a: 1,
+      e: 'Работодатель видит метод проверки — это ценнее чисел.' },
+  ], {
+    lessonId: '9.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Два пути</b>SQL и pandas — одна метрика.</div><div><b>Сверка</b>Таблица: метрика — SQL — pandas.</div><div><b>Расхождение</b>Сначала определения: события или пользователи.</div><div><b>Портфолио</b>Ноутбук + сверка + README.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l99-hc{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;color:#dfe6ff}
+ .l99-hc div:not(.eq){padding:12px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+ .l99-hc span{font-size:13px;color:#98a6d6}.l99-hc b{font-size:24px;color:#fff}.l99-hc .eq{font-size:24px;color:#7fe3b0}
+ .l99-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+ .l99-rub{margin-top:18px;display:grid;gap:2px}
+ .l99-ol{padding-left:20px;display:grid;gap:6px}
+</style>

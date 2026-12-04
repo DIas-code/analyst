@@ -1,0 +1,337 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Условие', 'IF', 'AND и OR', 'IFS', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="2.4" steps={steps} minutes={28}
+  lead="Аналитик постоянно помечает строки: крупный заказ или нет, бесплатная доставка или платная, к какой категории отнести клиента. Для этого в таблицах есть логические функции. Вы научитесь писать условия, ветвить формулу и избегать двух частых ошибок: неверного порядка условий и неверной границы.">
+ <Fragment slot="card">
+  <div class="l24-flow">
+   <code>=IF(C5&gt;30000; "крупный"; "обычный")</code>
+   <div class="l24-q">C5 = 132 000 &gt; 30 000 ?</div>
+   <div class="l24-br"><span class="on">ИСТИНА → «крупный»</span><span>ЛОЖЬ → «обычный»</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Условие" title="Сравнение даёт ИСТИНУ или ЛОЖЬ" goal="поменяйте порог и напишите своё условие в столбце F" next="функция IF">
+  <div slot="intro" class="prose">
+   <p>Любая логика в таблицах начинается со <b>сравнения</b>. Формула <code class="i">=C2&gt;30000</code> не считает число, а отвечает на вопрос «да или нет»: результат — <b>TRUE</b> (истина) или <b>FALSE</b> (ложь).</p>
+  </div>
+  <div class="l24-ops">
+   <div><code>=</code><span>равно</span></div><div><code>&lt;&gt;</code><span>не равно</span></div><div><code>&gt;</code> <code>&lt;</code><span>больше, меньше</span></div><div><code>&gt;=</code> <code>&lt;=</code><span>больше или равно, меньше или равно</span></div>
+  </div>
+  <div class="prose" style="margin-top:14px">
+   <p>Текст сравнивают в кавычках: <code class="i">=D2="Отменён"</code>. Регистр букв не важен: «отменён» и «Отменён» для таблицы равны.</p>
+   <p><b>Задание.</b> Столбец E уже отвечает на вопрос «заказ больше порога?», а порог лежит в H2. Поменяйте порог — например, на 15000 — и посмотрите на E. Затем в F2 напишите условие «заказ отменён?» и протяните до F11.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill1">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF1"> Показать формулы</label>
+  </div>
+  <div id="grid1"></div>
+  <div id="out1" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="IF" title="Если — то, иначе — другое" goal="посчитайте стоимость доставки для всех заказов" next="AND и OR">
+  <div slot="intro" class="prose">
+   <p>Функция <b>IF</b> (в русском Excel — ЕСЛИ) выбирает одно из двух значений по условию:</p>
+   <p class="l24-syntax"><code>=IF(условие; значение, если ИСТИНА; значение, если ЛОЖЬ)</code></p>
+   <p>Выберите любую строку таблицы — ниже появится схема того, как IF решает для неё.</p>
+  </div>
+  <div id="grid2a"></div>
+  <div class="panel l24-why" id="why2" aria-live="polite"></div>
+  <div class="prose" style="margin-top:28px">
+   <p><b>Задание.</b> Магазин доставляет бесплатно заказы <b>от 20 000 ₸</b>, остальные — за <b>1 500 ₸</b>. В E2 напишите формулу стоимости доставки и протяните её до E12. Обратите внимание на заказ 1016.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill2">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF2"> Показать формулы</label>
+  </div>
+  <div id="grid2"></div>
+  <div id="ex2"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="AND и OR" title="Несколько условий сразу" goal="посмотрите три примера и отметьте заказы для приоритетной доставки" next="IFS">
+  <div slot="intro" class="prose">
+   <p><b>AND</b> (И) — истина, только если выполнены <b>все</b> условия. <b>OR</b> (ИЛИ) — истина, если выполнено <b>хотя бы одно</b>. <b>NOT</b> (НЕ) переворачивает ответ.</p>
+  </div>
+  <div class="l24-truth">
+   <table><caption>AND</caption><thead><tr><th>А</th><th>Б</th><th>AND(А; Б)</th></tr></thead><tbody><tr><td>да</td><td>да</td><td class="t">да</td></tr><tr><td>да</td><td>нет</td><td>нет</td></tr><tr><td>нет</td><td>да</td><td>нет</td></tr><tr><td>нет</td><td>нет</td><td>нет</td></tr></tbody></table>
+   <table><caption>OR</caption><thead><tr><th>А</th><th>Б</th><th>OR(А; Б)</th></tr></thead><tbody><tr><td>да</td><td>да</td><td class="t">да</td></tr><tr><td>да</td><td>нет</td><td class="t">да</td></tr><tr><td>нет</td><td>да</td><td class="t">да</td></tr><tr><td>нет</td><td>нет</td><td>нет</td></tr></tbody></table>
+  </div>
+  <p class="ph" style="margin-top:22px">Примеры — выберите, и формула появится в столбце E</p>
+  <div class="chips" role="group" aria-label="Примеры условий" id="pre3"></div>
+  <p class="say" id="say3"></p>
+  <div id="grid3a"></div>
+  <div class="prose" style="margin-top:28px">
+   <p><b>Задание.</b> Курьерская служба ускоряет доставку в <b>Астане и Алматы</b>. Отметьте заказы, которые <b>ещё в пути</b> и идут в один из этих двух городов: в E2 напишите формулу, дающую TRUE или FALSE, и протяните до E11.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill3">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF3"> Показать формулы</label>
+  </div>
+  <div id="grid3"></div>
+  <div id="ex3"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="IFS" title="Больше двух вариантов" goal="разложите заказы по трём категориям" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Когда вариантов больше двух, используют <b>IFS</b> (ЕСЛИМН): пары «условие; значение» проверяются <b>по порядку</b>, и функция возвращает значение <b>первого выполненного</b> условия. Последней парой обычно ставят <code class="i">TRUE; "…"</code> — «во всех остальных случаях».</p>
+   <p class="l24-syntax"><code>=IFS(условие1; значение1; условие2; значение2; TRUE; значение по умолчанию)</code></p>
+   <p>В старых версиях Excel IFS нет — там пишут IF внутри IF: <code class="i">=IF(B2&lt;10000; "малый"; IF(B2&lt;30000; "средний"; "крупный"))</code>. Логика та же.</p>
+   <p><b>Задание.</b> Отдел закупок делит заказы на категории:</p>
+   <ul>
+    <li><b>«малый»</b> — до 10 000 ₸ (10 000 сюда не входит);</li>
+    <li><b>«средний»</b> — от 10 000 ₸ включительно до 30 000 ₸, не включая 30 000;</li>
+    <li><b>«крупный»</b> — от 30 000 ₸ включительно.</li>
+   </ul>
+   <p>В C2 напишите формулу категории и протяните до C9. Заказы подобраны так, чтобы проверить границы.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill4">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF4"> Показать формулы</label>
+  </div>
+  <div id="grid4"></div>
+  <div id="ex4"></div>
+  <p class="gnote" id="note4"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { gridTask, wrongRows } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { createGrid, GRID_NOTE, type Grid } from '../../lib/grid';
+  import { refsOf, isErr } from '../../lib/formula';
+  import { $, esc, msg, nf } from '../../lib/dom';
+  import { orders } from '../../data/shop';
+
+  const L = createLesson();
+  const O = orders;
+  const R10 = O.map((_, i) => i + 1); // строки данных 1..10
+  const fillBtn = (btn: string, g: Grid, out?: string) => $(btn).addEventListener('click', () => { const m = g.fillDown(); if (m && out) $(out).innerHTML = msg('wn', 'Сначала выделите диапазон', m); });
+  const showBtn = (box: string, g: Grid) => $(box).addEventListener('change', (e) => { g.showFormulas = (e.target as HTMLInputElement).checked; g.render(); });
+  const fnUsed = (s: string, fn: string) => new RegExp(`\\b${fn}\\s*\\(`, 'i').test(s);
+
+  /* ---------- шаг 1 ---------- */
+  let thrChanged = false, fOk = false;
+  const g1 = createGrid($('grid1'), {
+    rows: 11, cols: 8, header: true, label: 'Заказы: условия',
+    data: [['order_id', 'city', 'amount', 'status', 'больше порога?', 'отменён?', '', 'порог'],
+      ...O.map((o, i) => [o.order_id, o.city, o.amount, o.status, `=C${i + 2}>$H$2`, '', '', i === 0 ? 30000 : ''])],
+    fmt: { 'C2:C11': 'cur', 'H2': 'cur' }, colWidths: [70, 90, 90, 100, 120, 100],
+    locked: (r, c) => r === 0 || !((c === 5 && r >= 1) || (c === 7 && r === 1)),
+    onChange: check1,
+  });
+  g1.select(1, 5, 1, 5, false);
+  fillBtn('fill1', g1, 'out1'); showBtn('showF1', g1);
+  function check1() {
+    if (g1.raw(1, 7) !== '30000') thrChanged = true;
+    const bad = wrongRows(R10, (r) => g1.value(r, 5), (r) => O[r - 1].status === 'Отменён');
+    const f2 = g1.raw(1, 5);
+    let out = '';
+    if (f2 && !f2.startsWith('=')) out = msg('wn', 'В F2 не формула', 'Начните со знака <code>=</code>: <code>=D2="Отменён"</code>.');
+    else if (f2 && isErr(g1.value(1, 5))) out = msg('bad', `Ошибка ${(g1.value(1, 5) as any).err}`, `${esc((g1.value(1, 5) as any).why)} ${/#NAME/.test((g1.value(1, 5) as any).err) ? 'Похоже, текст «Отменён» написан без кавычек.' : ''}`);
+    else if (f2 && typeof g1.value(1, 5) !== 'boolean') out = msg('wn', 'Результат — не TRUE/FALSE', 'Нужно сравнение: статус из D2 равен тексту "Отменён".');
+    else if (f2 && bad.length === 0) { fOk = true; out = msg('ok', 'Условие работает', `TRUE у заказов 1004 и 1008 — двух отменённых. ${thrChanged ? '' : 'Ещё поменяйте порог в H2 и посмотрите на столбец E.'}`); }
+    else if (f2 && bad.length && !bad.includes(1)) out = msg('wn', 'F2 верна', 'Теперь протяните её до F11: выделите F2:F11 и нажмите Ctrl + D.');
+    else if (f2) out = msg('wn', 'Не во всех строках', `Неверно в строках: ${bad.map((r) => r + 1).join(', ')}.`);
+    if (thrChanged && !f2) out = msg('hint', 'Порог изменён', `Столбец E пересчитался: при пороге ${nf(Number(g1.value(1, 7)) || 0)} ₸ «больше порога» уже ${R10.filter((r) => g1.value(r, 4) === true).length} заказов. Ссылка <code>$H$2</code> закреплена — поэтому формула работает во всех строках.`);
+    $('out1').innerHTML = out;
+    L.goal(1, +thrChanged + +fOk, 2);
+  }
+  L.goal(1, 0, 2);
+
+  /* ---------- шаг 2: схема IF ---------- */
+  const g2a = createGrid($('grid2a'), {
+    rows: 11, cols: 4, header: true, label: 'Заказы с меткой IF', locked: () => true,
+    data: [['order_id', 'amount', 'метка', ''], ...O.map((o, i) => [o.order_id, o.amount, `=IF(B${i + 2}>30000;"крупный";"обычный")`, ''])].map((r) => r.slice(0, 3)),
+    fmt: { 'B2:B11': 'cur' },
+    onSelect: () => drawWhy(),
+  });
+  function drawWhy() {
+    const r = Math.max(1, g2a.sel.r), a = g2a.value(r, 1) as number, yes = a > 30000;
+    $('why2').innerHTML = `<p class="ph">Как IF решает для строки ${r + 1} (заказ ${g2a.value(r, 0)})</p>
+      <div class="l24-dia"><div class="cond">B${r + 1} &gt; 30000 ?<small>${nf(a)} &gt; 30 000</small></div>
+      <div class="arms"><div class="${yes ? 'on' : 'off'}"><b>ИСТИНА</b> → «крупный»</div><div class="${yes ? 'off' : 'on'}"><b>ЛОЖЬ</b> → «обычный»</div></div></div>
+      <p class="say">Результат: <b>«${yes ? 'крупный' : 'обычный'}»</b>. Вторая ветка для этой строки даже не вычисляется.</p>`;
+  }
+  g2a.select(4, 2, 4, 2, false); drawWhy();
+
+  /* ---------- шаг 2: доставка ---------- */
+  const D2 = [...O.map((o) => ({ id: o.order_id, a: o.amount })), { id: 1016, a: 20000 }];
+  const g2 = createGrid($('grid2'), {
+    rows: 12, cols: 5, header: true, label: 'Заказы: стоимость доставки',
+    data: [['order_id', 'city', 'amount', 'status', 'доставка'], ...O.map((o) => [o.order_id, o.city, o.amount, o.status, '']), [1016, 'Алматы', 20000, 'В пути', '']],
+    fmt: { 'C2:C12': 'cur', 'E2:E12': 'cur' }, colWidths: [70, 90, 90, 90, 100],
+    locked: (r, c) => !(c === 4 && r >= 1),
+  });
+  g2.select(1, 4, 1, 4, false);
+  fillBtn('fill2', g2); showBtn('showF2', g2);
+  const rows2 = D2.map((_, i) => i + 1);
+  const want2 = (r: number) => (D2[r - 1].a >= 20000 ? 0 : 1500);
+  gridTask($('ex2'), {
+    lessonId: '2.4', exId: 'delivery',
+    hints: ['Условие — «сумма не меньше 20 000»: <code>C2&gt;=20000</code>.', 'Если условие выполнено — 0, иначе — 1500: <code>=IF(C2&gt;=20000; 0; 1500)</code>.'],
+    check: () => {
+      const e2 = g2.raw(1, 4);
+      if (!e2) return { ok: false, title: 'E2 пустая', body: 'Начните с формулы в E2.' };
+      if (!e2.startsWith('=')) return { ok: false, title: 'Это не формула', body: 'Число в E2 не пересчитается для других заказов. Нужна формула с IF.' };
+      if (isErr(g2.value(1, 4))) { const v = g2.value(1, 4) as any; return { ok: false, kind: 'bad', title: `Ошибка ${v.err}`, body: esc(v.why) }; }
+      if (!fnUsed(e2, 'IF') && !fnUsed(e2, 'ЕСЛИ')) return { ok: false, title: 'Без IF', body: 'Нужна функция IF: она выбирает 0 или 1500 по условию.' };
+      if (typeof g2.value(1, 4) === 'string') return { ok: false, title: 'Получился текст, а не число', body: `В E2 — <code>${esc(g2.text(1, 4))}</code>, прижато влево. Скорее всего, числа 0 и 1500 взяты в кавычки: <code>"1500"</code> — это текст, и сумму по столбцу не посчитать. Пишите числа без кавычек.` };
+      const bad = wrongRows(rows2, (r) => g2.value(r, 4), want2);
+      if (!bad.length) return { ok: true };
+      if (bad.length === 1 && bad[0] === 11) return { ok: false, title: 'Ошибка на границе', body: 'Все строки верны, кроме заказа 1016 ровно на 20 000 ₸. «От 20 000» включает саму границу — нужен знак <code>&gt;=</code>, а не <code>&gt;</code>.' };
+      if (bad.length === D2.length && R10.every((r) => g2.value(r, 4) === 1500 - want2(r))) return { ok: false, title: 'Ветки перепутаны', body: 'Дорогие заказы получили 1500, а дешёвые — 0. Порядок в IF: сначала значение для ИСТИНЫ, потом для ЛЖИ.' };
+      if (!bad.includes(1)) return { ok: false, title: 'E2 верна, остальные — нет', body: 'Протяните формулу из E2 до E12.' };
+      return { ok: false, title: `Неверно в ${bad.length} строках`, body: `Проверьте строки: ${bad.map((r) => r + 1).join(', ')}. Включите показ формул и сравните с E2.` };
+    },
+    solve: () => { for (const r of rows2) g2.setRaw(r, 4, `=IF(C${r + 1}>=20000;0;1500)`, r === 1); g2.showFormulas = true; ($('showF2') as HTMLInputElement).checked = true; g2.render(); },
+    success: 'Доставка посчитана для всех заказов, включая границу: 20 000 ₸ — уже бесплатно. Формулировки «от», «до», «не менее», «более» в задании всегда проверяйте на границе.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- шаг 3: примеры ---------- */
+  const PRE = [
+    { l: 'Крупный И из Астаны', f: (i: number) => `=AND(C${i}>30000;B${i}="Астана")`, s: 'TRUE только у 1004 и 1007: оба условия сразу. Заказ 1009 крупный, но из Шымкента — FALSE.' },
+    { l: 'Из Астаны ИЛИ из Алматы', f: (i: number) => `=OR(B${i}="Астана";B${i}="Алматы")`, s: 'TRUE у семи заказов: достаточно совпадения с одним из городов.' },
+    { l: 'НЕ отменён', f: (i: number) => `=NOT(D${i}="Отменён")`, s: 'NOT переворачивает ответ: TRUE у всех, кроме 1004 и 1008. То же можно записать короче: <code>=D2&lt;&gt;"Отменён"</code>.' },
+  ];
+  const seenPre = new Set<number>();
+  const g3a = createGrid($('grid3a'), {
+    rows: 11, cols: 5, header: true, label: 'Заказы: примеры AND и OR', locked: () => true,
+    data: [['order_id', 'city', 'amount', 'status', 'условие'], ...O.map((o) => [o.order_id, o.city, o.amount, o.status, ''])],
+    fmt: { 'C2:C11': 'cur' }, colWidths: [70, 90, 90, 90, 120],
+  });
+  let pre = -1, solved3 = false;
+  function drawPre() {
+    $('pre3').innerHTML = PRE.map((p, i) => `<button type="button" class="chip" data-p="${i}" aria-pressed="${i === pre}">${p.l}</button>`).join('');
+    if (pre >= 0) {
+      for (const r of R10) g3a.setRaw(r, 4, PRE[pre].f(r + 1), false);
+      g3a.select(1, 4, 1, 4, false);
+      $('say3').innerHTML = `<code class="i">${esc(PRE[pre].f(2))}</code> — ${PRE[pre].s}`;
+    }
+  }
+  $('pre3').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-p]'); if (!b) return; pre = +b.dataset.p!; seenPre.add(pre); drawPre(); goal3(); $('pre3').querySelector<HTMLElement>(`[data-p="${pre}"]`)?.focus(); });
+  drawPre();
+  const goal3 = () => L.goal(3, (seenPre.size >= 3 ? 1 : 0) + (solved3 ? 1 : 0), 2);
+  const g3 = createGrid($('grid3'), {
+    rows: 11, cols: 5, header: true, label: 'Заказы: приоритетная доставка',
+    data: [['order_id', 'city', 'amount', 'status', 'приоритет?'], ...O.map((o) => [o.order_id, o.city, o.amount, o.status, ''])],
+    fmt: { 'C2:C11': 'cur' }, colWidths: [70, 90, 90, 90, 110], locked: (r, c) => !(c === 4 && r >= 1),
+  });
+  g3.select(1, 4, 1, 4, false);
+  fillBtn('fill3', g3); showBtn('showF3', g3);
+  const want3 = (r: number) => (O[r - 1].city === 'Астана' || O[r - 1].city === 'Алматы') && O[r - 1].status === 'В пути';
+  gridTask($('ex3'), {
+    lessonId: '2.4', exId: 'priority',
+    hints: ['Условий два: «город — Астана или Алматы» и «статус — В пути». Они должны выполняться <b>оба</b>.', 'Внутри AND одно из условий — само OR: <code>=AND(OR(B2="Астана"; B2="Алматы"); D2="В пути")</code>.'],
+    check: () => {
+      const e2 = g3.raw(1, 4);
+      if (!e2) return { ok: false, title: 'E2 пустая', body: 'Начните с формулы в E2.' };
+      if (isErr(g3.value(1, 4))) { const v = g3.value(1, 4) as any; return { ok: false, kind: 'bad', title: `Ошибка ${v.err}`, body: `${esc(v.why)} ${v.err === '#NAME?' ? 'Проверьте кавычки вокруг названий городов и статуса.' : ''}` }; }
+      if (typeof g3.value(1, 4) !== 'boolean') return { ok: false, title: 'Нужен TRUE или FALSE', body: 'Здесь не нужен IF: само условие с AND и OR уже даёт TRUE или FALSE.' };
+      const bad = wrongRows(R10, (r) => g3.value(r, 4), want3);
+      if (!bad.length) return { ok: true };
+      if (!bad.includes(1) && bad.length > 0 && g3.raw(2, 4) === '') return { ok: false, title: 'E2 верна, остальные пусты', body: 'Протяните формулу до E11.' };
+      const allOr = R10.every((r) => g3.value(r, 4) === (O[r - 1].city === 'Астана' || O[r - 1].city === 'Алматы' || O[r - 1].status === 'В пути'));
+      if (allOr) return { ok: false, title: 'Слишком много TRUE', body: 'Похоже, все три условия стоят внутри одного OR. Тогда TRUE получает и доставленный заказ из Алматы, и заказ в пути из Шымкента. Статус должен выполняться всегда — вынесите его в AND.' };
+      const allAnd = R10.every((r) => g3.value(r, 4) === false);
+      if (allAnd) return { ok: false, title: 'Везде FALSE', body: 'Похоже, оба города стоят внутри AND: город не может одновременно быть Астаной и Алматы. Города объединяют через OR.' };
+      return { ok: false, title: `Неверно в ${bad.length} строках`, body: `Строки: ${bad.map((r) => r + 1).join(', ')}. Должно быть TRUE ровно у заказа 1010 — единственного «В пути» из Астаны или Алматы.` };
+    },
+    solve: () => { for (const r of R10) g3.setRaw(r, 4, `=AND(OR(B${r + 1}="Астана";B${r + 1}="Алматы");D${r + 1}="В пути")`, r === 1); g3.showFormulas = true; ($('showF3') as HTMLInputElement).checked = true; g3.render(); },
+    success: 'TRUE только у заказа 1010 (Астана, в пути). Условия вроде «один из городов И статус» — стандартный фильтр: тот же смысл вы будете писать в SQL через AND, OR и скобки.',
+    onSolved: () => { solved3 = true; goal3(); },
+  });
+  goal3();
+
+  /* ---------- шаг 4: IFS ---------- */
+  const DEC = [['D-01', 6200], ['D-02', 9990], ['D-03', 10000], ['D-04', 18500], ['D-05', 29990], ['D-06', 30000], ['D-07', 45000], ['D-08', 132000]] as const;
+  const cat = (a: number) => (a < 10000 ? 'малый' : a < 30000 ? 'средний' : 'крупный');
+  const g4 = createGrid($('grid4'), {
+    rows: 9, cols: 3, header: true, label: 'Заказы декабря: категории',
+    data: [['заказ', 'amount', 'категория'], ...DEC.map(([id, a]) => [id, a, ''])],
+    fmt: { 'B2:B9': 'cur' }, colWidths: [80, 110, 130], locked: (r, c) => !(c === 2 && r >= 1),
+  });
+  g4.select(1, 2, 1, 2, false);
+  fillBtn('fill4', g4); showBtn('showF4', g4);
+  $('note4').textContent = GRID_NOTE;
+  const rows4 = DEC.map((_, i) => i + 1);
+  gridTask($('ex4'), {
+    lessonId: '2.4', exId: 'ifs',
+    hints: ['Проверяйте от меньшего к большему: сначала «меньше 10 000», потом «меньше 30 000», остальное — «крупный».', '<code>=IFS(B2&lt;10000; "малый"; B2&lt;30000; "средний"; TRUE; "крупный")</code>'],
+    check: () => {
+      const c2 = g4.raw(1, 2);
+      if (!c2) return { ok: false, title: 'C2 пустая', body: 'Начните с формулы в C2.' };
+      const v2 = g4.value(1, 2);
+      if (isErr(v2) && v2.err === '#N/A') return { ok: false, kind: 'bad', title: '#N/A — ни одно условие не выполнилось', body: 'Для какой-то суммы IFS не нашёл подходящего условия. Добавьте последнюю пару <code>TRUE; "крупный"</code> — она ловит всё, что не попало в предыдущие.' };
+      if (isErr(v2)) return { ok: false, kind: 'bad', title: `Ошибка ${v2.err}`, body: `${esc(v2.why)} ${v2.err === '#NAME?' ? 'Названия категорий пишут в кавычках.' : ''}` };
+      const bad = wrongRows(rows4, (r) => String(g4.value(r, 2) ?? '').toLowerCase(), (r) => cat(DEC[r - 1][1]));
+      if (!bad.length) return { ok: true };
+      if (rows4.some((r) => isErr(g4.value(r, 2)) && (g4.value(r, 2) as any).err === '#N/A')) return { ok: false, kind: 'bad', title: '#N/A в части строк', body: 'Для некоторых сумм ни одно условие не выполнилось. Добавьте последней парой <code>TRUE; "крупный"</code>.' };
+      if (g4.raw(2, 2) === '') return { ok: false, title: 'C2 заполнена, остальные пусты', body: 'Протяните формулу до C9.' };
+      const big = [7, 8].filter((r) => g4.value(r, 2) !== 'крупный');
+      if (big.length && rows4.every((r) => DEC[r - 1][1] < 10000 || g4.value(r, 2) !== 'крупный'))
+        return { ok: false, kind: 'bad', title: 'Неверный порядок условий', body: `Заказ на 132 000 ₸ получил «${esc(g4.text(8, 2))}». IFS возвращает значение <b>первого</b> выполненного условия. Если первым стоит, например, <code>B2&gt;=10000</code> — оно выполняется и для 132 000, и до проверки «крупного» дело не доходит. Ставьте условия от меньшего порога к большему (или от большего к меньшему, но тогда со знаком &gt;=).` };
+      const b10 = bad.includes(3), b30 = bad.includes(6);
+      if ((b10 || b30) && bad.every((r) => r === 3 || r === 6)) return { ok: false, title: 'Ошибка на границе', body: `${b10 ? 'Заказ ровно на 10 000 ₸ должен быть «средним». ' : ''}${b30 ? 'Заказ ровно на 30 000 ₸ должен быть «крупным». ' : ''}Проверьте знаки: «до 10 000, не включая» — это <code>&lt; 10000</code>; «от 30 000 включительно» — всё, что не меньше 30 000.` };
+      return { ok: false, title: `Неверно в ${bad.length} строках`, body: `Строки: ${bad.map((r) => r + 1).join(', ')}. Сравните с правилами в задании.` };
+    },
+    solve: () => { for (const r of rows4) g4.setRaw(r, 2, `=IFS(B${r + 1}<10000;"малый";B${r + 1}<30000;"средний";TRUE;"крупный")`, r === 1); g4.showFormulas = true; ($('showF4') as HTMLInputElement).checked = true; g4.render(); },
+    success: 'Все восемь заказов на своих местах, включая 10 000 и 30 000. Две вещи, которые решают успех IFS: порядок условий и знаки на границах.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт <code class="i">=C2&gt;30000</code>, если в C2 — 18500?', o: ['18500', 'FALSE', '0', 'Ошибку'], a: 1,
+      e: 'Сравнение отвечает «да или нет». 18 500 не больше 30 000 — значит, FALSE.' },
+    { q: 'В формуле <code class="i">=IF(C2&gt;=20000; "0"; "1500")</code> числа взяты в кавычки. Что будет?', o: ['Всё в порядке', 'В ячейке окажется текст «0» или «1500»: его нельзя будет сложить функцией SUM', 'Ошибка #NAME?', 'Кавычки уберутся сами'], a: 1,
+      e: 'Кавычки делают значение текстом. Он прижмётся влево, и SUM по столбцу доставки пропустит такие ячейки.' },
+    { q: 'Какое условие отберёт заказы из Астаны <b>или</b> Алматы, которые ещё в пути?', o: ['<code>=AND(B2="Астана"; B2="Алматы"; D2="В пути")</code>', '<code>=OR(B2="Астана"; B2="Алматы"; D2="В пути")</code>', '<code>=AND(OR(B2="Астана"; B2="Алматы"); D2="В пути")</code>', '<code>=OR(AND(B2="Астана"; B2="Алматы"); D2="В пути")</code>'], a: 2,
+      e: 'Города объединяет OR (подходит любой), а статус должен выполняться всегда — поэтому всё OR вложено в AND.' },
+    { q: 'Формула <code class="i">=IFS(B2&gt;=10000; "средний"; B2&gt;=30000; "крупный"; TRUE; "малый")</code>. Какая категория у заказа на 132 000 ₸?', o: ['«крупный»', '«средний»', '«малый»', '#N/A'], a: 1,
+      e: 'IFS берёт первое выполненное условие. 132 000 ≥ 10 000 — уже «средний», до проверки «крупного» дело не доходит. Порядок условий важен.' },
+  ], {
+    lessonId: '2.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Сравнение</b>Даёт TRUE или FALSE. Текст — в кавычках.</div><div><b>IF</b>Условие; если да; если нет.</div><div><b>AND / OR</b>Все условия / хотя бы одно. Можно вкладывать.</div><div><b>IFS</b>Первое выполненное условие. Важны порядок и границы.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l24-flow{display:grid;gap:10px;color:#dfe6ff}
+ .l24-flow code{font-size:15px;color:#fff;background:rgba(255,255,255,.08);padding:10px 12px;border-radius:10px}
+ .l24-q{text-align:center;font:600 14px "JetBrains Mono",monospace;padding:8px;border:1.5px dashed rgba(255,255,255,.35);border-radius:10px}
+ .l24-br{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}
+ .l24-br span{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);text-align:center}
+ .l24-br .on{background:#fff;color:#1240e0;font-weight:700}
+ .l24-ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+ .l24-ops div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card)}
+ .l24-ops code{font-size:18px;font-weight:700;color:var(--coi)}
+ .l24-ops span{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+ .l24-syntax code{display:inline-block;font-size:16px;padding:8px 14px;background:var(--zone);border:1px solid var(--line);border-radius:10px}
+ .l24-why{margin-top:14px}
+ .l24-dia{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+ .l24-dia .cond{font:600 16px "JetBrains Mono",monospace;padding:12px 16px;border:2px solid var(--coi);border-radius:12px}
+ .l24-dia .cond small{display:block;font:13px Onest,sans-serif;color:var(--mute);margin-top:2px}
+ .l24-dia .arms{display:grid;gap:6px}
+ .l24-dia .arms div{padding:8px 14px;border-radius:10px;border:1.5px solid var(--line)}
+ .l24-dia .arms .on{border-color:var(--ok);background:var(--okb)}
+ .l24-dia .arms .off{opacity:.45}
+ .l24-truth{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}
+ .l24-truth table{width:auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+ .l24-truth caption{font:700 14px "JetBrains Mono",monospace;text-align:left;padding:0 0 6px}
+ .l24-truth td,.l24-truth th{padding:6px 14px;text-align:center}
+ .l24-truth td.t{color:var(--ok);font-weight:700}
+ @media(max-width:900px){.l24-ops{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

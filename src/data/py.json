@@ -1,0 +1,631 @@
+{
+ "6.1-hello": {
+  "code": "print(\"Привет, аналитика!\")",
+  "out": "Привет, аналитика!"
+ },
+ "6.1-calc": {
+  "code": "376200 / 10",
+  "out": "37620.0"
+ },
+ "6.1-prints": {
+  "code": "print(\"Заказов:\", 10)\nprint(\"Выручка:\", 231900)\nprint(\"Средний чек:\", 231900 / 8)",
+  "out": "Заказов: 10\nВыручка: 231900\nСредний чек: 28987.5"
+ },
+ "6.1-last": {
+  "code": "10 + 5\n231900 / 8",
+  "out": "28987.5"
+ },
+ "6.1-print-and-last": {
+  "code": "print(10 + 5)\n231900 / 8",
+  "out": "15\n28987.5"
+ },
+ "6.1-state": {
+  "code": "# ячейка 1\ntotal = 0\n# ячейка 2\ntotal = total + 48900\nprint(total)",
+  "out": "48900"
+ },
+ "6.1-twice": {
+  "code": "# ячейка 1\ntotal = 0\n# ячейка 2 — запустили дважды\ntotal = total + 48900\ntotal = total + 48900\nprint(total)",
+  "out": "97800"
+ },
+ "6.1-noname": {
+  "code": "# ячейка 2 запущена раньше ячейки 1\ntotal = total + 48900\nprint(total)",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 2, in <module>\n    total = total + 48900\n            ^^^^^\nNameError: name 'total' is not defined",
+  "error": true
+ },
+ "6.1-q1": {
+  "code": "2 + 3\n2 * 3",
+  "out": "6"
+ },
+ "6.1-q2": {
+  "code": "print(7 / 2)",
+  "out": "3.5"
+ },
+ "6.1-q3": {
+  "code": "x = 5\nx = x + 1\nprint(x)",
+  "out": "6"
+ },
+ "6.2-vars": {
+  "code": "orders = 10\nrevenue = 231900\navg_check = revenue / 8\nprint(avg_check)",
+  "out": "28987.5"
+ },
+ "6.2-types": {
+  "code": "print(type(10))\nprint(type(28987.5))\nprint(type(\"Алматы\"))\nprint(type(True))",
+  "out": "<class 'int'>\n<class 'float'>\n<class 'str'>\n<class 'bool'>"
+ },
+ "6.2-reassign": {
+  "code": "status = \"В пути\"\nstatus = \"Доставлен\"\nprint(status)",
+  "out": "Доставлен"
+ },
+ "6.2-strnum": {
+  "code": "amount = \"48900\"\nprint(amount + 1)",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 2, in <module>\n    print(amount + 1)\n          ~~~~~~~^~~\nTypeError: can only concatenate str (not \"int\") to str",
+  "error": true
+ },
+ "6.2-int": {
+  "code": "amount = \"48900\"\nprint(int(amount) + 1)",
+  "out": "48901"
+ },
+ "6.2-comma": {
+  "code": "price = \"24,7\"\nprint(float(price))",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 2, in <module>\n    print(float(price))\n          ~~~~~^^^^^^^\nValueError: could not convert string to float: '24,7'",
+  "error": true
+ },
+ "6.2-comma-fix": {
+  "code": "price = \"24,7\"\nprint(float(price.replace(\",\", \".\")))",
+  "out": "24.7"
+ },
+ "6.2-round": {
+  "code": "print(round(28987.5))\nprint(round(2.5))\nprint(round(3.5))\nprint(round(37620.456, 1))",
+  "out": "28988\n2\n4\n37620.5"
+ },
+ "6.2-float": {
+  "code": "print(0.1 + 0.2)\nprint(round(0.1 + 0.2, 2))",
+  "out": "0.30000000000000004\n0.3"
+ },
+ "6.2-bool": {
+  "code": "is_cancelled = True\nis_delivered = False\nprint(is_cancelled + is_cancelled + is_delivered)",
+  "out": "2"
+ },
+ "6.2-strmul": {
+  "code": "print(\"48900\" * 2)",
+  "out": "4890048900"
+ },
+ "6.3-clean": {
+  "code": "city = \"  астана \"\nprint(city.strip())\nprint(city.strip().title())\nprint(city.upper())",
+  "out": "астана\nАстана\n  АСТАНА "
+ },
+ "6.3-replace": {
+  "code": "amount_text = \"24 700 ₸\"\nclean = amount_text.replace(\"₸\", \"\").replace(\" \", \"\")\nprint(clean)\nprint(int(clean) + 300)",
+  "out": "24700\n25000"
+ },
+ "6.3-slice": {
+  "code": "order_date = \"2026-11-15\"\nprint(order_date[:4])\nprint(order_date[:7])\nprint(order_date[8:])\nprint(len(order_date))",
+  "out": "2026\n2026-11\n15\n10"
+ },
+ "6.3-split": {
+  "code": "line = \"1001;C001;Алматы;48900\"\nparts = line.split(\";\")\nprint(parts)\nprint(parts[2])",
+  "out": "['1001', 'C001', 'Алматы', '48900']\nАлматы"
+ },
+ "6.3-in": {
+  "code": "category = \"Электроника\"\nprint(\"Электро\" in category)\nprint(\"электро\" in category)\nprint(category.lower().startswith(\"электро\"))",
+  "out": "True\nFalse\nTrue"
+ },
+ "6.3-fstr": {
+  "code": "city = \"Алматы\"\nrevenue = 73600\nprint(f\"Выручка {city}: {revenue} ₸\")",
+  "out": "Выручка Алматы: 73600 ₸"
+ },
+ "6.3-fmt": {
+  "code": "revenue = 231900\navg_check = 231900 / 8\nshare = 2 / 14\nprint(f\"{revenue:,}\")\nprint(f\"{revenue:,}\".replace(\",\", \" \"))\nprint(f\"{avg_check:.0f}\")\nprint(f\"{avg_check:.2f}\")\nprint(f\"{share:.1%}\")",
+  "out": "231,900\n231 900\n28988\n28987.50\n14.3%"
+ },
+ "6.3-concat": {
+  "code": "orders = 10\nprint(\"Заказов: \" + orders)",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 2, in <module>\n    print(\"Заказов: \" + orders)\n          ~~~~~~~~~~~~^~~~~~~~\nTypeError: can only concatenate str (not \"int\") to str",
+  "error": true
+ },
+ "6.4-list": {
+  "code": "amounts = [48900, 6200, 18500, 132000, 24700]\nprint(len(amounts))\nprint(sum(amounts))\nprint(max(amounts), min(amounts))\nprint(amounts[0], amounts[-1])",
+  "out": "5\n230300\n132000 6200\n48900 24700"
+ },
+ "6.4-append": {
+  "code": "amounts = [48900, 6200]\namounts.append(18500)\nprint(amounts)\nprint(sorted(amounts))\nprint(sorted(amounts, reverse=True)[:2])",
+  "out": "[48900, 6200, 18500]\n[6200, 18500, 48900]\n[48900, 18500]"
+ },
+ "6.4-index": {
+  "code": "amounts = [48900, 6200, 18500]\nprint(amounts[3])",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 2, in <module>\n    print(amounts[3])\n          ~~~~~~~^^^\nIndexError: list index out of range",
+  "error": true
+ },
+ "6.4-dict": {
+  "code": "order = {\"order_id\": 1001, \"city\": \"Алматы\", \"amount\": 48900, \"status\": \"Доставлен\"}\nprint(order[\"city\"])\nprint(order[\"amount\"] * 2)\norder[\"status\"] = \"Отменён\"\nprint(order)",
+  "out": "Алматы\n97800\n{'order_id': 1001, 'city': 'Алматы', 'amount': 48900, 'status': 'Отменён'}"
+ },
+ "6.4-key": {
+  "code": "order = {\"order_id\": 1001, \"city\": \"Алматы\", \"amount\": 48900}\nprint(order[\"promo_code\"])",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 2, in <module>\n    print(order[\"promo_code\"])\n          ~~~~~^^^^^^^^^^^^^^\nKeyError: 'promo_code'",
+  "error": true
+ },
+ "6.4-get": {
+  "code": "order = {\"order_id\": 1001, \"city\": \"Алматы\", \"amount\": 48900}\nprint(order.get(\"promo_code\"))\nprint(order.get(\"promo_code\", \"нет промокода\"))\nprint(\"city\" in order)",
+  "out": "None\nнет промокода\nTrue"
+ },
+ "6.4-records": {
+  "code": "orders = [\n    {\"order_id\": 1001, \"city\": \"Алматы\", \"amount\": 48900},\n    {\"order_id\": 1002, \"city\": \"Астана\", \"amount\": 6200},\n]\nprint(len(orders))\nprint(orders[1][\"city\"])\nprint(orders[0][\"amount\"] + orders[1][\"amount\"])",
+  "out": "2\nАстана\n55100"
+ },
+ "6.4-lookup": {
+  "code": "revenue_by_city = {\"Шымкент\": 95000, \"Алматы\": 73600, \"Астана\": 53500, \"Караганда\": 9800}\nprint(revenue_by_city[\"Астана\"])\nprint(list(revenue_by_city.keys()))\nprint(sum(revenue_by_city.values()))",
+  "out": "53500\n['Шымкент', 'Алматы', 'Астана', 'Караганда']\n231900"
+ },
+ "6.5-if": {
+  "code": "amount = 24700\nif amount >= 30000:\n    size = \"крупный\"\nelif amount >= 10000:\n    size = \"средний\"\nelse:\n    size = \"малый\"\nprint(size)",
+  "out": "средний"
+ },
+ "6.5-order": {
+  "code": "amount = 132000\nif amount >= 10000:\n    size = \"средний\"\nelif amount >= 30000:\n    size = \"крупный\"\nelse:\n    size = \"малый\"\nprint(size)",
+  "out": "средний"
+ },
+ "6.5-compare": {
+  "code": "status = \"Отменён\"\namount = 48900\nprint(amount > 30000)\nprint(status == \"Отменён\")\nprint(status != \"Доставлен\")\nprint(amount > 30000 and status != \"Отменён\")\nprint(amount > 30000 or status == \"Отменён\")",
+  "out": "True\nTrue\nTrue\nFalse\nTrue"
+ },
+ "6.5-in": {
+  "code": "city = \"Шымкент\"\nif city in [\"Алматы\", \"Астана\", \"Шымкент\"]:\n    print(\"город-миллионник\")\nelse:\n    print(\"другой город\")",
+  "out": "город-миллионник"
+ },
+ "6.5-eq": {
+  "code": "status = \"Отменён\"\nif status = \"Отменён\":\n    print(\"отмена\")",
+  "out": "  File \"<ячейка>\", line 2\n    if status = \"Отменён\":\n       ^^^^^^^^^^^^^^^^^^\nSyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?",
+  "error": true
+ },
+ "6.5-indent": {
+  "code": "amount = 48900\nif amount > 30000:\nprint(\"крупный\")",
+  "out": "  File \"<ячейка>\", line 3\n    print(\"крупный\")\n    ^^^^^\nIndentationError: expected an indented block after 'if' statement on line 2",
+  "error": true
+ },
+ "6.5-delivery": {
+  "code": "amount = 18500\ncity = \"Алматы\"\nif amount >= 20000:\n    delivery = 0\nelif city == \"Алматы\":\n    delivery = 990\nelse:\n    delivery = 1490\nprint(f\"Доставка: {delivery} ₸, к оплате: {amount + delivery} ₸\")",
+  "out": "Доставка: 990 ₸, к оплате: 19490 ₸"
+ },
+ "6.6-for": {
+  "code": "amounts = [48900, 6200, 18500, 132000, 24700]\ntotal = 0\nfor a in amounts:\n    total = total + a\nprint(total)",
+  "out": "230300"
+ },
+ "6.6-for-if": {
+  "code": "orders = [\n    {\"city\": \"Алматы\", \"amount\": 48900, \"status\": \"Доставлен\"},\n    {\"city\": \"Астана\", \"amount\": 6200, \"status\": \"Доставлен\"},\n    {\"city\": \"Шымкент\", \"amount\": 18500, \"status\": \"В пути\"},\n    {\"city\": \"Астана\", \"amount\": 132000, \"status\": \"Отменён\"},\n    {\"city\": \"Алматы\", \"amount\": 24700, \"status\": \"Доставлен\"},\n]\nrevenue = 0\nfor o in orders:\n    if o[\"status\"] != \"Отменён\":\n        revenue += o[\"amount\"]\nprint(revenue)",
+  "out": "98300"
+ },
+ "6.6-group": {
+  "code": "orders = [\n    {\"city\": \"Алматы\", \"amount\": 48900, \"status\": \"Доставлен\"},\n    {\"city\": \"Астана\", \"amount\": 6200, \"status\": \"Доставлен\"},\n    {\"city\": \"Шымкент\", \"amount\": 18500, \"status\": \"В пути\"},\n    {\"city\": \"Астана\", \"amount\": 132000, \"status\": \"Отменён\"},\n    {\"city\": \"Алматы\", \"amount\": 24700, \"status\": \"Доставлен\"},\n]\nby_city = {}\nfor o in orders:\n    city = o[\"city\"]\n    by_city[city] = by_city.get(city, 0) + o[\"amount\"]\nprint(by_city)",
+  "out": "{'Алматы': 73600, 'Астана': 138200, 'Шымкент': 18500}"
+ },
+ "6.6-comp": {
+  "code": "amounts = [48900, 6200, 18500, 132000, 24700]\nbig = [a for a in amounts if a >= 20000]\nplus_10 = [round(a * 1.1) for a in amounts]\nprint(big)\nprint(plus_10)",
+  "out": "[48900, 132000, 24700]\n[53790, 6820, 20350, 145200, 27170]"
+ },
+ "6.6-enum": {
+  "code": "cities = [\"Алматы\", \"Астана\", \"Шымкент\"]\nfor i, city in enumerate(cities, start=1):\n    print(i, city)",
+  "out": "1 Алматы\n2 Астана\n3 Шымкент"
+ },
+ "6.6-range": {
+  "code": "for day in range(1, 4):\n    print(f\"2026-11-0{day}\")",
+  "out": "2026-11-01\n2026-11-02\n2026-11-03"
+ },
+ "6.6-reset": {
+  "code": "amounts = [48900, 6200, 18500]\nfor a in amounts:\n    total = 0\n    total = total + a\nprint(total)",
+  "out": "18500"
+ },
+ "6.7-def": {
+  "code": "def avg_check(revenue, orders_count):\n    return revenue / orders_count\n\nprint(avg_check(231900, 8))\nprint(avg_check(376200, 10))",
+  "out": "28987.5\n37620.0"
+ },
+ "6.7-print-vs-return": {
+  "code": "def avg_check(revenue, orders_count):\n    print(revenue / orders_count)\n\nx = avg_check(231900, 8)\nprint(x)\nprint(x + 1)",
+  "out": "28987.5\nNone\nTraceback (most recent call last):\n  File \"<ячейка>\", line 6, in <module>\n    print(x + 1)\n          ~~^~~\nTypeError: unsupported operand type(s) for +: 'NoneType' and 'int'",
+  "error": true
+ },
+ "6.7-default": {
+  "code": "def tenge(x, sep=\" \"):\n    return f\"{x:,}\".replace(\",\", sep) + \" ₸\"\n\nprint(tenge(231900))\nprint(tenge(1250200, sep=\".\"))",
+  "out": "231 900 ₸\n1.250.200 ₸"
+ },
+ "6.7-size": {
+  "code": "def size(amount):\n    if amount >= 30000:\n        return \"крупный\"\n    elif amount >= 10000:\n        return \"средний\"\n    return \"малый\"\n\namounts = [48900, 6200, 18500, 132000]\nprint([size(a) for a in amounts])",
+  "out": "['крупный', 'малый', 'средний', 'крупный']"
+ },
+ "6.7-filter": {
+  "code": "def revenue(orders, city=None):\n    \"\"\"Выручка без отмен; если указан город — только по нему.\"\"\"\n    total = 0\n    for o in orders:\n        if o[\"status\"] == \"Отменён\":\n            continue\n        if city is not None and o[\"city\"] != city:\n            continue\n        total += o[\"amount\"]\n    return total\n\norders = [\n    {\"city\": \"Алматы\", \"amount\": 48900, \"status\": \"Доставлен\"},\n    {\"city\": \"Астана\", \"amount\": 6200, \"status\": \"Доставлен\"},\n    {\"city\": \"Астана\", \"amount\": 132000, \"status\": \"Отменён\"},\n    {\"city\": \"Алматы\", \"amount\": 24700, \"status\": \"Доставлен\"},\n]\nprint(revenue(orders))\nprint(revenue(orders, city=\"Алматы\"))",
+  "out": "79800\n73600"
+ },
+ "6.7-scope": {
+  "code": "def add_fee(amount):\n    fee = 990\n    return amount + fee\n\nprint(add_fee(18500))\nprint(fee)",
+  "out": "19490\nTraceback (most recent call last):\n  File \"<ячейка>\", line 6, in <module>\n    print(fee)\n          ^^^\nNameError: name 'fee' is not defined",
+  "error": true
+ },
+ "6.8-stats": {
+  "code": "from statistics import mean, median\namounts = [48900, 6200, 18500, 132000, 24700, 9800, 31400, 12300, 76500, 15900]\nprint(mean(amounts))\nprint(median(amounts))",
+  "out": "37620\n21600.0"
+ },
+ "6.8-math": {
+  "code": "import math\nprint(math.sqrt(400))\nprint(math.ceil(28987.1))\nprint(round(12645 / math.sqrt(100)))",
+  "out": "20.0\n28988\n1264"
+ },
+ "6.8-date": {
+  "code": "from datetime import date\nordered = date(2026, 11, 5)\ntoday = date(2026, 11, 16)\nprint((today - ordered).days)\nprint(ordered.isoweekday())\nprint(ordered.strftime(\"%d.%m.%Y\"))",
+  "out": "11\n4\n05.11.2026"
+ },
+ "6.8-typo": {
+  "code": "import pandsa as pd",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 1, in <module>\n    import pandsa as pd\nModuleNotFoundError: No module named 'pandsa'",
+  "error": true
+ },
+ "6.8-trace": {
+  "code": "def avg_check(revenue, orders_count):\n    return revenue / orders_count\n\ndef city_report(city, revenue, orders_count):\n    return f\"{city}: средний чек {avg_check(revenue, orders_count):.0f} ₸\"\n\nprint(city_report(\"Алматы\", 73600, 2))\nprint(city_report(\"Караганда\", 0, 0))",
+  "out": "Алматы: средний чек 36800 ₸\nTraceback (most recent call last):\n  File \"<ячейка>\", line 8, in <module>\n    print(city_report(\"Караганда\", 0, 0))\n          ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^\n  File \"<ячейка>\", line 5, in city_report\n    return f\"{city}: средний чек {avg_check(revenue, orders_count):.0f} ₸\"\n                                  ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<ячейка>\", line 2, in avg_check\n    return revenue / orders_count\n           ~~~~~~~~^~~~~~~~~~~~~~\nZeroDivisionError: division by zero",
+  "error": true
+ },
+ "6.8-try": {
+  "code": "def avg_check(revenue, orders_count):\n    if orders_count == 0:\n        return None\n    return revenue / orders_count\n\nprint(avg_check(73600, 2))\nprint(avg_check(0, 0))",
+  "out": "36800.0\nNone"
+ },
+ "6.8-attr": {
+  "code": "amounts = [48900, 6200]\namounts.add(18500)",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 2, in <module>\n    amounts.add(18500)\n    ^^^^^^^^^^^\nAttributeError: 'list' object has no attribute 'add'",
+  "error": true
+ },
+ "6.9-read": {
+  "code": "import csv\nwith open(\"orders_nov.csv\", encoding=\"utf-8\") as f:\n    rows = list(csv.DictReader(f))\nprint(len(rows))\nprint(rows[0])\nprint(type(rows[0][\"amount\"]))",
+  "out": "14\n{'order_id': '1001', 'customer_id': 'C001', 'city': 'Алматы', 'category': 'Электроника', 'amount': '48900', 'status': 'Доставлен', 'order_date': '2026-11-02'}\n<class 'str'>"
+ },
+ "6.9-sumstr": {
+  "code": "import csv\nwith open(\"orders_nov.csv\", encoding=\"utf-8\") as f:\n    rows = list(csv.DictReader(f))\nprint(sum(r[\"amount\"] for r in rows))",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 4, in <module>\n    print(sum(r[\"amount\"] for r in rows))\n          ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: unsupported operand type(s) for +: 'int' and 'str'",
+  "error": true
+ },
+ "6.9-sum": {
+  "code": "import csv\nwith open(\"orders_nov.csv\", encoding=\"utf-8\") as f:\n    rows = list(csv.DictReader(f))\nrevenue = sum(int(r[\"amount\"]) for r in rows if r[\"status\"] != \"Отменён\")\nprint(revenue)",
+  "out": "278700"
+ },
+ "6.9-json": {
+  "code": "import json\nwith open(\"orders_nov.json\", encoding=\"utf-8\") as f:\n    orders = json.load(f)\nprint(len(orders))\nprint(orders[-1])\nprint(type(orders[-1][\"amount\"]))",
+  "out": "14\n{'order_id': 1014, 'customer_id': 'C011', 'city': 'Алматы', 'category': 'Электроника', 'amount': 9000, 'status': 'В пути', 'order_date': '2026-11-27'}\n<class 'int'>"
+ },
+ "6.9-write": {
+  "code": "import csv\nsummary = [{\"city\": \"Шымкент\", \"revenue\": 95000}, {\"city\": \"Алматы\", \"revenue\": 73600}]\nwith open(\"summary.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    w = csv.DictWriter(f, fieldnames=[\"city\", \"revenue\"])\n    w.writeheader()\n    w.writerows(summary)\nprint(open(\"summary.csv\", encoding=\"utf-8\").read())",
+  "out": "city,revenue\nШымкент,95000\nАлматы,73600"
+ },
+ "6.9-nofile": {
+  "code": "with open(\"orders_dec.csv\", encoding=\"utf-8\") as f:\n    print(f.read())",
+  "out": "order_id,city,amount,promo_code,delivery_days,rating\n3001,Алматы,25400,WINTER10,2,5\n3002,Астана,8900,,3,\n3003,Шымкент,41200,,,\n3004,Алматы,15600,WINTER10,1,4\n3005,Караганда,7300,,4,3\n3006,Астана,62000,VIP5,2,\n3007,Алматы,11900,,,\n3008,Шымкент,19800,,3,5"
+ },
+ "6.10-head": {
+  "code": "import csv\nwith open(\"orders_month.csv\", encoding=\"utf-8\") as f:\n    rows = list(csv.DictReader(f))\nprint(len(rows), \"заказов\")\nfor r in rows[:3]:\n    print(r)\nprint(sorted(set(r[\"status\"] for r in rows)))",
+  "out": "120 заказов\n{'order_id': '2058', 'order_date': '2026-11-01', 'customer_id': 'C170', 'city': 'Астана', 'category': 'Книги', 'amount': '5600', 'status': 'Доставлен'}\n{'order_id': '2068', 'order_date': '2026-11-01', 'customer_id': 'C157', 'city': 'Астана', 'category': 'Книги', 'amount': '6500', 'status': 'Доставлен'}\n{'order_id': '2076', 'order_date': '2026-11-01', 'customer_id': 'C115', 'city': 'Шымкент', 'category': 'Книги', 'amount': '10400', 'status': 'Отменён'}\n['В пути', 'Доставлен', 'Отменён']"
+ },
+ "6.10-solution": {
+  "code": "import csv\nwith open(\"orders_month.csv\", encoding=\"utf-8\") as f:\n    rows = list(csv.DictReader(f))\nfor r in rows:\n    r[\"amount\"] = int(r[\"amount\"])\n\nvalid = [r for r in rows if r[\"status\"] != \"Отменён\"]\nrevenue = sum(r[\"amount\"] for r in valid)\navg_check = revenue / len(valid)\ncancel_share = (len(rows) - len(valid)) / len(rows)\n\nby_city = {}\nfor r in valid:\n    by_city[r[\"city\"]] = by_city.get(r[\"city\"], 0) + r[\"amount\"]\nleader = max(by_city, key=by_city.get)\n\ncustomers = len(set(r[\"customer_id\"] for r in rows))\n\nprint(f\"Выручка: {revenue:,} ₸\".replace(\",\", \" \"))\nprint(f\"Средний чек: {avg_check:,.0f} ₸\".replace(\",\", \" \"))\nprint(f\"Доля отмен: {cancel_share:.1%}\")\nprint(f\"Лидер: {leader} — \" + f\"{by_city[leader]:,} ₸\".replace(\",\", \" \"))\nprint(f\"Клиентов: {customers}\")",
+  "out": "Выручка: 3 068 700 ₸\nСредний чек: 28 950 ₸\nДоля отмен: 11.7%\nЛидер: Алматы — 1 275 900 ₸\nКлиентов: 57"
+ },
+ "6.10-pandas": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"]\nprint(valid[\"amount\"].sum(), round(valid[\"amount\"].mean()))\nprint(valid.groupby(\"city\")[\"amount\"].sum().sort_values(ascending=False))",
+  "out": "3068700 28950\ncity\nАлматы       1275900\nАстана        907400\nШымкент       611300\nКараганда     274100\nName: amount, dtype: int64"
+ },
+ "7.1-read": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df.shape)\nprint(df.head())",
+  "out": "(120, 7)\n   order_id  order_date customer_id     city category  amount     status\n0      2058  2026-11-01        C170   Астана    Книги    5600  Доставлен\n1      2068  2026-11-01        C157   Астана    Книги    6500  Доставлен\n2      2076  2026-11-01        C115  Шымкент    Книги   10400    Отменён\n3      2077  2026-11-01        C157   Астана   Одежда    6100    Отменён\n4      2081  2026-11-01        C108   Астана   Одежда    6000  Доставлен"
+ },
+ "7.1-info": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ndf.info()",
+  "out": "<class 'pandas.DataFrame'>\nRangeIndex: 120 entries, 0 to 119\nData columns (total 7 columns):\n #   Column       Non-Null Count  Dtype\n---  ------       --------------  -----\n 0   order_id     120 non-null    int64\n 1   order_date   120 non-null    str  \n 2   customer_id  120 non-null    str  \n 3   city         120 non-null    str  \n 4   category     120 non-null    str  \n 5   amount       120 non-null    int64\n 6   status       120 non-null    str  \ndtypes: int64(2), str(5)\nmemory usage: 6.7 KB"
+ },
+ "7.1-describe": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df[\"amount\"].describe().round(0))",
+  "out": "count       120.0\nmean      29545.0\nstd       36986.0\nmin        2600.0\n25%        6425.0\n50%       14000.0\n75%       33250.0\nmax      165100.0\nName: amount, dtype: float64"
+ },
+ "7.1-vc": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df[\"status\"].value_counts())\nprint(df[\"city\"].nunique())",
+  "out": "status\nДоставлен    99\nОтменён      14\nВ пути        7\nName: count, dtype: int64\n4"
+ },
+ "7.1-col": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df.columns.tolist())\nprint(df[\"amount\"].sum(), df[\"amount\"].mean().round(1))",
+  "out": "['order_id', 'order_date', 'customer_id', 'city', 'category', 'amount', 'status']\n3545400 29545.0"
+ },
+ "7.1-url": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dirty.csv\")\nprint(df.shape)\nprint(df.head(3))",
+  "out": "(125, 1)\n  order_id;order_date;customer_id;city;category;amount;status\n0     2089;04.11.2026;C138;Астана;Дом;5800;Доставлен         \n1              2031;23.11.2026;C135;Астана;Дом;7800;         \n2  2071;15.11.2026;C134;Шымкент;Одежда;14600;Дост...         "
+ },
+ "7.1-sep": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dirty.csv\", sep=\";\")\nprint(df.shape)\nprint(df.head(3))\nprint(df.dtypes)",
+  "out": "(125, 7)\n   order_id  order_date customer_id     city category amount     status\n0      2089  04.11.2026        C138   Астана      Дом   5800  Доставлен\n1      2031  23.11.2026        C135   Астана      Дом   7800        NaN\n2      2071  15.11.2026        C134  Шымкент   Одежда  14600  Доставлен\norder_id       int64\norder_date       str\ncustomer_id      str\ncity             str\ncategory         str\namount           str\nstatus           str\ndtype: object"
+ },
+ "7.2-cols": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df[[\"order_id\", \"city\", \"amount\"]].head(3))",
+  "out": "   order_id     city  amount\n0      2058   Астана    5600\n1      2068   Астана    6500\n2      2076  Шымкент   10400"
+ },
+ "7.2-filter": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nbig = df[df[\"amount\"] >= 100000]\nprint(len(big))\nprint(big[[\"order_id\", \"city\", \"category\", \"amount\"]])",
+  "out": "9\n     order_id     city     category  amount\n22       2033   Астана  Электроника  122000\n31       2057   Астана  Электроника  119100\n39       2007   Алматы  Электроника  121200\n68       2023  Шымкент  Электроника  100100\n82       2043  Шымкент  Электроника  164200\n84       2037   Астана  Электроника  164600\n97       2026   Алматы  Электроника  142600\n109      2002   Астана  Электроника  165100\n114      2072   Алматы  Электроника  121200"
+ },
+ "7.2-and": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nmask = (df[\"city\"] == \"Алматы\") & (df[\"status\"] != \"Отменён\")\nprint(mask.head())\nprint(mask.sum(), df.loc[mask, \"amount\"].sum())",
+  "out": "0    False\n1    False\n2    False\n3    False\n4    False\ndtype: bool\n39 1275900"
+ },
+ "7.2-andword": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df[df[\"city\"] == \"Алматы\" and df[\"status\"] != \"Отменён\"])",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 3, in <module>\n    print(df[df[\"city\"] == \"Алматы\" and df[\"status\"] != \"Отменён\"])\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all().",
+  "error": true
+ },
+ "7.2-prec": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df[df[\"city\"] == \"Алматы\" & df[\"status\"] != \"Отменён\"])",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 3, in <module>\n    print(df[df[\"city\"] == \"Алматы\" & df[\"status\"] != \"Отменён\"])\n                           ~~~~~~~~~^~~~~~~~~~~~~~\nTypeError: unsupported operand type(s) for &: 'str' and 'StringArray'",
+  "error": true
+ },
+ "7.2-isin": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ntwo = df[df[\"city\"].isin([\"Шымкент\", \"Караганда\"])]\nprint(two[\"city\"].value_counts())",
+  "out": "city\nШымкент      22\nКараганда    12\nName: count, dtype: int64"
+ },
+ "7.2-loc": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df.loc[df[\"category\"] == \"Электроника\", [\"order_id\", \"amount\"]].head(3))\nprint(df.iloc[0:2, 0:3])",
+  "out": "    order_id  amount\n14      2054   27100\n15      2056   89800\n16      2059   93800\n   order_id  order_date customer_id\n0      2058  2026-11-01        C170\n1      2068  2026-11-01        C157"
+ },
+ "7.2-sort": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ntop = df.sort_values(\"amount\", ascending=False).head(3)\nprint(top[[\"order_id\", \"city\", \"amount\"]])",
+  "out": "     order_id     city  amount\n109      2002   Астана  165100\n84       2037   Астана  164600\n82       2043  Шымкент  164200"
+ },
+ "7.2-answer": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nm = df[\"city\"].isin([\"Алматы\", \"Астана\"]) & (df[\"category\"] == \"Электроника\") & (df[\"status\"] != \"Отменён\")\nprint(m.sum(), df.loc[m, \"amount\"].sum())\nm2 = df[\"city\"].isin([\"Алматы\", \"Астана\"]) & (df[\"category\"] == \"Электроника\")\nprint(m2.sum(), df.loc[m2, \"amount\"].sum())",
+  "out": "24 1646000\n26 1933100"
+ },
+ "7.3-vec": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ndf[\"amount_k\"] = df[\"amount\"] / 1000\ndf[\"is_cancelled\"] = df[\"status\"] == \"Отменён\"\nprint(df[[\"amount\", \"amount_k\", \"status\", \"is_cancelled\"]].head(4))\nprint(df[\"is_cancelled\"].mean().round(3))",
+  "out": "   amount  amount_k     status  is_cancelled\n0    5600       5.6  Доставлен         False\n1    6500       6.5  Доставлен         False\n2   10400      10.4    Отменён          True\n3    6100       6.1    Отменён          True\n0.117"
+ },
+ "7.3-where": {
+  "code": "import pandas as pd\nimport numpy as np\ndf = pd.read_csv(\"orders_month.csv\")\ndf[\"size\"] = np.where(df[\"amount\"] >= 30000, \"крупный\", \"обычный\")\nprint(df[\"size\"].value_counts())",
+  "out": "size\nобычный    82\nкрупный    38\nName: count, dtype: int64"
+ },
+ "7.3-cut": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ndf[\"size\"] = pd.cut(df[\"amount\"], bins=[0, 10000, 30000, float(\"inf\")], labels=[\"малый\", \"средний\", \"крупный\"], right=False)\nprint(df[\"size\"].value_counts().sort_index())",
+  "out": "size\nмалый      49\nсредний    33\nкрупный    38\nName: count, dtype: int64"
+ },
+ "7.3-str": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ndf[\"month\"] = df[\"order_date\"].str[:7]\ndf[\"city_up\"] = df[\"city\"].str.upper()\nprint(df[[\"order_date\", \"month\", \"city\", \"city_up\"]].head(3))",
+  "out": "   order_date    month     city  city_up\n0  2026-11-01  2026-11   Астана   АСТАНА\n1  2026-11-01  2026-11   Астана   АСТАНА\n2  2026-11-01  2026-11  Шымкент  ШЫМКЕНТ"
+ },
+ "7.3-apply": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ndef size(a):\n    return \"крупный\" if a >= 30000 else \"обычный\"\ndf[\"size\"] = df[\"amount\"].apply(size)\nprint(df[\"size\"].value_counts())",
+  "out": "size\nобычный    82\nкрупный    38\nName: count, dtype: int64"
+ },
+ "7.3-map": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nregion = {\"Алматы\": \"юг\", \"Шымкент\": \"юг\", \"Астана\": \"север\", \"Караганда\": \"центр\"}\ndf[\"region\"] = df[\"city\"].map(region)\nprint(df[\"region\"].value_counts())",
+  "out": "region\nюг       63\nсевер    45\nцентр    12\nName: count, dtype: int64"
+ },
+ "7.3-timing": {
+  "code": "import time\nimport pandas as pd\nimport numpy as np\ns = pd.Series(np.arange(1_000_000))\nt = time.perf_counter(); a = s * 1.1; t1 = time.perf_counter() - t\nt = time.perf_counter(); b = s.apply(lambda x: x * 1.1); t2 = time.perf_counter() - t\nprint(f\"векторно: {t1:.3f} с, apply: {t2:.3f} с, медленнее в {t2 / t1:.0f} раз\")",
+  "out": "векторно: 0.004 с, apply: 0.275 с, медленнее в 65 раз"
+ },
+ "7.3-answer": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ndf[\"fee\"] = (df[\"amount\"] * 0.03).round()\nvalid = df[df[\"status\"] != \"Отменён\"]\nprint(valid[\"fee\"].sum(), df[\"fee\"].sum())",
+  "out": "92061.0 106362.0"
+ },
+ "7.4-sum": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"]\nprint(valid.groupby(\"city\")[\"amount\"].sum().sort_values(ascending=False))",
+  "out": "city\nАлматы       1275900\nАстана        907400\nШымкент       611300\nКараганда     274100\nName: amount, dtype: int64"
+ },
+ "7.4-agg": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"]\nreport = valid.groupby(\"city\").agg(\n    orders=(\"order_id\", \"count\"),\n    revenue=(\"amount\", \"sum\"),\n    avg_check=(\"amount\", \"mean\"),\n    customers=(\"customer_id\", \"nunique\"),\n).round(0).sort_values(\"revenue\", ascending=False)\nprint(report)",
+  "out": "           orders  revenue  avg_check  customers\ncity                                            \nАлматы         39  1275900    32715.0         28\nАстана         36   907400    25206.0         27\nШымкент        20   611300    30565.0         19\nКараганда      11   274100    24918.0         10"
+ },
+ "7.4-two": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nt = df.groupby([\"city\", \"status\"]).size()\nprint(t.head(6))",
+  "out": "city    status   \nАлматы  В пути        5\n        Доставлен    34\n        Отменён       2\nАстана  В пути        1\n        Доставлен    35\n        Отменён       9\ndtype: int64"
+ },
+ "7.4-reset": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nr = df.groupby(\"category\", as_index=False)[\"amount\"].sum()\nprint(r)\nprint(r.columns.tolist())",
+  "out": "      category   amount\n0          Дом   415900\n1        Книги   159000\n2       Одежда   474000\n3  Электроника  2496500\n['category', 'amount']"
+ },
+ "7.4-having": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nper_customer = df.groupby(\"customer_id\")[\"order_id\"].count()\nloyal = per_customer[per_customer >= 4]\nprint(len(per_customer), len(loyal))\nprint(loyal.sort_values(ascending=False).head())",
+  "out": "57 6\ncustomer_id\nC152    5\nC150    5\nC131    4\nC100    4\nC143    4\nName: order_id, dtype: int64"
+ },
+ "7.4-share": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"].copy()\nby_city = valid.groupby(\"city\")[\"amount\"].sum()\nprint((by_city / by_city.sum() * 100).round(1).sort_values(ascending=False))",
+  "out": "city\nАлматы       41.6\nАстана       29.6\nШымкент      19.9\nКараганда     8.9\nName: amount, dtype: float64"
+ },
+ "7.4-answer": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"]\nprint(valid.groupby(\"category\")[\"amount\"].mean().round(0).sort_values(ascending=False))\nprint(df.groupby(\"category\")[\"amount\"].mean().round(0).sort_values(ascending=False))",
+  "out": "category\nЭлектроника    69044.0\nОдежда         15160.0\nДом            12767.0\nКниги           6164.0\nName: amount, dtype: float64\ncategory\nЭлектроника    73426.0\nОдежда         15800.0\nДом            13863.0\nКниги           6115.0\nName: amount, dtype: float64"
+ },
+ "7.5-inner": {
+  "code": "import pandas as pd\norders = pd.read_csv(\"orders_month.csv\")\ncustomers = pd.read_csv(\"customers_month.csv\")\nm = orders.merge(customers, on=\"customer_id\")\nprint(len(orders), len(customers), len(m))\nprint(m[[\"order_id\", \"customer_id\", \"amount\", \"segment\"]].head(3))",
+  "out": "120 54 112\n   order_id customer_id  amount     segment\n0      2058        C170    5600      спящий\n1      2068        C157    6500  постоянный\n2      2076        C115   10400  постоянный"
+ },
+ "7.5-left": {
+  "code": "import pandas as pd\norders = pd.read_csv(\"orders_month.csv\")\ncustomers = pd.read_csv(\"customers_month.csv\")\nm = orders.merge(customers, on=\"customer_id\", how=\"left\", indicator=True)\nprint(len(m))\nprint(m[\"_merge\"].value_counts())\nprint(m.loc[m[\"_merge\"] == \"left_only\", [\"order_id\", \"customer_id\", \"amount\"]])",
+  "out": "120\n_merge\nboth          112\nleft_only       8\nright_only      0\nName: count, dtype: int64\n     order_id customer_id  amount\n28       2087        C102    6600\n46       2009        C100   15000\n60       2092        C100   23000\n76       2079        C103    7100\n96       2008        C102    6900\n97       2026        C103  142600\n105      2084        C100    4900\n106      2088        C100   11600"
+ },
+ "7.5-segment": {
+  "code": "import pandas as pd\norders = pd.read_csv(\"orders_month.csv\")\ncustomers = pd.read_csv(\"customers_month.csv\")\nm = orders.merge(customers, on=\"customer_id\", how=\"left\")\nvalid = m[m[\"status\"] != \"Отменён\"]\nprint(valid.groupby(\"segment\", dropna=False)[\"amount\"].agg([\"count\", \"sum\"]))",
+  "out": "            count      sum\nsegment                   \nновый          14   407800\nпостоянный     61  1720700\nспящий         23   722500\nNaN             8   217700"
+ },
+ "7.5-explode": {
+  "code": "import pandas as pd\norders = pd.read_csv(\"orders_nov.csv\")\nitems = pd.read_csv(\"order_items.csv\")\nm = orders.merge(items, on=\"order_id\")\nprint(len(orders), len(items), len(m))\nprint(orders[\"amount\"].sum(), m[\"amount\"].sum(), (m[\"qty\"] * m[\"price\"]).sum())",
+  "out": "14 18 18\n423000 770300 376200"
+ },
+ "7.5-validate": {
+  "code": "import pandas as pd\norders = pd.read_csv(\"orders_nov.csv\")\nitems = pd.read_csv(\"order_items.csv\")\nm = orders.merge(items, on=\"order_id\", validate=\"one_to_one\")",
+  "out": "Traceback (most recent call last):\n  File \"<ячейка>\", line 4, in <module>\n    m = orders.merge(items, on=\"order_id\", validate=\"one_to_one\")\npandas.errors.MergeError: Merge keys are not unique in right dataset; not a one-to-one merge\nDuplicates in right:\n  order_id\n     1001\n     1003\n     1004\n     1004\n     1005 ...",
+  "error": true
+ },
+ "7.5-concat": {
+  "code": "import pandas as pd\nnov = pd.read_csv(\"orders_nov.csv\")\nfirst = nov[nov[\"order_date\"] < \"2026-11-16\"]\nsecond = nov[nov[\"order_date\"] >= \"2026-11-16\"]\nboth = pd.concat([first, second], ignore_index=True)\nprint(len(first), len(second), len(both))",
+  "out": "10 4 14"
+ },
+ "7.5-answer": {
+  "code": "import pandas as pd\norders = pd.read_csv(\"orders_month.csv\")\ncustomers = pd.read_csv(\"customers_month.csv\")\nm = orders.merge(customers, on=\"customer_id\", how=\"left\")\nvalid = m[m[\"status\"] != \"Отменён\"]\nprint(valid.loc[valid[\"subscribed\"] == True, \"amount\"].sum())\nprint(m.loc[m[\"subscribed\"] == True, \"amount\"].sum())\nmi = orders.merge(customers, on=\"customer_id\")\nprint(mi.loc[(mi[\"status\"] != \"Отменён\") & (mi[\"subscribed\"] == True), \"amount\"].sum())",
+  "out": "1717200\n2082400\n1717200"
+ },
+ "7.6-pivot": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"]\np = valid.pivot_table(index=\"city\", columns=\"category\", values=\"amount\", aggfunc=\"sum\", fill_value=0)\nprint(p)",
+  "out": "category      Дом  Книги  Одежда  Электроника\ncity                                         \nАлматы      79400  32200  138500      1025800\nАстана     171800  49900   65500       620200\nКараганда   28000  31800   74200       140100\nШымкент     65500  21700  100800       423300"
+ },
+ "7.6-margins": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\np = df.pivot_table(index=\"city\", columns=\"status\", values=\"order_id\", aggfunc=\"count\", fill_value=0, margins=True, margins_name=\"Итого\")\nprint(p)",
+  "out": "status     В пути  Доставлен  Отменён  Итого\ncity                                        \nАлматы          5         34        2     41\nАстана          1         35        9     45\nКараганда       0         11        1     12\nШымкент         1         19        2     22\nИтого           7         99       14    120"
+ },
+ "7.6-share": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\np = df.pivot_table(index=\"city\", columns=\"status\", values=\"order_id\", aggfunc=\"count\", fill_value=0)\nprint((p.div(p.sum(axis=1), axis=0) * 100).round(1))",
+  "out": "status     В пути  Доставлен  Отменён\ncity                                 \nАлматы       12.2       82.9      4.9\nАстана        2.2       77.8     20.0\nКараганда     0.0       91.7      8.3\nШымкент       4.5       86.4      9.1"
+ },
+ "7.6-melt": {
+  "code": "import pandas as pd\nplan = pd.DataFrame({\"city\": [\"Алматы\", \"Астана\"], \"2026-11\": [1200000, 950000], \"2026-12\": [1400000, 1100000]})\nprint(plan)\nlong = plan.melt(id_vars=\"city\", var_name=\"month\", value_name=\"plan\")\nprint(long)",
+  "out": "     city  2026-11  2026-12\n0  Алматы  1200000  1400000\n1  Астана   950000  1100000\n     city    month     plan\n0  Алматы  2026-11  1200000\n1  Астана  2026-11   950000\n2  Алматы  2026-12  1400000\n3  Астана  2026-12  1100000"
+ },
+ "7.6-answer": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"]\np = valid.pivot_table(index=\"city\", columns=\"category\", values=\"amount\", aggfunc=\"sum\", fill_value=0)\nprint(p.loc[\"Шымкент\", \"Электроника\"])\np2 = df.pivot_table(index=\"city\", columns=\"category\", values=\"amount\", aggfunc=\"sum\", fill_value=0)\nprint(p2.loc[\"Шымкент\", \"Электроника\"])",
+  "out": "423300\n423300"
+ },
+ "7.7-todt": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nprint(df[\"order_date\"].dtype)\ndf[\"order_date\"] = pd.to_datetime(df[\"order_date\"])\nprint(df[\"order_date\"].dtype)\nprint(df[\"order_date\"].min(), df[\"order_date\"].max())",
+  "out": "str\ndatetime64[us]\n2026-11-01 00:00:00 2026-11-30 00:00:00"
+ },
+ "7.7-dt": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\", parse_dates=[\"order_date\"])\ndf[\"day\"] = df[\"order_date\"].dt.day\ndf[\"weekday\"] = df[\"order_date\"].dt.dayofweek + 1\ndf[\"week\"] = df[\"order_date\"].dt.to_period(\"W\").dt.start_time\nprint(df[[\"order_date\", \"day\", \"weekday\", \"week\"]].head(3))",
+  "out": "  order_date  day  weekday       week\n0 2026-11-01    1        7 2026-10-26\n1 2026-11-01    1        7 2026-10-26\n2 2026-11-01    1        7 2026-10-26"
+ },
+ "7.7-weekly": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\", parse_dates=[\"order_date\"])\nvalid = df[df[\"status\"] != \"Отменён\"]\nweekly = valid.groupby(valid[\"order_date\"].dt.to_period(\"W\"))[\"amount\"].sum()\nprint(weekly)",
+  "out": "order_date\n2026-10-26/2026-11-01     64200\n2026-11-02/2026-11-08    818400\n2026-11-09/2026-11-15    579400\n2026-11-16/2026-11-22    812700\n2026-11-23/2026-11-29    768400\n2026-11-30/2026-12-06     25600\nFreq: W-SUN, Name: amount, dtype: int64"
+ },
+ "7.7-resample": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\", parse_dates=[\"order_date\"])\nvalid = df[df[\"status\"] != \"Отменён\"]\ndaily = valid.set_index(\"order_date\")[\"amount\"].resample(\"D\").sum()\nprint(len(daily), (daily == 0).sum())\nprint(daily.head(7))\nprint(daily.rolling(7).mean().round(0).tail(3))",
+  "out": "30 0\norder_date\n2026-11-01     64200\n2026-11-02     26900\n2026-11-03    253800\n2026-11-04     79600\n2026-11-05    158500\n2026-11-06     30500\n2026-11-07    119500\nFreq: D, Name: amount, dtype: int64\norder_date\n2026-11-28    108386.0\n2026-11-29    109771.0\n2026-11-30    103800.0\nFreq: D, Name: amount, dtype: float64"
+ },
+ "7.7-dayfirst": {
+  "code": "import pandas as pd\ns = pd.Series([\"04.11.2026\", \"23.11.2026\"])\nprint(pd.to_datetime(s, format=\"%d.%m.%Y\"))",
+  "out": "0   2026-11-04\n1   2026-11-23\ndtype: datetime64[us]"
+ },
+ "7.7-ambig": {
+  "code": "import pandas as pd\nprint(pd.to_datetime(\"04.11.2026\"))\nprint(pd.to_datetime(\"04.11.2026\", dayfirst=True))",
+  "out": "2026-04-11 00:00:00\n2026-11-04 00:00:00"
+ },
+ "7.7-range": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\", parse_dates=[\"order_date\"])\nvalid = df[df[\"status\"] != \"Отменён\"]\nlast_week = valid[(valid[\"order_date\"] >= \"2026-11-24\") & (valid[\"order_date\"] < \"2026-12-01\")]\nprint(len(last_week), last_week[\"amount\"].sum())",
+  "out": "24 726600"
+ },
+ "7.7-answer": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\", parse_dates=[\"order_date\"])\nvalid = df[df[\"status\"] != \"Отменён\"]\nby_wd = valid.groupby(valid[\"order_date\"].dt.dayofweek + 1)[\"amount\"].sum()\nprint(by_wd)",
+  "out": "order_date\n1    236200\n2    691100\n3    399700\n4    421900\n5    276000\n6    325800\n7    718000\nName: amount, dtype: int64"
+ },
+ "7.8-isna": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dec.csv\")\nprint(df)\nprint(df.isna().sum())",
+  "out": "   order_id       city  amount promo_code  delivery_days  rating\n0      3001     Алматы   25400   WINTER10            2.0     5.0\n1      3002     Астана    8900        NaN            3.0     NaN\n2      3003    Шымкент   41200        NaN            NaN     NaN\n3      3004     Алматы   15600   WINTER10            1.0     4.0\n4      3005  Караганда    7300        NaN            4.0     3.0\n5      3006     Астана   62000       VIP5            2.0     NaN\n6      3007     Алматы   11900        NaN            NaN     NaN\n7      3008    Шымкент   19800        NaN            3.0     5.0\norder_id         0\ncity             0\namount           0\npromo_code       5\ndelivery_days    2\nrating           4\ndtype: int64"
+ },
+ "7.8-mean": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dec.csv\")\nprint(df[\"rating\"].count(), len(df))\nprint(df[\"rating\"].mean())\nprint(df[\"rating\"].fillna(0).mean())",
+  "out": "4 8\n4.25\n2.125"
+ },
+ "7.8-fill": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dec.csv\")\ndf[\"promo_code\"] = df[\"promo_code\"].fillna(\"без промокода\")\nprint(df[\"promo_code\"].value_counts())",
+  "out": "promo_code\nбез промокода    5\nWINTER10         2\nVIP5             1\nName: count, dtype: int64"
+ },
+ "7.8-drop": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dec.csv\")\ndelivered = df.dropna(subset=[\"delivery_days\"])\nprint(len(df), len(delivered))\nprint(delivered[\"delivery_days\"].mean())",
+  "out": "8 6\n2.5"
+ },
+ "7.8-flag": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dec.csv\")\ndf[\"in_transit\"] = df[\"delivery_days\"].isna()\ndf[\"has_rating\"] = df[\"rating\"].notna()\nprint(df[[\"order_id\", \"in_transit\", \"has_rating\"]])\nprint(df[\"has_rating\"].mean())",
+  "out": "   order_id  in_transit  has_rating\n0      3001       False        True\n1      3002       False       False\n2      3003        True       False\n3      3004       False        True\n4      3005       False        True\n5      3006       False       False\n6      3007        True       False\n7      3008       False        True\n0.5"
+ },
+ "7.8-status": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dirty.csv\", sep=\";\")\nprint(df[\"status\"].isna().sum())\nprint(df[df[\"status\"].isna()][[\"order_id\", \"amount\", \"status\"]])",
+  "out": "2\n    order_id amount status\n1       2031   7800    NaN\n57      2012  25700    NaN"
+ },
+ "7.9-dups": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dirty.csv\", sep=\";\")\nprint(len(df), df.duplicated().sum())\ndf = df.drop_duplicates()\nprint(len(df), df[\"order_id\"].nunique())",
+  "out": "125 4\n121 120"
+ },
+ "7.9-conflict": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dirty.csv\", sep=\";\").drop_duplicates()\nsame_id = df[df[\"order_id\"].duplicated(keep=False)]\nprint(same_id)",
+  "out": "     order_id  order_date customer_id    city     category  amount     status\n58       2094  14.11.2026        C138  Алматы  Электроника  311000  Доставлен\n120      2094  14.11.2026        C138  Алматы  Электроника   31100  Доставлен"
+ },
+ "7.9-amount": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dirty.csv\", sep=\";\")\nbad = df[~df[\"amount\"].str.isdigit()]\nprint(bad[[\"order_id\", \"amount\"]])\ndf[\"amount\"] = df[\"amount\"].str.replace(\"₸\", \"\").str.strip().astype(int)\nprint(df[\"amount\"].dtype)",
+  "out": "     order_id    amount\n69       2082   32800 ₸\n78       2026  142600 ₸\n107      2035    4800 ₸\nint64"
+ },
+ "7.9-city": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_dirty.csv\", sep=\";\")\nprint(df[\"city\"].value_counts())\ndf[\"city\"] = df[\"city\"].str.strip().str.title().replace({\"Нур-Султан\": \"Астана\"})\nprint(df[\"city\"].value_counts())",
+  "out": "city\nАлматы        36\nАстана        34\nШымкент       24\nКараганда     11\nАСТАНА         5\nАстана         4\n Алматы        3\nНур-Султан     3\nАлматы         2\nалматы         2\nКараганда      1\nName: count, dtype: int64\ncity\nАстана       46\nАлматы       43\nШымкент      24\nКараганда    12\nName: count, dtype: int64"
+ },
+ "7.9-pipeline": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_dirty.csv\", sep=\";\")\nrows_raw = len(df)\ndf = df.drop_duplicates()                                         # 1. полные повторы\ndf[\"amount\"] = df[\"amount\"].str.replace(\"₸\", \"\").str.strip().astype(int)   # 2. суммы\ndf[\"city\"] = df[\"city\"].str.strip().str.title().replace({\"Нур-Султан\": \"Астана\"})  # 3. города\ndf[\"order_date\"] = pd.to_datetime(df[\"order_date\"], format=\"%d.%m.%Y\")  # 4. даты\nconflict = df[df[\"order_id\"].duplicated(keep=False)]\ndf = df.drop(conflict[\"amount\"].idxmax())                         # 5. конфликт: сумма ×10 — ошибка\nprint(rows_raw, \"→\", len(df), \"строк,\", df[\"order_id\"].nunique(), \"заказов\")\nrevenue = df.loc[df[\"status\"].isin([\"Доставлен\", \"В пути\"]), \"amount\"].sum()\nprint(\"выручка:\", revenue, \"| статус неизвестен:\", df[\"status\"].isna().sum())",
+  "out": "125 → 120 строк, 120 заказов\nвыручка: 3035200 | статус неизвестен: 2"
+ },
+ "7.10-iqr": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nq1, q3 = df[\"amount\"].quantile([0.25, 0.75])\niqr = q3 - q1\nupper = q3 + 1.5 * iqr\nout = df[df[\"amount\"] > upper]\nprint(q1, q3, upper)\nprint(len(out), out[\"category\"].value_counts().to_dict())",
+  "out": "6425.0 33250.0 73487.5\n14 {'Электроника': 14}"
+ },
+ "7.10-bycat": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ng = df.groupby(\"category\")[\"amount\"]\nq1 = g.transform(lambda s: s.quantile(0.25))\nq3 = g.transform(lambda s: s.quantile(0.75))\ndf[\"outlier\"] = df[\"amount\"] > q3 + 1.5 * (q3 - q1)\nprint(df.groupby(\"category\")[\"outlier\"].sum())\nprint(df.loc[df[\"outlier\"], [\"order_id\", \"category\", \"amount\"]].sort_values(\"amount\", ascending=False))",
+  "out": "category\nДом            1\nКниги          1\nОдежда         0\nЭлектроника    0\nName: outlier, dtype: int64\n     order_id category  amount\n118      2019      Дом   38800\n102      2102    Книги   14100"
+ },
+ "7.10-clip": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ncap = df[\"amount\"].quantile(0.95)\nprint(round(cap))\nprint(round(df[\"amount\"].mean()), round(df[\"amount\"].clip(upper=cap).mean()), round(df[\"amount\"].median()))",
+  "out": "121200\n29545 28274 14000"
+ },
+ "7.10-share": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"]\ntop = valid.nlargest(10, \"amount\")\nprint(top[\"amount\"].sum(), valid[\"amount\"].sum(), round(top[\"amount\"].sum() / valid[\"amount\"].sum() * 100, 1))",
+  "out": "1203600 3068700 39.2"
+ },
+ "7.11-profile": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\", parse_dates=[\"order_date\"])\nprint(\"Строк и столбцов:\", df.shape)\nprint(\"Период:\", df[\"order_date\"].min().date(), \"—\", df[\"order_date\"].max().date())\nprint(\"Пропусков:\", int(df.isna().sum().sum()), \"| полных повторов:\", int(df.duplicated().sum()))\nprint(\"Уникальных заказов:\", df[\"order_id\"].nunique(), \"| клиентов:\", df[\"customer_id\"].nunique())\nfor col in [\"city\", \"category\", \"status\"]:\n    print(col, df[col].value_counts().to_dict())",
+  "out": "Строк и столбцов: (120, 7)\nПериод: 2026-11-01 — 2026-11-30\nПропусков: 0 | полных повторов: 0\nУникальных заказов: 120 | клиентов: 57\ncity {'Астана': 45, 'Алматы': 41, 'Шымкент': 22, 'Караганда': 12}\ncategory {'Электроника': 34, 'Одежда': 30, 'Дом': 30, 'Книги': 26}\nstatus {'Доставлен': 99, 'Отменён': 14, 'В пути': 7}"
+ },
+ "7.11-findings": {
+  "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\nvalid = df[df[\"status\"] != \"Отменён\"]\nby_cat = valid.groupby(\"category\")[\"amount\"].sum()\nshare = (by_cat / by_cat.sum() * 100).round(1).sort_values(ascending=False)\nprint(share)\ncancel = df.groupby(\"city\")[\"status\"].apply(lambda s: (s == \"Отменён\").mean() * 100).round(1)\nprint(cancel.sort_values(ascending=False))",
+  "out": "category\nЭлектроника    72.0\nОдежда         12.4\nДом            11.2\nКниги           4.4\nName: amount, dtype: float64\ncity\nАстана       20.0\nШымкент       9.1\nКараганда     8.3\nАлматы        4.9\nName: status, dtype: float64"
+ },
+ "7.13-tosql": {
+  "code": "import sqlite3\nimport pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ncon = sqlite3.connect(\":memory:\")\ndf.to_sql(\"orders\", con, index=False)\nprint(pd.read_sql_query(\"SELECT COUNT(*) AS n, SUM(amount) AS total FROM orders\", con))",
+  "out": "     n    total\n0  120  3545400"
+ },
+ "7.13-query": {
+  "code": "import sqlite3\nimport pandas as pd\ncon = sqlite3.connect(\":memory:\")\npd.read_csv(\"orders_month.csv\").to_sql(\"orders\", con, index=False)\nq = \"\"\"\nSELECT city, COUNT(*) AS orders, SUM(amount) AS revenue\nFROM orders\nWHERE status <> 'Отменён'\nGROUP BY city\nORDER BY revenue DESC\n\"\"\"\nres = pd.read_sql_query(q, con)\nprint(res)\nprint(type(res))",
+  "out": "        city  orders  revenue\n0     Алматы      39  1275900\n1     Астана      36   907400\n2    Шымкент      20   611300\n3  Караганда      11   274100\n<class 'pandas.DataFrame'>"
+ },
+ "7.13-same": {
+  "code": "import sqlite3\nimport pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ncon = sqlite3.connect(\":memory:\")\ndf.to_sql(\"orders\", con, index=False)\nsql = pd.read_sql_query(\"SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city ORDER BY city\", con)\npan = df[df[\"status\"] != \"Отменён\"].groupby(\"city\", as_index=False)[\"amount\"].sum().rename(columns={\"amount\": \"revenue\"})\nprint(sql.equals(pan))",
+  "out": "True"
+ },
+ "7.13-params": {
+  "code": "import sqlite3\nimport pandas as pd\ncon = sqlite3.connect(\":memory:\")\npd.read_csv(\"orders_month.csv\").to_sql(\"orders\", con, index=False)\ncity = \"Шымкент\"\nprint(pd.read_sql_query(\"SELECT COUNT(*) AS n FROM orders WHERE city = ?\", con, params=(city,)))",
+  "out": "    n\n0  22"
+ },
+ "7.14-solution": {
+  "code": "import pandas as pd\n\n# 1. Загрузка и паспорт\norders = pd.read_csv(\"orders_month.csv\", parse_dates=[\"order_date\"])\ncustomers = pd.read_csv(\"customers_month.csv\")\nprint(orders.shape, orders[\"order_date\"].min().date(), \"—\", orders[\"order_date\"].max().date(),\n      \"| пропусков:\", int(orders.isna().sum().sum()), \"| повторов:\", int(orders.duplicated().sum()))\nvalid = orders[orders[\"status\"] != \"Отменён\"]   # выручка — без отмен (определение отчёта)\n\n# 2. Сильнейшая полная неделя (крайние недели месяца неполные — исключаем)\nweekly = valid.groupby(valid[\"order_date\"].dt.to_period(\"W\"))[\"amount\"].sum()\nfull = weekly.iloc[1:-1]\nprint(\"Лучшая полная неделя:\", full.idxmax(), full.max())\n\n# 3. Доля отмен в Астане, %\nastana = orders[orders[\"city\"] == \"Астана\"]\nprint(\"Отмены в Астане, %:\", round((astana[\"status\"] == \"Отменён\").mean() * 100, 1))\n\n# 4. Доля выручки повторных клиентов (2+ неотменённых заказа), %\nper_customer = valid.groupby(\"customer_id\")[\"order_id\"].count()\nrepeat_ids = per_customer[per_customer >= 2].index\nprint(\"Выручка повторных, %:\", round(valid.loc[valid[\"customer_id\"].isin(repeat_ids), \"amount\"].sum() / valid[\"amount\"].sum() * 100, 1))\n\n# 5. Выручка сегмента «постоянный» (left merge — заказы не теряем)\nm = valid.merge(customers, on=\"customer_id\", how=\"left\", validate=\"many_to_one\")\nprint(\"Сегмент «постоянный»:\", m.loc[m[\"segment\"] == \"постоянный\", \"amount\"].sum(), \"| без сегмента:\", m[\"segment\"].isna().sum(), \"заказов\")\n\n# 6. Медиана электроники и доля 10 крупнейших заказов, %\nprint(\"Медиана электроники:\", valid.loc[valid[\"category\"] == \"Электроника\", \"amount\"].median())\nprint(\"Доля топ-10 заказов, %:\", round(valid.nlargest(10, \"amount\")[\"amount\"].sum() / valid[\"amount\"].sum() * 100, 1))",
+  "out": "(120, 7) 2026-11-01 — 2026-11-30 | пропусков: 0 | повторов: 0\nЛучшая полная неделя: 2026-11-02/2026-11-08 818400\nОтмены в Астане, %: 20.0\nВыручка повторных, %: 77.6\nСегмент «постоянный»: 1720700 | без сегмента: 8 заказов\nМедиана электроники: 58150.0\nДоля топ-10 заказов, %: 39.2"
+ },
+ "9.9-solution": {
+  "code": "import pandas as pd\n\nev = pd.read_csv(\"events.csv\", parse_dates=[\"event_date\"])\nusers = pd.read_csv(\"users.csv\", parse_dates=[\"signup_date\"])\n\n# 1. Воронка ноября в пользователях\nnov = ev[(ev[\"event_date\"] >= \"2026-11-01\") & (ev[\"event_date\"] < \"2026-12-01\")]\nfunnel = nov.groupby(\"event\")[\"user_id\"].nunique().reindex([\"visit\", \"view_item\", \"add_to_cart\", \"purchase\"])\nprint(funnel)\nprint(\"Конверсия визит → покупка, %:\", round(funnel[\"purchase\"] / funnel[\"visit\"] * 100, 1))\n\n# 2. Удержание недели 1 по всем пользователям\nm = ev.merge(users, on=\"user_id\", how=\"left\", validate=\"many_to_one\")\nm[\"week_n\"] = (m[\"event_date\"] - m[\"signup_date\"]).dt.days // 7\nprint(\"Удержание недели 1, %:\", round(m.loc[m[\"week_n\"] == 1, \"user_id\"].nunique() / users[\"user_id\"].nunique() * 100, 1))\n\n# 3. Конверсия по каналам за ноябрь\nnm = nov.merge(users, on=\"user_id\")\nby = nm.groupby(\"channel\").apply(lambda g: g.loc[g[\"event\"] == \"purchase\", \"user_id\"].nunique() / g.loc[g[\"event\"] == \"visit\", \"user_id\"].nunique() * 100, include_groups=False)\nprint(by.round(1).sort_values())",
+  "out": "event\nvisit          395\nview_item      358\nadd_to_cart    228\npurchase       126\nName: user_id, dtype: int64\nКонверсия визит → покупка, %: 31.9\nУдержание недели 1, %: 59.0\nchannel\ninstagram    16.9\ngoogle       34.7\nreferral     39.1\norganic      42.3\ndtype: float64"
+ },
+ "10.4-conv": {
+  "code": "import pandas as pd\nfrom math import sqrt, erfc\n\nab = pd.read_csv(\"ab_test.csv\")\ng = ab.groupby(\"group\")[\"converted\"].agg([\"count\", \"sum\", \"mean\"])\nprint(g)\n\nnA, nB = g.loc[\"A\", \"count\"], g.loc[\"B\", \"count\"]\npA, pB = g.loc[\"A\", \"mean\"], g.loc[\"B\", \"mean\"]\np = ab[\"converted\"].mean()                      # общая доля\nse = sqrt(p * (1 - p) * (1 / nA + 1 / nB))\nz = (pB - pA) / se\np_value = erfc(abs(z) / sqrt(2))                # двусторонний p\nprint(\"разница, п. п.:\", round((pB - pA) * 100, 2))\nprint(\"z =\", round(z, 2), \" p =\", round(p_value, 4))",
+  "out": "       count  sum      mean\ngroup                      \nA       7949  796  0.100138\nB       8051  901  0.111912\nразница, п. п.: 1.18\nz = 2.42  p = 0.0156"
+ },
+ "10.4-mean": {
+  "code": "import pandas as pd\nfrom math import sqrt, erfc\n\nab = pd.read_csv(\"ab_test.csv\")\ns = ab.groupby(\"group\")[\"revenue\"].agg([\"count\", \"mean\", \"std\"])\nprint(s.round(1))\n\na, b = s.loc[\"A\"], s.loc[\"B\"]\nse = sqrt(a[\"std\"] ** 2 / a[\"count\"] + b[\"std\"] ** 2 / b[\"count\"])\nt = (b[\"mean\"] - a[\"mean\"]) / se\nprint(\"разница выручки на пользователя:\", round(b[\"mean\"] - a[\"mean\"], 1))\nprint(\"t =\", round(t, 2), \" p ≈\", round(erfc(abs(t) / sqrt(2)), 4))\n\n# Средний чек только среди купивших\nbuyers = ab[ab[\"converted\"] == 1].groupby(\"group\")[\"revenue\"].agg([\"count\", \"mean\", \"std\"])\nprint(buyers.round(0))",
+  "out": "       count    mean     std\ngroup                       \nA       7949  1499.9  5255.5\nB       8051  1683.8  5449.5\nразница выручки на пользователя: 183.9\nt = 2.17  p ≈ 0.0298\n       count     mean     std\ngroup                        \nA        796  14979.0  8601.0\nB        901  15046.0  8022.0"
+ },
+ "10.5-ci": {
+  "code": "import pandas as pd\nfrom math import sqrt\n\nab = pd.read_csv(\"ab_test.csv\")\ng = ab.groupby(\"group\")[\"converted\"].agg([\"count\", \"mean\"])\nnA, nB = g.loc[\"A\", \"count\"], g.loc[\"B\", \"count\"]\npA, pB = g.loc[\"A\", \"mean\"], g.loc[\"B\", \"mean\"]\n\ndiff = pB - pA\nse = sqrt(pA * (1 - pA) / nA + pB * (1 - pB) / nB)   # без общей доли — для интервала\nlo, hi = diff - 1.96 * se, diff + 1.96 * se\nprint(f\"разница: {diff * 100:.2f} п. п., 95% интервал: [{lo * 100:.2f}; {hi * 100:.2f}]\")\nprint(f\"относительно A: +{diff / pA * 100:.1f}%, интервал [{lo / pA * 100:.1f}%; {hi / pA * 100:.1f}%]\")",
+  "out": "разница: 1.18 п. п., 95% интервал: [0.22; 2.13]\nотносительно A: +11.8%, интервал [2.2%; 21.3%]"
+ },
+ "10.8-solution": {
+  "code": "import pandas as pd\nfrom math import sqrt, erfc\n\nab = pd.read_csv(\"ab_test.csv\")\n\n# 1. SRM: группы 50/50?\nn = ab[\"group\"].value_counts()\nexp = len(ab) / 2\nchi2 = ((n - exp) ** 2 / exp).sum()\nprint(\"размеры:\", n.to_dict(), \" хи-квадрат:\", round(chi2, 2), \"(норма < 3,84)\")\n\n# 2. Эффект по неделям — нет ли новизны\nab[\"week\"] = (ab[\"day\"] - 1) // 7 + 1\nprint(ab.pivot_table(index=\"week\", columns=\"group\", values=\"converted\", aggfunc=\"mean\").mul(100).round(2))\n\n# 3. Конверсия: разница и 95% интервал\ng = ab.groupby(\"group\")[\"converted\"].agg([\"count\", \"mean\"])\npA, pB = g.loc[\"A\", \"mean\"], g.loc[\"B\", \"mean\"]\nse = sqrt(pA * (1 - pA) / g.loc[\"A\", \"count\"] + pB * (1 - pB) / g.loc[\"B\", \"count\"])\nd = pB - pA\nprint(f\"конверсия: {pA:.2%} → {pB:.2%}, разница {d * 100:.2f} п. п., интервал [{(d - 1.96 * se) * 100:.2f}; {(d + 1.96 * se) * 100:.2f}], p = {erfc(abs(d / se) / sqrt(2)):.3f}\")\n\n# 4. Средний чек купивших — защитная метрика\nprint(ab[ab[\"converted\"] == 1].groupby(\"group\")[\"revenue\"].mean().round(0))",
+  "out": "размеры: {'B': 8051, 'A': 7949}  хи-квадрат: 0.65 (норма < 3,84)\ngroup      A      B\nweek               \n1       9.77  10.85\n2      10.25  11.54\nконверсия: 10.01% → 11.19%, разница 1.18 п. п., интервал [0.22; 2.13], p = 0.016\ngroup\nA    14979.0\nB    15046.0\nName: revenue, dtype: float64"
+ },
+ "12.5-rev-ci": {
+  "code": "import pandas as pd\nfrom math import sqrt\n\nab = pd.read_csv(\"ab_test.csv\")\ns = ab.groupby(\"group\")[\"revenue\"].agg([\"count\", \"mean\", \"std\"])\na, b = s.loc[\"A\"], s.loc[\"B\"]\n\ndiff = b[\"mean\"] - a[\"mean\"]\nse = sqrt(a[\"std\"] ** 2 / a[\"count\"] + b[\"std\"] ** 2 / b[\"count\"])\nprint(f\"выручка на пользователя: A {a['mean']:.1f}, B {b['mean']:.1f}, разница {diff:.1f} ₸\")\nprint(f\"95% интервал разницы: [{diff - 1.96 * se:.1f}; {diff + 1.96 * se:.1f}] ₸\")\nprint(f\"на 20 000 пользователей в месяц: от {(diff - 1.96 * se) * 20000:,.0f} до {(diff + 1.96 * se) * 20000:,.0f} ₸ выручки\")",
+  "out": "выручка на пользователя: A 1499.9, B 1683.8, разница 183.9 ₸\n95% интервал разницы: [18.0; 349.8] ₸\nна 20 000 пользователей в месяц: от 360,081 до 6,995,552 ₸ выручки"
+ }
+}

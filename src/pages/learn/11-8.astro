@@ -1,0 +1,125 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Путь данных', 'Симптом и причина', 'Часовые пояса', 'Описать проблему', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="11.8" steps={steps} minutes={30}
+  lead="Утром дашборд показывает за вчера 120 заказов, днём — 134, а в базе приложения — 137. Никто не ошибся: данные идут к отчёту по цепочке, и у каждого звена свои задержки и особенности. Аналитику не нужно строить эту цепочку — это работа инженеров данных. Но нужно понимать, где цифры могут разойтись, и уметь описать проблему так, чтобы её быстро нашли и исправили.">
+ <Fragment slot="card">
+  <div class="l118-hc"><span>приложение</span><i>→</i><span>загрузка</span><i>→</i><span>хранилище</span><i>→</i><span>дашборд</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Путь данных" title="От покупки до графика" goal="откройте все звенья" next="симптом и причина">
+  <div slot="intro" class="prose"><p>Нажимайте на звенья цепочки: что происходит и что может пойти не так.</p></div>
+  <div class="panel" style="margin-top:18px">
+   <div class="l118-pipe" id="pipe" role="group" aria-label="Путь данных"></div>
+   <div class="l118-info" id="info" aria-live="polite"><p class="mute">Выберите звено.</p></div>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Симптом и причина" title="Почему цифры разные" goal="найдите причину пяти расхождений" next="часовые пояса">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Часовые пояса" title="Чьи сутки?" goal="ответьте на два вопроса" next="описать проблему">
+  <div slot="intro" class="prose">
+   <p>Серверы и хранилища часто записывают время в UTC. Казахстан с марта 2024 года живёт в одном поясе UTC+5. Покупка в 02:00 1 декабря по Алматы — это 21:00 30 ноября по UTC. Если отчёт берёт даты по UTC, ночные покупки «уезжают» в предыдущий день, а то и месяц.</p>
+  </div>
+  <div class="l118-grid">
+   <div class="panel"><p class="ph">Покупка 1 декабря в 03:20 по Алматы. Какое число месяца по UTC?</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">До какого часа по Алматы (не включительно) покупки 1 декабря попадут в ноябрь в UTC-отчёте?</p><div id="n2"></div></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Описать проблему" title="Сообщение инженеру данных" goal="расставьте части сообщения" next="проверка">
+  <div slot="intro" class="prose"><p>«Цифры не сходятся, посмотрите» — инженер потратит день на поиск. Хорошее сообщение позволяет воспроизвести проблему за пять минут.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems, numberAnswer } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const S = [
+    { k: 'app', l: 'Приложение', d: 'Покупка записывается в базу приложения сразу. Это «источник правды» для операций, но аналитические запросы к ней тормозят работу сайта — поэтому данные копируют дальше.', r: 'Тестовые заказы сотрудников, события из офлайн-режима телефона приходят позже.' },
+    { k: 'load', l: 'Загрузка', d: '<b>Пакетная загрузка (batch)</b> — раз в сутки или час копирует новые строки (ETL/ELT). <b>Поток событий (streaming)</b> — отправляет события сразу, с задержкой в секунды.', r: 'Ночная загрузка ещё не прошла — «вчера» неполное. Повторная отправка при сбое — дубли.' },
+    { k: 'dwh', l: 'Хранилище', d: 'Хранилище данных (DWH: BigQuery, ClickHouse, Snowflake) — копия для аналитики. Здесь таблицы очищают и объединяют.', r: 'Время в UTC, разные определения в разных витринах.' },
+    { k: 'bi', l: 'Дашборд', d: 'BI-система берёт готовые таблицы и строит графики. Часто кэширует результат, чтобы не считать заново.', r: 'Кэш: дашборд показывает данные часовой давности. Фильтр по умолчанию.' },
+  ];
+  const seen = new Set<string>();
+  $('pipe').innerHTML = S.map((x, i) => `${i ? '<i aria-hidden="true">→</i>' : ''}<button type="button" class="btn ghost" data-k="${x.k}" aria-pressed="false">${x.l}</button>`).join('');
+  $('pipe').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-k]'); if (!b) return;
+    const x = S.find((s) => s.k === b.dataset.k)!; seen.add(x.k);
+    $('pipe').querySelectorAll('[data-k]').forEach((y) => y.setAttribute('aria-pressed', String(y === b)));
+    $('info').innerHTML = `<p><b>${x.l}.</b> ${x.d}</p><p><b>Где расходятся цифры:</b> ${x.r}</p>`;
+    L.goal(1, seen.size, 4);
+  });
+  L.goal(1, 0, 4);
+
+  const O = [{ v: 'lag', l: 'Задержка загрузки' }, { v: 'dup', l: 'Дубли' }, { v: 'tz', l: 'Часовой пояс' }, { v: 'cache', l: 'Кэш дашборда' }, { v: 'def', l: 'Разные определения' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Другая причина.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '11.8', exId: 'causes', label: 'Причина', options: O,
+    items: [
+      { q: 'В 7 утра за вчера 120 заказов, в 11 — 134', a: 'lag', why: W, ok: 'Загрузка ещё не завершилась или пришли поздние события.' },
+      { q: 'Одна покупка с одинаковым id записана дважды', a: 'dup', why: W, ok: 'Повторная отправка после сбоя. Защита — DISTINCT по ключу события.' },
+      { q: 'В отчёте за ноябрь есть покупки, сделанные ночью 1 декабря', a: 'tz', why: W, ok: 'Даты в UTC.' },
+      { q: 'Обновили страницу — цифра та же, хотя в базе уже новые заказы', a: 'cache', why: W, ok: 'BI показывает сохранённый результат.' },
+      { q: 'Финансы видят 2,1 млн, продукт — 2,4 млн за тот же день', a: 'def', why: W, ok: 'Разные фильтры (урок 11.4).' },
+    ],
+    success: 'Пять типичных причин — пять первых гипотез при расхождении.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  let got = 0; const g3 = () => L.goal(3, ++got, 2);
+  numberAnswer($('n1'), { lessonId: '11.8', exId: 'utc', checkLabel: 'Проверить', label: 'Число:', answer: 30, tol: 0, onSolved: g3,
+    wrong: [{ v: 1, msg: 'Это по Алматы. По UTC на 5 часов раньше: 03:20 − 5 ч = 22:20 предыдущего дня.' }],
+    success: '22:20 30 ноября по UTC — покупка попадёт в ноябрь.' });
+  numberAnswer($('n2'), { lessonId: '11.8', exId: 'hour', checkLabel: 'Проверить', label: 'Час:', unit: ':00', answer: 5, tol: 0, onSolved: g3,
+    fallback: 'Полночь UTC 1 декабря — это сколько по Алматы (UTC+5)?', success: 'Всё с 00:00 до 04:59 по Алматы — это ещё 30 ноября по UTC.' });
+  L.goal(3, 0, 2);
+
+  orderItems($('ord'), {
+    lessonId: '11.8', exId: 'report',
+    items: ['Что не так: таблица и метрика', 'С какого момента и за какой период', 'Пример: конкретные id строк или запрос, который это показывает', 'Ожидалось и получилось: числа', 'Влияние: какие отчёты и решения затронуты'],
+    why: ['Где искать.', 'Сужает поиск по времени.', 'Воспроизвести за минуту.', 'Масштаб проблемы.', 'Насколько срочно.'],
+    success: 'Хорошее сообщение = воспроизводимый пример + масштаб + срочность.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Чем пакетная загрузка отличается от потока событий?', o: ['Ничем', 'Пакетная копирует порциями по расписанию, поток — сразу по событию', 'Поток медленнее', 'Пакетная — для картинок'], a: 1,
+      e: 'Отсюда «вчерашних данных ещё нет» в 7 утра.' },
+    { q: 'Как защититься от дублей событий?', o: ['Никак', 'Считать уникальные по ключу события (COUNT DISTINCT event_id)', 'Удалить таблицу', 'Делить на два'], a: 1,
+      e: 'И сообщить инженерам, если дубли регулярные.' },
+    { q: 'Отчёт за вчера в 7 утра меньше, чем в полдень. Первая гипотеза?', o: ['Кто-то удалил заказы', 'Загрузка не завершена или поздние события', 'Ошибка SQL', 'Сезон'], a: 1,
+      e: 'Узнайте расписание загрузки — и пишите в отчёте «данные по состоянию на…».' },
+    { q: 'Что обязательно в сообщении о проблеме с данными?', o: ['Эмоции', 'Воспроизводимый пример и числа «ожидалось — получилось»', 'Только скриншот', 'Ничего'], a: 1,
+      e: 'Так проблему найдут за минуты.' },
+  ], {
+    lessonId: '11.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Путь</b>Приложение → загрузка → хранилище → дашборд.</div><div><b>Причины</b>Задержка, дубли, UTC, кэш, определения.</div><div><b>UTC+5</b>Ночь 1-го числа — ещё прошлый месяц.</div><div><b>Сообщение</b>Пример, числа, влияние.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l118-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:#dfe6ff;font-size:13px}
+ .l118-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff}.l118-hc i{font-style:normal;color:#8fb0ff}
+ .l118-pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.l118-pipe i{font-style:normal;color:var(--mute)}
+ .l118-pipe [aria-pressed="true"]{border-color:var(--co);color:var(--co)}
+ .l118-info{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--zone)}.l118-info p{margin:0 0 6px}
+ .l118-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+</style>

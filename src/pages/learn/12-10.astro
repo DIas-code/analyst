@@ -1,0 +1,134 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Грейды', 'Что требуют', 'Зарплаты', 'Свой обзор рынка', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.10" steps={steps} minutes={30}
+  lead="Где в Казахстане работают аналитики данных, что от них требуют и сколько платят? Рынок быстро меняется, поэтому в уроке два слоя. Первый — то, что меняется медленно: грейды и типичные требования. Второй — цифры с источниками и датой проверки: их нужно перепроверять самому перед поиском работы. Этому — собрать свой обзор вакансий — урок тоже учит.">
+ <Fragment slot="card">
+  <div class="l1210-hc"><span>Junior</span><i>→</i><span>Middle</span><i>→</i><span>Senior</span><i>→</i><span>Lead</span><p>Данные проверены 4 декабря 2026 года</p></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Грейды" title="Чем отличаются уровни" goal="определите грейд по описанию" next="что требуют">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Junior</b> — выполняет поставленные задачи с проверкой старшего: запросы, отчёты, дашборды.</li>
+    <li><b>Middle</b> — самостоятельно ведёт задачу от вопроса до вывода, сам выбирает метод.</li>
+    <li><b>Senior</b> — сам находит важные вопросы, отвечает за метрики направления, учит младших.</li>
+   </ul>
+   <p>Грейд определяется самостоятельностью и масштабом решений, а не годами опыта.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Что требуют" title="Типичные требования в вакансиях" goal="отметьте, что встречается чаще всего" next="зарплаты">
+  <div slot="intro" class="prose">
+   <p>По вакансиям аналитиков данных в Казахстане, просмотренным при подготовке урока (hh.kz, сайты работодателей, декабрь 2026): SQL указан почти везде; часто — Python, BI-системы, A/B-тесты и продуктовые метрики; в банках — знание предметной области и регулирования. Аналитиков нанимают финтех и банки, e-commerce и маркетплейсы, телеком, авиация, IT-компании. Удалённые вакансии встречаются, но в крупных компаниях Алматы и Астаны чаще работа в офисе или гибрид.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Зарплаты" title="Оценки расходятся — и это нормально" goal="посчитайте медиану учебной выборки" next="свой обзор рынка">
+  <div slot="intro" class="prose">
+   <p>Оценки зарплаты аналитика данных в Казахстане на 2026 год из открытых обзоров:</p>
+   <div style="overflow-x:auto"><table><thead><tr><th>Источник</th><th>Junior / старт</th><th>Как получено</th></tr></thead><tbody>
+    <tr><td><a href="https://taylor.kz/blog/analitik-dannyx-v-kazaxstane-2026-roadmap-zarplaty-i-cem-data-analyst-otlicaetsia-ot-engineer-i-scientist-2" target="_blank" rel="noopener">taylor.kz</a></td><td>275–450 тыс. ₸</td><td>36 вакансий с открытой зарплатой за 90 дней; медиана всех — 687 500 ₸</td></tr>
+    <tr><td><a href="https://academica.kz/professiya/analitik-dannyh" target="_blank" rel="noopener">academica.kz</a></td><td>400–600 тыс. ₸ на руки</td><td>собственный опрос, первый год работы</td></tr>
+    <tr><td><a href="https://zasqlpython.ru/blog/zarplata-analitika-dannyh-kazahstan-2026" target="_blank" rel="noopener">zasqlpython.ru</a></td><td>от 350 тыс. ₸</td><td>обзор; Middle — 0,8–1,1 млн ₸</td></tr>
+   </tbody></table></div>
+   <p>Почему расходятся: маленькие выборки, у части вакансий зарплата скрыта, одни считают «до вычета налогов», другие — «на руки», в одну корзину попадают разные роли. Выводы: смотрите <b>медиану</b>, а не среднее; уточняйте, «на руки» ли сумма; в Алматы и в банках обычно выше.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Учебная выборка: 7 вакансий Junior, тыс. ₸ — 300, 350, 400, 450, 500, 550, 1 200. Медиана?</p><div id="n1"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Свой обзор рынка" title="Соберите 20 вакансий" goal="расставьте шаги и отметьте выполненное" next="проверка">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+  <fieldset class="panel l1210-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт вашу таблицу не видит</legend>
+   <label class="sw"><input type="checkbox"> Таблица: компания, город, грейд, зарплата (на руки или до налогов), требования, дата</label>
+   <label class="sw"><input type="checkbox"> Посчитана частота каждого требования и медиана зарплаты</label>
+   <label class="sw"><input type="checkbox"> Найдены 2–3 навыка, которых не хватает, — и план их освоить</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems, pickMany, numberAnswer } from '../../lib/exercises';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'jr', l: 'Junior' }, { v: 'mid', l: 'Middle' }, { v: 'sr', l: 'Senior' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Посмотрите на самостоятельность и масштаб.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '12.10', exId: 'grades', label: 'Грейд', options: O,
+    items: [
+      { q: 'Пишет запросы по готовому описанию, руководитель проверяет результат', a: 'jr', why: W, ok: 'Junior.' },
+      { q: 'Получает вопрос «почему упали продажи» и сам доводит его до рекомендации', a: 'mid', why: W, ok: 'Middle.' },
+      { q: 'Предлагает систему метрик для нового направления и проверяет работу двух младших', a: 'sr', why: W, ok: 'Senior.' },
+      { q: 'Собирает дашборд по готовому макету', a: 'jr', why: W, ok: 'Junior.' },
+      { q: 'Сам проектирует и анализирует A/B-тест, защищает выводы перед продактом', a: 'mid', why: W, ok: 'Middle.' },
+    ],
+    success: 'Грейд — это самостоятельность и масштаб решений.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  pickMany($('pick'), {
+    lessonId: '12.10', exId: 'req', seed: 5,
+    items: [
+      { q: 'SQL', correct: true, why: 'Требование почти каждой вакансии.' },
+      { q: 'Python (pandas)', correct: true, why: 'Часто, особенно в продуктовой аналитике.' },
+      { q: 'BI-система: Power BI, Tableau, Looker Studio, Superset', correct: true, why: 'Дашборды — частая задача.' },
+      { q: 'A/B-тесты и продуктовые метрики', correct: true, why: 'В финтехе и e-commerce.' },
+      { q: 'Диплом именно по специальности «анализ данных»', correct: false, why: 'Обычно просят навыки и опыт, специальность — реже.' },
+    ],
+    success: 'SQL — обязательно; Python, BI и A/B — сильные плюсы.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  numberAnswer($('n1'), { lessonId: '12.10', exId: 'median', checkLabel: 'Проверить', label: 'Медиана:', unit: 'тыс. ₸', answer: 450, tol: 0, onSolved: () => L.goal(3, 1, 1),
+    wrong: [{ v: 536, msg: 'Это среднее (≈ 536). Одна вакансия на 1 200 тянет его вверх. Нужна медиана — середина упорядоченного ряда.', tol: 1 }],
+    fallback: 'Семь чисел по возрастанию — четвёртое.', success: '450 тыс. ₸. Среднее ≈ 536 — завышено одним выбросом (урок 5.2).' });
+  L.goal(3, 0, 1);
+
+  let ordered = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, (ordered ? 1 : 0) + (n === all.length ? 1 : 0), 2); P.setEx('12.10', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  orderItems($('ord'), {
+    lessonId: '12.10', exId: 'research',
+    items: ['Найти вакансии на hh.kz и сайтах компаний: «аналитик данных», «data analyst», ваш город', 'Выписать 20 вакансий в таблицу', 'Привести зарплаты к одному виду: на руки или до налогов', 'Посчитать частоту требований и медиану зарплаты', 'Сравнить со своими навыками и составить план'],
+    why: ['Разные названия — одна роль.', 'Ваши данные, а не чужой обзор.', 'Иначе сравниваете разное.', 'Медиана — устойчива к выбросам.', 'Чего не хватает — то и учить.'],
+    success: 'Ваш собственный обзор рынка — тоже аналитический проект.',
+    onSolved: () => { ordered = true; rub(); },
+  });
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему оценки зарплат в обзорах расходятся?', o: ['Кто-то врёт', 'Маленькие выборки, «на руки» против «до налогов», разные роли в одной корзине', 'Зарплат нет', 'Так всегда'], a: 1,
+      e: 'Проверяйте метод подсчёта.' },
+    { q: 'Что показательнее для зарплат по вакансиям?', o: ['Максимум', 'Медиана', 'Среднее', 'Минимум'], a: 1,
+      e: 'Несколько высоких вакансий завышают среднее.' },
+    { q: 'Чем Middle отличается от Junior?', o: ['Годами опыта', 'Самостоятельностью: ведёт задачу от вопроса до вывода', 'Знанием Python', 'Должностью руководителя'], a: 1,
+      e: 'Масштаб и самостоятельность.' },
+  ], {
+    lessonId: '12.10', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Грейды</b>Самостоятельность и масштаб.</div><div><b>Требования</b>SQL почти везде; Python, BI, A/B — плюсы.</div><div><b>Зарплаты</b>Медиана, «на руки» или нет, дата.</div><div><b>Обзор</b>20 вакансий — свой анализ рынка.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l1210-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ .l1210-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}.l1210-hc i{font-style:normal;color:#8fb0ff}
+ .l1210-hc p{width:100%;margin:8px 0 0;font-size:12px;color:#98a6d6}
+ .l1210-rub{margin-top:14px;display:grid;gap:2px}
+</style>

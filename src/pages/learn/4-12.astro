@@ -1,0 +1,155 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Общее и разное', 'Тихие различия', 'Узнать диалект', 'Перевод запроса', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.12" steps={steps} minutes={25}
+  lead="В вакансиях Казахстана чаще всего встречаются PostgreSQL, MySQL и ClickHouse — последний особенно в компаниях с большими потоками событий: маркетплейсы, банки, сервисы доставки. Основа SQL у них общая: всё, что вы изучили в разделах 3 и 4, работает везде. Различаются функции дат и строк, деление и несколько тихих правил. Это обзорный урок: таблица соответствий, главные ловушки и перевод запроса.">
+ <Fragment slot="card">
+  <table class="l412-hc">
+   <thead><tr><th></th><th>PostgreSQL</th><th>MySQL</th><th>ClickHouse</th></tr></thead>
+   <tbody>
+    <tr><td>начало месяца</td><td>DATE_TRUNC</td><td>DATE_FORMAT</td><td>toStartOfMonth</td></tr>
+    <tr><td>7 / 2</td><td>3</td><td>3.5000</td><td>3.5</td></tr>
+   </tbody>
+  </table>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Общее и разное" title="Что переносится без изменений" goal="изучите таблицу соответствий" next="тихие различия">
+  <div slot="intro" class="prose">
+   <p>SELECT, WHERE, GROUP BY, HAVING, ORDER BY, JOIN, UNION ALL, подзапросы, CTE и оконные функции — общие (в MySQL окна и CTE есть с версии 8.0). Отличаются в основном функции. Таблица ниже — шпаргалка; запоминать её не нужно, нужно знать, что такие различия есть, и проверять по документации конкретной базы.</p>
+  </div>
+  <div class="l412-wrap" tabindex="0" role="region" aria-label="Таблица соответствий функций">
+   <table class="l412-t">
+    <thead><tr><th>Задача</th><th>PostgreSQL</th><th>MySQL</th><th>ClickHouse</th></tr></thead>
+    <tbody>
+     <tr><td>Начало месяца</td><td><code>DATE_TRUNC('month', d)</code></td><td><code>DATE_FORMAT(d, '%Y-%m-01')</code></td><td><code>toStartOfMonth(d)</code></td></tr>
+     <tr><td>Понедельник недели</td><td><code>DATE_TRUNC('week', d)</code></td><td>выражение через <code>WEEKDAY(d)</code></td><td><code>toMonday(d)</code></td></tr>
+     <tr><td>Месяц из даты</td><td><code>EXTRACT(MONTH FROM d)</code></td><td><code>MONTH(d)</code></td><td><code>toMonth(d)</code></td></tr>
+     <tr><td>Дней между датами</td><td><code>d2 - d1</code></td><td><code>DATEDIFF(d2, d1)</code></td><td><code>dateDiff('day', d1, d2)</code></td></tr>
+     <tr><td>Склеить строки</td><td><code>a || b</code></td><td><code>CONCAT(a, b)</code></td><td><code>a || b</code>, <code>concat(a, b)</code></td></tr>
+     <tr><td>Если — то — иначе</td><td><code>CASE WHEN … END</code></td><td><code>CASE</code>, <code>IF(c, a, b)</code></td><td><code>CASE</code>, <code>if(c, a, b)</code></td></tr>
+     <tr><td>Замена NULL</td><td><code>COALESCE</code></td><td><code>COALESCE</code>, <code>IFNULL</code></td><td><code>COALESCE</code>, <code>ifNull</code></td></tr>
+     <tr><td>Счёт по условию</td><td><code>COUNT(*) FILTER (WHERE c)</code></td><td><code>SUM(CASE WHEN c THEN 1 ELSE 0 END)</code></td><td><code>countIf(c)</code></td></tr>
+     <tr><td>Уникальные</td><td><code>COUNT(DISTINCT x)</code></td><td><code>COUNT(DISTINCT x)</code></td><td><code>uniqExact(x)</code>; <code>uniq(x)</code> — приблизительно</td></tr>
+     <tr><td>Имя с пробелом</td><td><code>"имя столбца"</code></td><td><code>`имя столбца`</code></td><td><code>`имя`</code> или <code>"имя"</code></td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="note">Всё, что общее для трёх баз, работает и в учебной базе этого сайта. Функции из столбцов MySQL и ClickHouse здесь не выполнятся.</p>
+  <div class="actions" style="margin-top:14px"><button class="primary" type="button" id="seen1">Таблицу изучил(а)</button></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Тихие различия" title="Один запрос — разные ответы" goal="отметьте верные утверждения" next="узнать диалект">
+  <div slot="intro" class="prose">
+   <p>Опаснее всего не разные названия функций — там база выдаст ошибку. Опасны правила, из-за которых один и тот же текст запроса даёт разный результат:</p>
+   <ul>
+    <li><b>Деление.</b> В PostgreSQL <code class="i">7 / 2 = 3</code> (урок 3.7), в MySQL и ClickHouse — 3,5. Целое деление там — <code class="i">DIV</code> и <code class="i">intDiv</code>.</li>
+    <li><b>Регистр текста.</b> В MySQL при обычных настройках сравнение не различает регистр: <code class="i">'алматы' = 'Алматы'</code> — истина. В PostgreSQL и ClickHouse — ложь.</li>
+    <li><b>LEFT JOIN в ClickHouse.</b> При настройках по умолчанию у строк без пары вместо NULL подставляются значения по умолчанию: 0 и пустая строка. Поиск «WHERE … IS NULL» из урока 4.2 там ничего не найдёт, если не включить <code class="i">join_use_nulls</code>.</li>
+    <li><b>Кавычки.</b> MySQL принимает текст в двойных кавычках, PostgreSQL — нет (урок 3.3).</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Узнать диалект" title="Откуда этот фрагмент?" goal="определите диалект шести фрагментов" next="перевод запроса">
+  <div slot="intro" class="prose"><p>На новой работе вы откроете чужие запросы. Определите по фрагменту, для какой базы он написан.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Перевод запроса" title="Перепишите на PostgreSQL" goal="переведите два запроса" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Коллеги прислали запросы из других баз. Перепишите их на диалект PostgreSQL — в учебной базе они должны дать тот же смысловой результат.</p>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import { pickMany, classify } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('seen1').addEventListener('click', () => { L.goal(1, 1, 1); $('seen1').textContent = 'Отмечено'; });
+  L.goal(1, 0, 1);
+
+  pickMany($('pick'), {
+    lessonId: '4.12', exId: 'silent', seed: 5,
+    items: [
+      { q: '<code class="i">SELECT 7 / 2</code> вернёт 3 в PostgreSQL и 3,5 в ClickHouse', correct: true, why: 'В PostgreSQL деление целых — целое. В ClickHouse и MySQL обычное деление дробное.' },
+      { q: "<code class=\"i\">WHERE city = 'алматы'</code> найдёт «Алматы» в MySQL при обычных настройках", correct: true, why: 'Стандартная сортировка (collation) MySQL не различает регистр.' },
+      { q: 'В ClickHouse после LEFT JOIN у строк без пары всегда NULL', correct: false, why: 'По умолчанию — значения по умолчанию типа: 0, пустая строка. NULL — только с настройкой join_use_nulls = 1.' },
+      { q: 'Оконные функции есть только в PostgreSQL', correct: false, why: 'Они есть и в MySQL 8.0+, и в ClickHouse.' },
+      { q: 'Если функция называется по-другому, база обычно выдаст ошибку — это не самая опасная разница', correct: true, why: 'Ошибку видно сразу. Опаснее правила, которые меняют результат молча.' },
+      { q: 'Запрос с GROUP BY и JOIN придётся переписывать целиком при переходе с MySQL на PostgreSQL', correct: false, why: 'Основа SQL общая. Переписывают отдельные функции и проверяют тихие различия.' },
+    ],
+    success: 'Переводя запрос между базами, проверяйте не только названия функций, но и деление, регистр, NULL после JOIN.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  const O = [{ v: 'pg', l: 'PostgreSQL' }, { v: 'my', l: 'MySQL' }, { v: 'ch', l: 'ClickHouse' }];
+  const W: Record<string, string> = { pg: 'В PostgreSQL такой функции или синтаксиса нет.', my: 'В MySQL так не пишут.', ch: 'В ClickHouse функции обычно в стиле toStartOfMonth, countIf, uniqExact.' };
+  const it = (q: string, a: string, ok: string) => ({ q: `<code class="i">${q}</code>`, a, why: W, ok });
+  classify($('cls'), {
+    lessonId: '4.12', exId: 'which', label: 'Диалект', options: O,
+    items: [
+      it("toStartOfMonth(order_date)", 'ch', 'Функции toStartOf… — ClickHouse.'),
+      it("DATE_TRUNC('month', order_date)", 'pg', 'DATE_TRUNC с единицей периода в кавычках — PostgreSQL (её понимает и ClickHouse, но запись типична для PostgreSQL).'),
+      it("DATE_FORMAT(order_date, '%Y-%m')", 'my', 'DATE_FORMAT с шаблоном %Y-%m — MySQL.'),
+      it("countIf(status = 'Отменён')", 'ch', 'Агрегаты с суффиксом If — ClickHouse.'),
+      it("COUNT(*) FILTER (WHERE status = 'Отменён')", 'pg', 'FILTER после агрегата — PostgreSQL.'),
+      it("SELECT `order date` FROM orders", 'my', 'Обратные кавычки вокруг имени — привычка MySQL (ClickHouse их тоже понимает, но для PostgreSQL это ошибка).'),
+    ],
+    success: 'По функциям дат и агрегатам диалект узнаётся за секунду. Это помогает понять, где проверять различия.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  sqlTasks($('tasks'), '4.12', [
+    { id: 'ch', title: 'Из ClickHouse', brief: 'Запрос из ClickHouse:<pre class="sql l412-src">SELECT toMonday(order_date) AS week,\n       countIf(status = \'Отменён\') AS cancelled,\n       sum(amount) AS total\nFROM orders\nGROUP BY week\nORDER BY week</pre>Перепишите его для PostgreSQL. Столбцы: <code class="i">week</code>, <code class="i">cancelled</code>, <code class="i">total</code>.', need: 'Ожидается: 2 строки × 3 столбца: week, cancelled, total', solution: "SELECT DATE_TRUNC('week', order_date) AS week, SUM(CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END) AS cancelled, SUM(amount) AS total FROM orders GROUP BY week ORDER BY week", ordered: true,
+      require: (q) => (/\b(toMonday|countIf|toStartOf\w*)\s*\(/i.test(q) ? 'В запросе остались функции ClickHouse.' : null),
+      hints: ["toMonday → <code>DATE_TRUNC('week', order_date)</code>.", "countIf(условие) → <code>SUM(CASE WHEN условие THEN 1 ELSE 0 END)</code> или в PostgreSQL <code>COUNT(*) FILTER (WHERE …)</code> — но FILTER учебная база не поддерживает, используйте CASE."], ok: 'Неделя 2 ноября: 1 отмена, 230 300 ₸; неделя 9 ноября: 1 отмена, 145 900 ₸.' },
+    { id: 'my', title: 'Из MySQL', brief: 'Запрос из MySQL:<pre class="sql l412-src">SELECT city,\n       IF(SUM(amount) > 50000, \'крупный\', \'малый\') AS size,\n       SUM(amount) DIV 1000 AS thousands\nFROM orders\nGROUP BY city</pre>Перепишите для PostgreSQL. <code class="i">DIV</code> в MySQL — целое деление. Столбцы: <code class="i">city</code>, <code class="i">size</code>, <code class="i">thousands</code>.', need: 'Ожидается: 4 строки × 3 столбца: city, size, thousands', solution: "SELECT city, CASE WHEN SUM(amount) > 50000 THEN 'крупный' ELSE 'малый' END AS size, SUM(amount) / 1000 AS thousands FROM orders GROUP BY city",
+      require: (q) => (/\bif\s*\(/i.test(q) || /\bdiv\b/i.test(q) ? 'В запросе остались IF или DIV из MySQL. В PostgreSQL — CASE и обычное «/» (для целых оно и есть целое деление).' : null),
+      hints: ['IF(условие, a, b) → <code>CASE WHEN условие THEN a ELSE b END</code>.', 'DIV → «/»: в PostgreSQL деление целых уже целое (урок 3.7).'], why: (q, r) => (r.rows.some((x) => typeof x[2] === 'number' && !Number.isInteger(x[2])) ? 'thousands получились дробными — где-то деление на 1000.0. Нужна целая часть, как DIV в MySQL.' : null), ok: 'Тот же смысл на другом диалекте. Обратите внимание: перенос «/» из MySQL в PostgreSQL без раздумий дал бы целое деление там, где в MySQL было дробное, — и наоборот.' },
+  ], ['SELECT', 'FROM', 'GROUP BY', 'ORDER BY', 'DATE_TRUNC', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'SUM', 'AS', '(', ')', '=', '>', '/', "'…'", ',', ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что из этого одинаково работает в PostgreSQL, MySQL 8 и ClickHouse?', o: ['DATE_TRUNC', 'GROUP BY, JOIN и оконные функции', 'countIf', 'IF(c, a, b)'], a: 1,
+      e: 'Основа SQL общая. Функции дат и условные агрегаты — разные.' },
+    { q: 'Запрос с <code class="i">amount / qty</code> перенесли из MySQL в PostgreSQL. Чего опасаться?', o: ['Ничего', 'В PostgreSQL деление целых станет целым и молча отбросит дробь', 'Ошибки синтаксиса', 'Изменения порядка строк'], a: 1,
+      e: 'Тихая разница: без ошибок, но с другим результатом. Умножьте на 1.0 или приведите тип.' },
+    { q: 'В ClickHouse клиентов без заказов ищут через LEFT JOIN … WHERE o.order_id IS NULL — и получают пусто. Почему?', o: ['Таких клиентов нет', 'По умолчанию вместо NULL подставляется 0 — условие IS NULL не срабатывает', 'ClickHouse не поддерживает LEFT JOIN', 'Нужен RIGHT JOIN'], a: 1,
+      e: 'Настройка join_use_nulls = 1 включает NULL; без неё проверяют на значение по умолчанию.' },
+    { q: 'Как надёжнее всего перевести незнакомую функцию между диалектами?', o: ['Угадать по названию', 'Найти её в документации целевой базы и проверить на контрольном примере', 'Спросить AI и сразу использовать', 'Удалить её из запроса'], a: 1,
+      e: 'AI может помочь найти аналог, но результат сверяют на контрольной цифре (урок 3.13).' },
+  ], {
+    lessonId: '4.12', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Общее</b>SELECT, JOIN, GROUP BY, CTE, окна.</div><div><b>Разное</b>Функции дат, строк, условные агрегаты.</div><div><b>Тихое</b>Деление, регистр, NULL после JOIN в ClickHouse.</div><div><b>Перевод</b>Документация + контрольная цифра.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l412-hc{width:100%;border-collapse:collapse;font-size:12px;color:#dfe6ff}
+ .l412-hc th,.l412-hc td{padding:6px 6px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}
+ .l412-hc th{color:#8fb0ff;font-weight:600}.l412-hc td:first-child{color:#98a6d6}
+ .l412-wrap{margin-top:18px;overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+ .l412-t{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
+ .l412-t th,.l412-t td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+ .l412-t thead th{background:var(--zone);font-weight:600}
+ .l412-t td:first-child{font-weight:600;white-space:nowrap}
+ .l412-t code{font-size:13px}
+ .l412-src{margin:10px 0;white-space:pre;font-size:13px}
+</style>

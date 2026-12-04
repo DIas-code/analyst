@@ -1,0 +1,271 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Найти дубли', 'Инструменты чистки', 'Проверка ввода', 'В Google Sheets', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="2.9" steps={steps} minutes={28}
+  lead="В уроке 1.7 вы научились замечать дефекты, в 2.5 — исправлять текст формулами. Теперь соберём всё в рабочий порядок очистки выгрузки: найти дубли, убрать пробелы и разные написания, удалить повторы — и сделать так, чтобы ошибки не появлялись снова. Главное правило — каждое изменение должно быть объяснимо.">
+ <Fragment slot="card">
+  <ol class="l29-hc">
+   <li><b>1.</b> Сделать копию исходных данных</li>
+   <li><b>2.</b> Найти дубли и разобраться, полные ли они</li>
+   <li><b>3.</b> Пробелы, регистр, разные написания</li>
+   <li><b>4.</b> Удалить полные повторы</li>
+   <li><b>5.</b> Сверить итоги до и после</li>
+  </ol>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Найти дубли" title="Повтор или конфликт?" goal="пометьте повторяющиеся номера заказов формулой" next="инструменты чистки">
+  <div slot="intro" class="prose">
+   <p>Прежде чем удалять повторы, их нужно <b>найти и рассмотреть</b>. Формула <code class="i">=COUNTIF($A$2:$A$13; A2) &gt; 1</code> вернёт TRUE для каждой строки, номер которой встречается больше одного раза.</p>
+   <p><b>Задание.</b> В G2 напишите эту проверку и протяните до G13. Затем посмотрите на строки с TRUE: все ли они одинаковые?</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill1">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF1"> Показать формулы</label>
+  </div>
+  <div id="grid1"></div>
+  <div id="ex1"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Инструменты чистки" title="Пробелы, написания, повторы" goal="примените три инструмента и сверьте итог" next="проверка ввода">
+  <div slot="intro" class="prose">
+   <p>В Google Sheets для чистки есть готовые инструменты — их кнопки повторяют на этой странице:</p>
+   <ul>
+    <li><b>Данные → Очистка данных → Удалить пробелы</b> — то же, что TRIM для выделенных ячеек;</li>
+    <li><b>Правка → Найти и заменить</b> — заменить все «Нур-Султан» на «Астана»;</li>
+    <li><b>Данные → Очистка данных → Удалить повторы</b> — удаляет строки, полностью совпадающие по выбранным столбцам.</li>
+   </ul>
+   <p>Применяйте их по одному и следите за счётчиком строк и суммой. Порядок важен: подумайте, почему повторы лучше удалять <b>после</b> пробелов и написаний.</p>
+  </div>
+  <div class="gtools" id="tools2"></div>
+  <div class="l29-stat" id="stat2" aria-live="polite"></div>
+  <div id="grid2"></div>
+  <div id="out2" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Проверка ввода" title="Чтобы ошибки не появлялись снова" goal="попробуйте ввести неверный и верный статус" next="практика в Google Sheets">
+  <div slot="intro" class="prose">
+   <p>Лучшая очистка — та, которая не понадобилась. <b>Проверка данных</b> (Данные → Проверка данных) разрешает вводить в ячейку только допустимые значения: из списка, числа в диапазоне, даты. В Google Sheets при этом в ячейке появляется выпадающий список.</p>
+   <p>Ниже в столбце status разрешены только «Доставлен», «В пути», «Отменён». Попробуйте ввести в F2 что-то другое — например, «Доставленно», — а потом правильное значение.</p>
+  </div>
+  <div id="grid3"></div>
+  <div id="out3" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="В Google Sheets" title="Очистите настоящую выгрузку" goal="введите два числа после очистки" next="проверка">
+  <div slot="intro" class="prose">
+   <ol class="l29-how">
+    <li><button type="button" class="btn" id="dl">Скачать выгрузка_грязная.csv</button> <span class="note" style="margin:0 0 0 8px">14 строк</span></li>
+    <li>Импортируйте файл в Google Sheets, как в уроке 2.1: региональные настройки «Казахстан», разделитель «;».</li>
+    <li>Сделайте копию листа — исходные данные не трогаем.</li>
+    <li>На копии: удалите пробелы, замените разные написания городов, приведите суммы к числам (подсказка: «Найти и заменить» умеет заменять « ₸» на пустоту), удалите полные повторы.</li>
+    <li>Посчитайте сумму заказов (SUM по amount) и количество уникальных заказов (<code class="i">=COUNTUNIQUE(A2:A15)</code>).</li>
+   </ol>
+  </div>
+  <div class="l29-two">
+   <div class="panel"><p class="ph">Сумма amount после очистки</p><div id="ex4a"></div></div>
+   <div class="panel"><p class="ph">Уникальных заказов</p><div id="ex4b"></div></div>
+  </div>
+  <div class="extool">
+   <h4>Что проверяет сайт</h4>
+   <ul>
+    <li><span class="yes">Проверяется:</span> два введённых числа совпадают с итогами правильно очищенного файла.</li>
+    <li><span class="no">Не проверяется:</span> ваша таблица, порядок шагов и то, как вы чистили. Совпадение чисел — хороший признак, но не доказательство, что все строки в порядке.</li>
+   </ul>
+   <p style="margin-top:8px"><b>Самопроверка:</b> городов ровно четыре; все суммы прижаты вправо; заказ 1003 встречается один раз; исходный лист не изменён.</p>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { gridTask, numberAnswer, wrongRows } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { createGrid, type Grid } from '../../lib/grid';
+  import { isErr } from '../../lib/formula';
+  import { $, esc, msg, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const HEAD = ['order_id', 'customer', 'city', 'category', 'amount', 'status'];
+  const BASE: (string | number)[][] = [
+    [1001, 'Айгерим С.', 'Алматы', 'Электроника', 48900, 'Доставлен'],
+    [1002, 'Даниил К.', 'Астана', 'Книги', 6200, 'Доставлен'],
+    [1003, 'Мария П.', 'Шымкент', 'Одежда', 18500, 'В пути'],
+    [1003, 'Мария П.', 'Шымкент', 'Одежда', 18500, 'В пути'],
+    [1004, 'Ержан Т.', 'Нур-Султан', 'Электроника', 132000, 'Отменён'],
+    [1005, 'Ольга Н.', 'Алматы', 'Дом', 24700, 'Доставлен'],
+    [1006, 'Тимур А.', 'Караганда', 'Книги', 9800, 'В пути'],
+    [1007, 'Асель Б.', "'Астана ", 'Одежда', 31400, 'Доставлен'],
+    [1008, 'Игорь Л.', 'Алматы', 'Дом', 12300, 'Отменён'],
+    [1009, 'Дана М.', 'Шымкент', 'Электроника', 76500, 'Доставлен'],
+    [1009, 'Дана М.', 'Шымкент', 'Электроника', 7650, 'Доставлен'],
+    [1010, 'Руслан Ж.', 'Астана', 'Дом', 15900, 'В пути'],
+  ];
+  const fillBtn = (btn: string, g: Grid) => $(btn).addEventListener('click', () => g.fillDown());
+  const showBtn = (box: string, g: Grid) => $(box).addEventListener('change', (e) => { g.showFormulas = (e.target as HTMLInputElement).checked; g.render(); });
+  const R12 = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  /* ---------- шаг 1 ---------- */
+  const g1 = createGrid($('grid1'), {
+    rows: 13, cols: 7, header: true, label: 'Заказы с повторами', data: [[...HEAD, 'повтор?'], ...BASE.map((r) => [...r, ''])],
+    fmt: { 'E2:E13': 'cur' }, colWidths: [70, 100, 100, 100, 90, 90, 90], locked: (r, c) => !(c === 6 && r >= 1),
+  });
+  g1.select(1, 6, 1, 6, false);
+  fillBtn('fill1', g1); showBtn('showF1', g1);
+  const ids = BASE.map((r) => r[0]);
+  gridTask($('ex1'), {
+    lessonId: '2.9', exId: 'dups',
+    hints: ['<code>=COUNTIF($A$2:$A$13; A2) &gt; 1</code> — диапазон закреплён, ячейка A2 сдвигается.'],
+    check: () => {
+      if (!g1.raw(1, 6)) return { ok: false, title: 'G2 пустая', body: 'Напишите проверку в G2.' };
+      const v = g1.value(1, 6) as any; if (isErr(v)) return { ok: false, kind: 'bad', title: `Ошибка ${v.err}`, body: esc(v.why) };
+      const bad = wrongRows(R12, (r) => g1.value(r, 6), (r) => ids.filter((x) => x === ids[r - 1]).length > 1);
+      if (!bad.length) return { ok: true };
+      if (typeof g1.value(1, 6) === 'number') return { ok: false, title: 'Получилось число', body: 'COUNTIF даёт количество. Чтобы получить TRUE или FALSE, сравните его с единицей: <code>… &gt; 1</code>.' };
+      if (g1.raw(2, 6) === '') return { ok: false, title: 'G2 готова', body: 'Протяните до G13.' };
+      return { ok: false, title: `Неверно в ${bad.length} строках`, body: 'Проверьте, закреплён ли диапазон $A$2:$A$13.' };
+    },
+    solve: () => { for (const r of R12) g1.setRaw(r, 6, `=COUNTIF($A$2:$A$13;A${r + 1})>1`, r === 1); },
+    success: 'TRUE у четырёх строк: два заказа 1003 и два заказа 1009. Но присмотритесь: строки 1003 одинаковые целиком — это технический повтор. А у двух строк 1009 разные суммы: 76 500 и 7 650. Это <b>конфликт</b> — какая сумма верна, решает источник (урок 1.7). Конфликтующие строки нельзя удалять автоматически.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- шаг 2 ---------- */
+  const g2 = createGrid($('grid2'), { rows: 13, cols: 6, header: true, label: 'Заказы для очистки', data: [HEAD, ...BASE], fmt: { 'E2:E13': 'cur' }, colWidths: [70, 100, 110, 100, 90, 90], locked: () => true });
+  const used = new Set<string>();
+  const TOOLS = [
+    { k: 'trim', l: 'Удалить пробелы' },
+    { k: 'replace', l: 'Найти и заменить: «Нур-Султан» → «Астана»' },
+    { k: 'dedup', l: 'Удалить повторы (все столбцы)' },
+  ];
+  $('tools2').innerHTML = TOOLS.map((t) => `<button type="button" class="ghost" data-t="${t.k}">${t.l}</button>`).join('') + '<button type="button" class="ghost" data-t="undo">Отменить</button>';
+  const liveRows = () => R12.filter((r) => g2.raw(r, 0) !== '');
+  function stat2() {
+    const rows = liveRows();
+    const sum = rows.reduce((a, r) => a + (Number(g2.value(r, 4)) || 0), 0);
+    const cities = new Set(rows.map((r) => String(g2.value(r, 2))));
+    $('stat2').innerHTML = `<div><b>${rows.length}</b><span>строк</span></div><div><b>${nf(sum)}</b><span>сумма amount, ₸</span></div><div><b>${cities.size}</b><span>разных городов: ${[...cities].map((c) => `«${esc(c)}»`).join(', ')}</span></div>`;
+  }
+  function dedup() {
+    const rows = liveRows().map((r) => Array.from({ length: 6 }, (_, c) => g2.raw(r, c)));
+    const seen = new Set<string>(); const keep: string[][] = [];
+    for (const r of rows) { const k = r.join('|'); if (!seen.has(k)) { seen.add(k); keep.push(r); } }
+    g2.snapshot();
+    R12.forEach((r, i) => { for (let c = 0; c < 6; c++) g2.setRaw(r, c, keep[i]?.[c] ?? '', false); });
+    return rows.length - keep.length;
+  }
+  $('tools2').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); if (!b) return;
+    const k = b.dataset.t!;
+    let note = '';
+    if (k === 'undo') { g2.undo(); note = 'Последнее действие отменено.'; }
+    else if (k === 'trim') { g2.snapshot(); let n = 0; for (const r of liveRows()) for (let c = 0; c < 6; c++) { const raw = g2.raw(r, c), t = raw.replace(/^'/, '').replace(/\s+/g, ' ').trim(); if (t !== raw.replace(/^'/, '')) { g2.setRaw(r, c, t, false); n++; } } note = `Пробелы удалены в ${n} ячейках.`; used.add(k); }
+    else if (k === 'replace') { g2.snapshot(); let n = 0; for (const r of liveRows()) if (g2.raw(r, 2) === 'Нур-Султан') { g2.setRaw(r, 2, 'Астана', false); n++; } note = `Заменено: ${n}.`; used.add(k); }
+    else if (k === 'dedup') {
+      const before = used.has('trim'); const n = dedup(); used.add(k);
+      note = `Удалено повторов: ${n}.` + (n ? ' Строки 1003 были одинаковы целиком — одна удалена. Две строки 1009 остались: суммы разные, это не повтор, а конфликт, который решают вручную.' : '') + (!before ? ' Пробелы ещё не удалены: строка с «Астана » и без пробела — для этого инструмента разные. Поэтому повторы удаляют после чистки текста.' : '');
+    }
+    stat2();
+    $('out2').innerHTML = msg(used.size === 3 ? 'ok' : 'hint', used.size === 3 ? 'Три инструмента применены' : 'Готово', `${note}${used.size === 3 ? ' Сравните итог с исходным: сумма уменьшилась ровно на удалённый повтор 18 500 ₸, городов стало четыре. Конфликт 1009 остаётся в списке вопросов к источнику.' : ''}`);
+    L.goal(2, used.size, 3);
+  });
+  stat2(); L.goal(2, 0, 3);
+
+  /* ---------- шаг 3 ---------- */
+  const ALLOWED = ['Доставлен', 'В пути', 'Отменён'];
+  let wrongTried = false, rightTried = false;
+  let last = new Map<number, string>();
+  const g3 = createGrid($('grid3'), {
+    rows: 5, cols: 6, header: true, label: 'Ввод статуса с проверкой', data: [HEAD, ...BASE.slice(0, 4).map((r) => [...r.slice(0, 5), ''])],
+    fmt: { 'E2:E5': 'cur' }, colWidths: [70, 100, 100, 100, 90, 120], locked: (r, c) => !(c === 5 && r >= 1),
+    onChange: () => {
+      for (const r of [1, 2, 3, 4]) {
+        const v = g3.raw(r, 5).trim();
+        if (v === (last.get(r) ?? '')) continue;
+        if (v === '') { last.set(r, v); continue; }
+        const okV = ALLOWED.find((a) => a.toLowerCase() === v.toLowerCase());
+        if (!okV) {
+          wrongTried = true;
+          g3.setRaw(r, 5, last.get(r) ?? '', false);
+          $('out3').innerHTML = msg('bad', 'Недопустимые данные', `«${esc(v)}» нет в списке разрешённых значений: ${ALLOWED.join(', ')}. Ввод отклонён — так же поступает Google Sheets, если в правиле проверки выбрано «Отклонять ввод».`);
+        } else {
+          rightTried = true;
+          if (okV !== v) g3.setRaw(r, 5, okV, false);
+          last.set(r, okV);
+          $('out3').innerHTML = msg('ok', 'Значение принято', `«${esc(okV)}» есть в списке.${wrongTried ? ' Теперь опечатки вроде «Доставленно» в данные просто не попадут — и чистить их потом не придётся.' : ' Попробуйте ввести значение с опечаткой.'}`);
+        }
+      }
+      L.goal(3, +wrongTried + +rightTried, 2);
+    },
+  });
+  g3.select(1, 5, 1, 5, false);
+  L.goal(3, 0, 2);
+
+  /* ---------- шаг 4 ---------- */
+  const DIRTY = [['order_id', 'customer', 'city', 'category', 'amount', 'status'],
+    ['1001', 'Айгерим С.', 'Алматы', 'Электроника', '48900', 'Доставлен'], ['1002', 'Даниил К.', ' Астана', 'Книги', '6200', 'Доставлен'],
+    ['1003', 'Мария П.', 'Шымкент', 'Одежда', '18500', 'В пути'], ['1003', 'Мария П.', 'Шымкент', 'Одежда', '18500', 'В пути'],
+    ['1004', 'Ержан Т.', 'Нур-Султан', 'Электроника', '132000', 'Отменён'], ['1005', 'Ольга Н.', 'Алматы', 'Дом', '24700 ₸', 'Доставлен'],
+    ['1006', 'Тимур А.', 'Караганда ', 'Книги', '9800', 'В пути'], ['1007', 'Асель Б.', 'Астана', 'Одежда', '31400', 'Доставлен'],
+    ['1007', 'Асель Б.', 'Астана ', 'Одежда', '31400', 'Доставлен'], ['1008', 'Игорь Л.', 'Алматы', 'Дом', '12300', 'Отменён'],
+    ['1009', 'Дана М.', 'Шымкент', 'Электроника', '76500', 'Доставлен'], ['1010', 'Руслан Ж.', 'Астана', 'Дом', '15900', 'В пути'],
+    ['1010', 'Руслан Ж.', 'Астана', 'Дом', '15900', 'В пути'], ['1002', 'Даниил К.', 'Астана', 'Книги', '6200', 'Доставлен']];
+  $('dl').addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + DIRTY.map((r) => r.join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'выгрузка_грязная.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  const s4 = new Set<string>(); const d4 = (k: string) => () => { s4.add(k); L.goal(4, s4.size, 2); };
+  numberAnswer($('ex4a'), {
+    lessonId: '2.9', exId: 'clean-sum', label: 'Сумма:', unit: '₸', answer: 376200, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [
+      { v: 448200, msg: 'Это сумма вместе со всеми повторами (1002, 1003, 1007, 1010). Удалите повторы после чистки пробелов — иначе «Астана» и «Астана » не будут считаться одинаковыми.' },
+      { v: 351500, msg: 'Не хватает 24 700 ₸: сумма заказа 1005 осталась текстом «24700 ₸». Уберите « ₸» через «Найти и заменить».' },
+      { v: 413800, msg: 'Часть повторов осталась: скорее всего, строки с пробелами в названии города. Сначала удалите пробелы, затем повторы.' },
+    ],
+    fallback: 'Сверьте: все ли повторы удалены (после чистки пробелов) и все ли суммы — числа.',
+    success: 'Сумма совпала с правильно очищенным файлом: 376 200 ₸ — как в исходной таблице orders.', onSolved: d4('a'),
+  });
+  numberAnswer($('ex4b'), {
+    lessonId: '2.9', exId: 'clean-count', label: 'Заказов:', answer: 10, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 14, msg: 'Это количество строк. Уникальных заказов меньше: посчитайте COUNTUNIQUE по order_id.' }, { v: 12, msg: 'Похоже, часть повторов осталась. Удалите пробелы, затем повторы.' }],
+    success: 'Десять уникальных заказов. COUNTUNIQUE по order_id даёт 10 даже до удаления повторов — это хорошая контрольная цифра: после чистки строк должно стать столько же.', onSolved: d4('b'),
+  });
+  L.goal(4, 0, 2);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Две строки с одинаковым order_id, но разными суммами. Что делать?', o: ['Удалить любую', 'Оставить обе', 'Отметить как конфликт и выяснить правильную сумму в источнике', 'Взять среднее'], a: 2,
+      e: 'Это не повтор, а противоречие. Автоматически решать нельзя: верную сумму знает только источник.' },
+    { q: 'Почему «Удалить повторы» лучше запускать после удаления пробелов?', o: ['Так быстрее', 'Иначе строки, различающиеся только пробелом, не будут считаться повторами', 'Порядок не важен', 'Инструмент удаляет пробелы сам'], a: 1,
+      e: '«Астана» и «Астана » для инструмента — разные значения. Сначала приводим текст к одному виду, потом ищем повторы.' },
+    { q: 'Зачем делать копию листа перед очисткой?', o: ['Для красоты', 'Чтобы можно было вернуться к исходным данным и проверить, что изменилось', 'Так требует Google', 'Копия чистится автоматически'], a: 1,
+      e: 'Исходные данные — эталон. Если в очистке ошибка, без копии её не найти и не исправить.' },
+    { q: 'Что делает правило проверки данных со списком значений?', o: ['Исправляет старые ошибки', 'Не даёт ввести значение вне списка — ошибки не появляются', 'Удаляет повторы', 'Сортирует столбец'], a: 1,
+      e: 'Проверка данных предотвращает ошибки при вводе. Старые значения она не меняет — их по-прежнему нужно чистить.' },
+  ], {
+    lessonId: '2.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Сначала найти</b>COUNTIF(…)&gt;1 — и посмотреть: повтор или конфликт.</div><div><b>Порядок</b>Копия → пробелы и написания → повторы → сверка.</div><div><b>Конфликты</b>Не удалять, выяснять в источнике.</div><div><b>Профилактика</b>Проверка данных при вводе.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l29-hc{list-style:none;padding:0;margin:0;display:grid;gap:6px;color:#dfe6ff;font-size:14px}
+ .l29-hc li{padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.06)}
+ .l29-hc b{color:#fff;margin-right:6px}
+ .l29-stat{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+ .l29-stat div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card);min-width:130px}
+ .l29-stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+ .l29-stat span{font-size:13px;color:var(--mute)}
+ .l29-how{margin:0;padding-left:1.3em;display:grid;gap:10px}
+ .l29-how .btn{min-height:42px;padding:8px 16px}
+ .l29-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+ @media(max-width:900px){.l29-two{grid-template-columns:minmax(0,1fr)}}
+</style>

@@ -1,0 +1,109 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Группы', 'Ловушка', 'WHERE и ORDER BY', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.10" steps={steps} minutes={25}
+  lead="Сводная таблица из урока 2.8 в SQL записывается одной строкой: GROUP BY. Она сворачивает строки в группы — по городам, категориям, дням — и считает итоги для каждой группы. Это самая частая конструкция в работе аналитика и почти обязательный вопрос на собеседовании.">
+ <Fragment slot="card">
+  <pre class="l310-q"><span class="kw">SELECT</span> city, <span class="kw">SUM</span>(amount) <span class="kw">AS</span> revenue
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> city;</pre>
+  <div class="l310-fold"><span>10 строк</span><span class="ar">→</span><span>4 группы</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Группы" title="Итоги для каждой группы" goal="посмотрите три варианта" next="ловушка">
+  <div slot="intro" class="prose">
+   <p><code class="i">GROUP BY city</code> собирает строки с одинаковым городом в одну группу. Агрегаты в SELECT считаются <b>внутри каждой группы</b>. Результат — по одной строке на группу.</p>
+   <p>Сравните с уроком 2.8: GROUP BY — это «Строки» сводной таблицы, а агрегат — «Значения».</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Ловушка" title="Что можно писать в SELECT" goal="посмотрите три варианта" next="WHERE и ORDER BY">
+  <div slot="intro" class="prose">
+   <p>После группировки одна строка результата — это целая группа. Поэтому в SELECT можно писать только:</p>
+   <ul>
+    <li>столбцы из GROUP BY — у всей группы они одинаковые;</li>
+    <li>агрегаты — они сворачивают группу в одно число.</li>
+   </ul>
+   <p>Любой другой столбец — вопрос «какое из четырёх имён Астаны показать?». <b>PostgreSQL выдаёт ошибку</b> «column must appear in the GROUP BY clause». Учебная база SQLite молча берёт одно случайное значение — поэтому сайт сам предупреждает об этой ошибке в заданиях.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="WHERE и ORDER BY" title="Отбор до группировки, сортировка после" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p><code class="i">WHERE</code> отбирает строки <b>до</b> группировки — например, убирает отменённые заказы. <code class="i">ORDER BY</code> сортирует уже готовые группы — например, по выручке. Сортировать можно по псевдониму агрегата.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Ответьте на вопросы запросами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">В первом задании порядок строк проверяется.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'count', l: 'Заказов по городам', q: 'SELECT city, COUNT(*) AS orders_count\nFROM orders\nGROUP BY city;', say: () => 'Четыре группы — четыре строки. В Астане 4 заказа, в Караганде 1.' },
+    { k: 'sum', l: 'Сумма по городам', q: 'SELECT city, SUM(amount) AS total, ROUND(AVG(amount)) AS avg_check\nFROM orders\nGROUP BY city;', say: () => 'В одной группе можно посчитать сколько угодно агрегатов.' },
+    { k: 'two', l: 'Город × статус', q: 'SELECT city, status, COUNT(*) AS orders_count\nFROM orders\nGROUP BY city, status;', say: () => 'Группа — уникальная пара «город — статус». Как сводная с городом в строках и статусом в столбцах, только «вытянутая» в список.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'ok', l: 'Только группа и агрегаты', q: 'SELECT city, SUM(amount) AS total\nFROM orders\nGROUP BY city;', say: () => 'Правильно: city есть в GROUP BY, сумма — агрегат.' },
+    { k: 'bad', l: 'Лишний столбец', q: 'SELECT city, customer, SUM(amount) AS total\nFROM orders\nGROUP BY city;', say: () => 'SQLite показал по одному имени на город — какое попалось. В Астане четыре клиента, и выбор ничем не обоснован. PostgreSQL здесь выдал бы ошибку 42803.' },
+    { k: 'fix', l: 'Исправлено: в группу', q: 'SELECT city, customer, SUM(amount) AS total\nFROM orders\nGROUP BY city, customer;', say: () => 'Если клиент нужен — добавьте его в GROUP BY. Но теперь группа — «город + клиент», и строк стало больше. Решите, какой вопрос вы задаёте.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'where', l: 'WHERE до группировки', q: "SELECT city, SUM(amount) AS revenue\nFROM orders\nWHERE status <> 'Отменён'\nGROUP BY city;", say: () => 'Выручка без отмен: у Астаны 53 500 вместо 185 500 ₸.' },
+    { k: 'order', l: 'ORDER BY по итогу', q: "SELECT city, SUM(amount) AS revenue\nFROM orders\nWHERE status <> 'Отменён'\nGROUP BY city\nORDER BY revenue DESC;", say: () => 'Сначала лидер — Шымкент. Порядок частей: SELECT, FROM, WHERE, GROUP BY, ORDER BY.' },
+    { k: 'distinct', l: 'Уникальные внутри группы', q: 'SELECT city, COUNT(*) AS orders_count, COUNT(DISTINCT customer) AS customers\nFROM orders\nGROUP BY city;', say: () => 'Заказов и клиентов по городам. Здесь они совпадают: каждый клиент сделал по одному заказу.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Добавьте <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '3.10', [
+    { id: 'rev', title: 'Выручка по городам', brief: 'Город и выручка <code class="i">revenue</code> (без отменённых заказов), <b>от большей к меньшей</b>.', need: 'Ожидается: 4 строки × 2 столбца: city, revenue', solution: "SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city ORDER BY revenue DESC", ordered: true,
+      hints: ['Порядок частей: SELECT … FROM … WHERE … GROUP BY … ORDER BY …', "<code>WHERE status &lt;&gt; 'Отменён' GROUP BY city ORDER BY revenue DESC</code>"], why: (q, r) => col('revenue')(q, r) ?? (r.rows.some((x) => x[1] === 185500) ? 'У Астаны 185 500 — отменённый заказ учтён. Добавьте WHERE по статусу.' : null), ok: 'Шымкент, Алматы, Астана, Караганда.' },
+    { id: 'cat', title: 'Заказы по категориям', brief: 'Категория и число заказов <code class="i">orders_count</code>.', need: 'Ожидается: 4 строки × 2 столбца: category, orders_count', solution: 'SELECT category, COUNT(*) AS orders_count FROM orders GROUP BY category',
+      hints: ['<code>SELECT category, COUNT(*) AS orders_count FROM orders GROUP BY category</code>'], why: col('orders_count'), ok: 'Электроника и Дом — по 3 заказа, Книги и Одежда — по 2.' },
+    { id: 'units', title: 'Штуки по товарам', brief: 'Из таблицы <code class="i">order_items</code>: номер товара и сколько <b>штук</b> заказано всего — <code class="i">units</code>.', need: 'Ожидается: 16 строк × 2 столбца: product_id, units', solution: 'SELECT product_id, SUM(qty) AS units FROM order_items GROUP BY product_id',
+      hints: ['Штуки — это сумма qty, а не количество строк (урок 1.4).'], why: (q, r) => col('units')(q, r) ?? (/count\s*\(/i.test(q) ? 'COUNT считает строки-позиции, а не штуки. В одной позиции бывает несколько штук — нужна SUM(qty).' : null), ok: 'Подушек (P09) — 3 штуки в двух позициях. COUNT дал бы 2.' },
+  ], ['SELECT', 'FROM', 'orders', 'order_items', 'WHERE', 'GROUP BY', 'ORDER BY', 'DESC', 'COUNT', 'SUM', '(', ')', '*', 'AS', '<>', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Сколько строк вернёт <code class="i">SELECT city, COUNT(*) FROM orders GROUP BY city</code>, если в данных 4 города?', o: ['10', '4', '1', 'Зависит от числа заказов'], a: 1,
+      e: 'Одна строка на группу. Групп столько, сколько разных городов.' },
+    { q: 'Почему <code class="i">SELECT city, customer, SUM(amount) … GROUP BY city</code> — ошибка в PostgreSQL?', o: ['customer — зарезервированное слово', 'customer не в GROUP BY и не в агрегате: непонятно, какое имя показать для группы', 'SUM нельзя с текстом', 'Ошибки нет'], a: 1,
+      e: 'В группе несколько клиентов. Либо добавьте customer в GROUP BY, либо уберите его из SELECT.' },
+    { q: 'Где в запросе с GROUP BY пишется условие «без отменённых заказов»?', o: ['В WHERE — до группировки', 'После GROUP BY', 'В ORDER BY', 'В SELECT'], a: 0,
+      e: 'WHERE отбирает строки до того, как они попадут в группы. Условия на итоги групп — HAVING, следующий урок.' },
+    { q: 'Что из этого — аналог «Строк» сводной таблицы?', o: ['SELECT', 'WHERE', 'GROUP BY', 'ORDER BY'], a: 2,
+      e: 'GROUP BY задаёт группировку, агрегаты в SELECT — «Значения», WHERE — фильтр сводной.' },
+  ], {
+    lessonId: '3.10', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>GROUP BY</b>Одна строка на группу, агрегаты — внутри группы.</div><div><b>SELECT</b>Только столбцы группы и агрегаты.</div><div><b>WHERE</b>До группировки.</div><div><b>ORDER BY</b>После — можно по псевдониму итога.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l310-q{margin:0;font:15px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l310-q .kw{color:#8fb0ff;font-weight:700}
+ .l310-fold{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px;color:#c6d3ff}
+ .l310-fold span:not(.ar){padding:4px 10px;border-radius:20px;background:rgba(143,176,255,.2)}
+</style>

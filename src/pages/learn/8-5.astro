@@ -1,0 +1,152 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Для кого', 'От вопросов к виджетам', 'Макет', 'Порядок на экране', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.5" steps={steps} minutes={25}
+  lead="Дашборд — это не «все графики на одной странице», а инструмент, на который конкретный человек смотрит регулярно, чтобы ответить на свои вопросы и принять решение. Плохой дашборд собирают из того, что есть в данных. Хороший — из того, что нужно пользователю: сначала вопросы, потом виджеты.">
+ <Fragment slot="card">
+  <div class="l85-hc">
+   <div class="k"><span>Выручка ноября</span><b>3,07 млн ₸</b><em>96% плана</em></div>
+   <div class="k"><span>Отмены</span><b>11,7%</b><em>Астана — 20%</em></div>
+   <div class="w">динамика по неделям</div><div class="w">города</div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Для кого" title="Три типа дашбордов" goal="сопоставьте пользователей и типы" next="от вопросов к виджетам">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Стратегический</b> — руководителю раз в неделю-месяц: несколько ключевых показателей против плана, тренды.</li>
+    <li><b>Операционный</b> — тем, кто работает сейчас: состояние на сегодня, проблемы, требующие действия.</li>
+    <li><b>Аналитический</b> — аналитикам и продуктовым командам: фильтры, разрезы, детализация до строк, поиск причин.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="От вопросов к виджетам" title="Что нужно директору по продажам" goal="отберите нужные виджеты" next="макет">
+  <div slot="intro" class="prose">
+   <p>Директор по продажам смотрит дашборд в понедельник утром и задаёт три вопроса: «Выполняем ли план месяца?», «Как идут недели?», «Где проблемы?». Отметьте виджеты, которые отвечают на эти вопросы. Всё остальное — шум.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Макет" title="Перегруженный и рабочий" goal="сравните два макета" next="порядок на экране">
+  <div slot="intro" class="prose"><p>Два макета на данных ноября. Цифры в карточках посчитаны сайтом; план — условный, 3,2 млн ₸ на месяц.</p></div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Макет" id="mc"></div>
+   <div id="mv" style="margin-top:12px"></div>
+   <p class="say" id="msay" aria-live="polite"></p>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Порядок на экране" title="Главное — слева сверху" goal="расставьте блоки" next="проверка">
+  <div slot="intro" class="prose"><p>Взгляд читает экран как страницу: слева направо, сверху вниз. Расставьте блоки дашборда в порядке важности.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, orderItems } from '../../lib/exercises';
+  import { chartSVG, stackSVG } from '../../lib/chart';
+  import { CLEAN } from '../../data/project211';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'str', l: 'Стратегический' }, { v: 'op', l: 'Операционный' }, { v: 'an', l: 'Аналитический' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Этому пользователю нужен другой тип.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '8.5', exId: 'type', label: 'Тип', options: O,
+    items: [
+      { q: 'Генеральный директор раз в месяц: выручка, прибыль, план', a: 'str', why: W, ok: 'Мало показателей, сравнение с планом и трендом.' },
+      { q: 'Руководитель склада каждое утро: сколько заказов ждут отправки и какие просрочены', a: 'op', why: W, ok: 'Состояние сейчас и список действий.' },
+      { q: 'Продуктовый аналитик: почему упала конверсия в Астане', a: 'an', why: W, ok: 'Фильтры, разрезы, детализация.' },
+      { q: 'Оператор поддержки: открытые обращения за последний час', a: 'op', why: W, ok: 'Операционная картина.' },
+    ],
+    success: 'Тип дашборда задаёт и частоту обновления, и количество показателей, и глубину детализации.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  pickMany($('pick'), {
+    lessonId: '8.5', exId: 'widgets', seed: 5,
+    items: [
+      { q: 'Карточка «Выручка месяца» с % выполнения плана', correct: true, why: 'Ответ на вопрос «выполняем ли план».' },
+      { q: 'Линия выручки по неделям с линией плана', correct: true, why: 'Ответ на «как идут недели».' },
+      { q: 'Доля отмен по городам (полосы 100%)', correct: true, why: 'Ответ на «где проблемы».' },
+      { q: 'Таблица всех 120 заказов со всеми столбцами', correct: false, why: 'Для директора это шум; детализацию дают по клику или в аналитическом отчёте.' },
+      { q: 'Круговая диаграмма 16 сочетаний город × категория', correct: false, why: 'Перегруз (урок 8.3) и не отвечает ни на один из трёх вопросов.' },
+      { q: 'Курс доллара и погода в Алматы', correct: false, why: 'Не связано с вопросами пользователя.' },
+    ],
+    success: 'Три вопроса — три виджета. Каждый блок на дашборде отвечает на конкретный вопрос.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  const valid = CLEAN.filter((o) => o.status !== 'Отменён');
+  const rev = valid.reduce((s, o) => s + o.amount, 0), plan = 3200000;
+  const cancelShare = Math.round((CLEAN.filter((o) => o.status === 'Отменён').length / CLEAN.length) * 1000) / 10;
+  const WL = ['02–08', '09–15', '16–22', '23–29'];
+  const weeks = WL.map((_, i) => valid.filter((o) => { const d = +o.order_date.slice(8); return d >= 2 + i * 7 && d <= 8 + i * 7; }).reduce((s, o) => s + o.amount, 0));
+  const cities = ['Алматы', 'Астана', 'Шымкент', 'Караганда'], st = ['Доставлен', 'В пути', 'Отменён'];
+  const series = st.map((s) => ({ name: s, values: cities.map((c) => CLEAN.filter((o) => o.city === c && o.status === s).length) }));
+  const kpi = (l: string, v: string, e: string) => `<div class="l85-k"><span>${l}</span><b>${v}</b><em>${e}</em></div>`;
+  const cats = ['Электроника', 'Одежда', 'Дом', 'Книги'].map((c) => valid.filter((o) => o.category === c).reduce((s, o) => s + o.amount, 0));
+  const M = [
+    { l: 'Перегруженный', html: () => `<div class="l85-grid busy">${kpi('Заказов', '120', '')}${kpi('Клиентов', '57', '')}${kpi('Городов', '4', '')}${kpi('Категорий', '4', '')}${kpi('Средний чек', nf(Math.round(rev / valid.length)) + ' ₸', '')}${kpi('Медиана', '14 000 ₸', '')}<div>${chartSVG({ kind: 'pie', labels: ['Электроника', 'Одежда', 'Дом', 'Книги'], values: cats, title: 'Категории' })}</div><div>${chartSVG({ kind: 'pie', labels: cities, values: cities.map((c) => valid.filter((o) => o.city === c).reduce((s, o) => s + o.amount, 0)), title: 'Города' })}</div></div>`, say: 'Шесть карточек одинакового веса, две круговые. На вопросы директора не отвечает ничто: где план? где недели? где проблемы?' },
+    { l: 'Рабочий', html: () => `<div class="l85-grid">${kpi('Выручка ноября', (Math.round(rev / 10000) / 100).toLocaleString('ru-RU') + ' млн ₸', `${Math.round((rev / plan) * 100)}% плана`)}${kpi('Отмены', cancelShare.toLocaleString('ru-RU') + '%', 'Астана — 20%')}<div class="wide">${chartSVG({ kind: 'line', labels: WL, values: weeks, title: 'Недели: 2 из 4 выше плана', ref: { v: plan / 4, label: 'план недели' } })}</div><div class="wide">${stackSVG({ labels: cities, series, percent: true, title: 'Где отменяют: Астана — каждый пятый заказ' })}</div></div>`, say: 'Слева сверху — главное число против плана. Ниже — ответы на «как идут недели» и «где проблемы». Ничего лишнего.' },
+  ];
+  let cur = -1; const seen = new Set<number>();
+  const draw = (f = false) => {
+    $('mc').innerHTML = M.map((m, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === cur}" tabindex="${i === Math.max(cur, 0) ? 0 : -1}" data-i="${i}">${m.l}</button>`).join('');
+    $('mv').innerHTML = cur < 0 ? '' : M[cur].html(); $('msay').textContent = cur < 0 ? '' : M[cur].say;
+    if (f) $('mc').querySelector<HTMLElement>(`[data-i="${cur}"]`)!.focus();
+  };
+  const pick = (i: number, f = false) => { cur = i; seen.add(i); draw(f); L.goal(3, seen.size, 2); };
+  $('mc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pick(+b.dataset.i!); });
+  $('mc').addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); pick(cur === 0 ? 1 : 0, true); } });
+  draw(); L.goal(3, 0, 2);
+
+  orderItems($('ord'), {
+    lessonId: '8.5', exId: 'layout',
+    items: ['Главный показатель против плана (карточка)', 'Второй ключевой показатель (карточка)', 'Динамика по неделям', 'Разрез «где проблемы»', 'Детализация и фильтры — по запросу'],
+    why: ['Его видят первым.', 'Рядом с главным.', 'Ответ на «как идём».', 'Ответ на «где копать».', 'Не мешает, но доступно.'],
+    success: 'Сверху — ответы, ниже — объяснения, детализация — по клику.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'С чего начинать проектирование дашборда?', o: ['С выбора графиков', 'С пользователя и его вопросов', 'С цветовой схемы', 'Со всех данных, что есть'], a: 1,
+      e: 'Виджеты следуют из вопросов.' },
+    { q: 'Где разместить главный показатель?', o: ['Внизу справа', 'Слева сверху', 'В центре мелко', 'Не важно'], a: 1,
+      e: 'Туда взгляд попадает первым.' },
+    { q: 'Руководителю нужны 3 ответа. Сколько карточек KPI ставить?', o: ['Как можно больше', 'Столько, сколько нужно для ответов — обычно 2–4', 'Ровно 10', 'Ни одной'], a: 1,
+      e: 'Каждый блок отвечает на вопрос.' },
+    { q: 'Чем операционный дашборд отличается от стратегического?', o: ['Цветом', 'Показывает состояние сейчас и то, что требует действия', 'Только таблицы', 'Обновляется раз в год'], a: 1,
+      e: 'Операционный — «что делать сегодня».' },
+  ], {
+    lessonId: '8.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Пользователь</b>Кто, как часто, какие решения.</div><div><b>Вопросы</b>Каждый виджет — ответ на вопрос.</div><div><b>Макет</b>Главное слева сверху, детали — по клику.</div><div><b>Тип</b>Стратегический, операционный, аналитический.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l85-hc{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#dfe6ff}
+ .l85-hc .k{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.1);display:flex;flex-direction:column}
+ .l85-hc span{font-size:12px;color:#98a6d6}.l85-hc b{font-size:20px;color:#fff}.l85-hc em{font-style:normal;font-size:12px;color:#7fe3b0}
+ .l85-hc .w{grid-column:span 1;padding:22px 10px;border-radius:10px;border:1px dashed rgba(255,255,255,.3);font-size:12px;text-align:center;color:#98a6d6}
+ .l85-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+ .l85-grid.busy{grid-template-columns:repeat(3,1fr)}
+ .l85-grid .wide{grid-column:1/-1}
+ .l85-k{padding:12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column;gap:2px}
+ .l85-k span{font-size:13px;color:var(--mute)}.l85-k b{font-size:22px}.l85-k em{font-style:normal;font-size:13px;color:var(--mute)}
+</style>

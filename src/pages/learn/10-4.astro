@@ -1,0 +1,128 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Какой тест', 'Конверсия: z-тест', 'Среднее: t-тест', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="10.4" steps={steps} minutes={40}
+  lead="Тест нового экрана оплаты закончился: 16 000 пользователей за две недели. В группе B покупали 11,2%, в A — 10,0%. Это эффект или шум? Для доли считают z-тест, для среднего (выручка на пользователя) — t-тест. Оба сравнивают разницу групп с её случайным разбросом (урок 5.10). Данные — файл ab_test.csv; весь код запущен по-настоящему, вывод — настоящий.">
+ <Fragment slot="card">
+  <div class="l104-hc"><div><span>A · старый экран</span><b>10,01%</b><em>796 из 7 949</em></div><div><span>B · новый экран</span><b>11,19%</b><em>901 из 8 051</em></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Какой тест" title="Тест зависит от типа метрики" goal="подберите тест для пяти метрик" next="конверсия: z-тест">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Доля</b> (купил или нет, 0/1) — <b>z-тест для двух долей</b>.</li>
+    <li><b>Среднее</b> непрерывной величины (выручка, время на сайте) — <b>t-тест Уэлча</b>: не требует равных разбросов групп.</li>
+    <li>При тысячах наблюдений оба опираются на нормальность <b>средних</b> (урок 5.8), а не самих данных — поэтому работают и для скошенной выручки. На сотнях наблюдений с выбросами нужна осторожность.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Конверсия: z-тест" title="Разница долей и её разброс" goal="посмотрите расчёт" next="среднее: t-тест">
+  <div slot="intro" class="prose">
+   <p>z = разница долей / стандартная ошибка разницы. Если |z| > 1,96, p < 0,05. Считаем по формуле в pandas — так видно, что внутри; функции <code class="i">statsmodels</code> дают то же.</p>
+  </div>
+  <div id="note" style="margin-top:14px"></div>
+  <div id="d2" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Среднее: t-тест" title="Выручка на пользователя и средний чек" goal="посмотрите расчёт и отметьте выводы" next="практика">
+  <div slot="intro" class="prose">
+   <p>Выручка на пользователя включает нули — тех, кто не купил. Поэтому она растёт и от конверсии, и от среднего чека. Разделим: средний чек среди купивших.</p>
+  </div>
+  <div id="d3" style="margin-top:14px"></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Повторите расчёт в Colab" goal="сверьте два числа" next="проверка">
+  <div id="colab"></div>
+  <div class="panel" style="margin-top:12px"><p class="ph">Значение t для выручки на пользователя (t-тест Уэлча), два знака</p><div id="n2"></div>
+   <p class="note">В Colab есть scipy: <code class="i">stats.ttest_ind(b, a, equal_var=False)</code> считает t по той же формуле Уэлча. На этой странице scipy не запускался — сверьте сами.</p></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, numberAnswer } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'z', l: 'z-тест долей' }, { v: 't', l: 't-тест Уэлча' }];
+  classify($('cls'), {
+    lessonId: '10.4', exId: 'which', label: 'Тест', options: O,
+    items: [
+      { q: 'Конверсия корзины в покупку', a: 'z', why: { t: 'Купил или нет — доля.' }, ok: 'Доля.' },
+      { q: 'Выручка на пользователя', a: 't', why: { z: 'Непрерывная величина — сравниваем средние.' }, ok: 'Среднее.' },
+      { q: 'Доля отменённых заказов', a: 'z', why: { t: 'Отменён или нет — доля.' }, ok: 'Доля.' },
+      { q: 'Среднее время загрузки экрана, мс', a: 't', why: { z: 'Время — непрерывная величина.' }, ok: 'Среднее.' },
+      { q: 'Удержание недели 1', a: 'z', why: { t: 'Вернулся или нет — доля.' }, ok: 'Доля.' },
+    ],
+    success: 'Да/нет — доля и z-тест; число — среднее и t-тест.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d2'), [
+    { k: 'conv', l: 'z-тест конверсии', id: '10.4-conv', say: 'z = 2,42, p = 0,016 < 0,05: разница 1,18 п. п. вряд ли случайна. Но насколько она велика на самом деле — урок 10.5.' },
+  ], (n) => L.goal(2, n, 1));
+  L.goal(2, 0, 1);
+
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, s3 + (c3 ? 1 : 0), 2);
+  pyDemo($('d3'), [
+    { k: 'mean', l: 't-тест выручки на пользователя', id: '10.4-mean', say: 'Выручка на пользователя выросла на 184 ₸ (t = 2,17, p ≈ 0,03). А средний чек купивших почти не изменился: 14 979 и 15 046 ₸ при разбросе 8 000.' },
+  ], (n) => { s3 = n; g3(); });
+  pickMany($('pick'), {
+    lessonId: '10.4', exId: 'concl', seed: 4,
+    items: [
+      { q: 'Выручка на пользователя выросла за счёт конверсии, а не среднего чека', correct: true, why: 'Покупают чаще, но тратят столько же.' },
+      { q: 'Новый экран увеличил средний чек', correct: false, why: '14 979 против 15 046 — разница 67 ₸ при разбросе около 8 000: это шум.' },
+      { q: 'Стандартное отклонение выручки больше среднего — из-за нулей и длинного хвоста', correct: true, why: '90% пользователей — нули; поэтому разброс велик и нужна большая выборка.' },
+      { q: 'Раз p < 0,05, эффект точно равен +1,18 п. п.', correct: false, why: '1,18 — оценка; настоящий эффект лежит в интервале (урок 10.5).' },
+    ],
+    success: 'Механизм эффекта: больше покупающих, чек прежний.',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  let got = 0; const g4 = () => L.goal(4, ++got, 2);
+  colabTask($('colab'), {
+    lessonId: '10.4', exId: 'z', title: 'z-тест конверсии', label: 'z =', answer: 2.42, tol: 0.01, onSolved: g4,
+    starter: `import pandas as pd\nfrom math import sqrt, erfc\n\nab = pd.read_csv("${SITE}/files/ab_test.csv")\ng = ab.groupby("group")["converted"].agg(["count", "mean"])\nnA, nB = g.loc["A", "count"], g.loc["B", "count"]\npA, pB = g.loc["A", "mean"], g.loc["B", "mean"]\np = ab["converted"].mean()\n\nse = ...   # sqrt(p * (1 - p) * (1 / nA + 1 / nB))\nz = ...    # (pB - pA) / se\nprint(round(z, 2), erfc(abs(z) / sqrt(2)))`,
+    wrong: [{ v: -2.42, msg: 'Знак обратный: считайте B − A, чтобы рост был положительным.', tol: 0.01 }],
+    fallback: 'В стандартной ошибке — общая доля p по обеим группам.', success: 'z = 2,42 — совпало с эталоном.' });
+  numberAnswer($('n2'), { lessonId: '10.4', exId: 't', checkLabel: 'Сверить число', winTitle: 'Число совпало', label: 't =', answer: 2.17, tol: 0.01, onSolved: g4,
+    wrong: [{ v: 0.17, msg: 'Похоже, это средний чек купивших. Нужна выручка на всех пользователей, включая нули.', tol: 0.05 }],
+    fallback: 'se = sqrt(sA² / nA + sB² / nB) по столбцу revenue всех пользователей.', success: 't = 2,17.' });
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Какой тест для конверсии?', o: ['t-тест', 'z-тест для двух долей', 'Корреляция', 'Никакой'], a: 1,
+      e: 'Метрика 0/1 — доля.' },
+    { q: 'Почему t-тест работает для скошенной выручки при 8 000 наблюдений?', o: ['Выручка нормальна', 'Средние больших выборок распределены почти нормально (урок 5.8)', 'Он не работает', 'Из-за нулей'], a: 1,
+      e: 'На малых выборках с выбросами — осторожнее.' },
+    { q: 'Выручка на пользователя выросла, средний чек нет. Значит…', o: ['Ошибка', 'Эффект через конверсию', 'Эффект через чек', 'Эффекта нет'], a: 1,
+      e: 'Разложение метрики (урок 9.2) объясняет механизм.' },
+    { q: 'p = 0,016. Что это значит?', o: ['Вероятность, что B лучше, — 98,4%', 'Если бы эффекта не было, такая или большая разница встречалась бы в 1,6% случаев', 'Эффект 1,6%', 'Ошибка 1,6%'], a: 1,
+      e: 'p — про данные при нулевой гипотезе, не про вероятность гипотезы (урок 5.10).' },
+  ], {
+    lessonId: '10.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Доля</b>z-тест: разница / se, общая p.</div><div><b>Среднее</b>t-тест Уэлча: se = √(s²A/nA + s²B/nB).</div><div><b>Механизм</b>Выручка = конверсия × чек.</div><div><b>p</b>Про данные при отсутствии эффекта.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l104-hc{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#dfe6ff}
+ .l104-hc div{padding:12px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column}
+ .l104-hc span,.l104-hc em{font-size:12px;color:#98a6d6;font-style:normal}.l104-hc b{font-size:24px;color:#fff}
+</style>

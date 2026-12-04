@@ -1,0 +1,149 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Задание', 'Проверки до вывода', 'Решение', 'Отчёт', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="10.8" steps={steps} minutes={90}
+  lead="Итоговый кейс раздела и пятый проект в портфолио. Тест нового экрана оплаты закончился, и продакт-менеджер ждёт ответа: внедрять или нет? Вы проходите весь путь: проверяете, можно ли доверять тесту, считаете эффект с интервалом, смотрите защитные метрики и пишете рекомендацию, понятную без статистики. Данные — ab_test.csv, анализ — в Colab.">
+ <Fragment slot="card">
+  <div class="l108-hc"><span>гипотеза</span><span>→ проверки</span><span>→ эффект</span><span>→ решение</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Задание" title="Что должно быть в ответе" goal="отметьте, что войдёт в анализ" next="проверки до вывода">
+  <div slot="intro" class="prose">
+   <p>План теста (урок 10.2): гипотеза — упрощённый экран оплаты повысит конверсию в покупку; целевая метрика — конверсия пользователя; защитная — средний чек купивших; разбиение 50/50 по пользователям; срок — 2 недели; порог пользы — +1,2 п. п.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Проверки до вывода" title="Можно ли доверять тесту" goal="сверьте два числа после Colab" next="решение">
+  <div slot="intro" class="prose"><p>Сначала проверки, потом результат: SRM (урок 10.6) и эффект по неделям — нет ли новизны. Неделя теста — <code class="i">(day − 1) // 7 + 1</code>.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+  <div class="panel" style="margin-top:12px"><p class="ph">Разница конверсий B − A во второй неделе, п. п., два знака</p><div id="n2"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Решение" title="Внедрять или нет" goal="выберите решение и разберите риски" next="отчёт">
+  <div slot="intro" class="prose">
+   <p>Итоги: SRM нет (χ² = 0,65); эффект не угасает (неделя 1: +1,08 п. п., неделя 2: +1,29); конверсия 10,01% → 11,19%, разница +1,18 п. п., интервал [0,22; 2,13], p = 0,016; средний чек купивших не изменился (14 979 и 15 046 ₸).</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="dec"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Отчёт" title="Рекомендация для продакт-менеджера" goal="расставьте части отчёта, пройдите критерии и откройте эталон" next="проверка">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+  <fieldset class="panel l108-rub" id="rub">
+   <legend class="ph">Критерии ноутбука и отчёта (самопроверка: сайт ваш ноутбук не видит)</legend>
+   <label class="sw"><input type="checkbox"> План теста записан до результатов</label>
+   <label class="sw"><input type="checkbox"> Проверки SRM и эффекта по неделям сделаны до вывода</label>
+   <label class="sw"><input type="checkbox"> Эффект указан с интервалом, а не одним числом</label>
+   <label class="sw"><input type="checkbox"> Защитная метрика проверена</label>
+   <label class="sw"><input type="checkbox"> Решение сформулировано в первом абзаце, на языке бизнеса</label>
+   <label class="sw"><input type="checkbox"> Названы риски и что делать после внедрения</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+  <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать эталон</button></div>
+  <div id="example" hidden><div id="sol"></div>
+   <div class="panel l108-memo" style="margin-top:12px">
+    <p class="ph">Эталон отчёта</p>
+    <p><b>Рекомендация: внедрить новый экран оплаты для всех.</b></p>
+    <p>Конверсия в покупку выросла с 10,0% до 11,2% (+1,2 п. п.; с 95% уверенностью — от +0,2 до +2,1). При 20 000 пользователей в корзине в месяц это от 44 до 430 дополнительных покупок, около 200 тыс. ₸ прибыли в месяц даже в худшем правдоподобном случае. Средний чек не изменился.</p>
+    <p>Тесту можно доверять: группы равны по размеру, эффект стабилен обе недели.</p>
+    <p><b>Риски:</b> эффект может оказаться ниже порога 1,2 п. п. — после внедрения оставить 5% пользователей на старом экране на месяц и проверить. Данные учебные и вымышленные.</p>
+   </div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, orderItems, numberAnswer } from '../../lib/exercises';
+  import { colabTask, pyShow, SITE } from '../../lib/pycode';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '10.8', exId: 'scope', seed: 9,
+    items: [
+      { q: 'Проверка SRM', correct: true, why: 'Без неё результату нельзя доверять.' },
+      { q: 'Эффект по неделям', correct: true, why: 'Проверка новизны.' },
+      { q: 'Интервал разницы по целевой метрике', correct: true, why: 'Размер эффекта, а не только «значимо».' },
+      { q: 'Перебор срезов по городам и устройствам в поисках значимого', correct: false, why: 'Множественные сравнения (урок 10.6). Срезы — только заранее запланированные.' },
+      { q: 'Защитная метрика: средний чек', correct: true, why: 'Не должен упасть.' },
+    ],
+    success: 'Анализ идёт по плану, составленному до теста.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  let got = 0; const g2 = () => L.goal(2, ++got, 2);
+  colabTask($('colab'), {
+    lessonId: '10.8', exId: 'srm', title: 'Хи-квадрат SRM', label: 'χ² =', answer: 0.65, tol: 0.01, onSolved: g2,
+    starter: `import pandas as pd\nfrom math import sqrt, erfc\n\nab = pd.read_csv("${SITE}/files/ab_test.csv")\n\n# 1. SRM\nn = ab["group"].value_counts()\nexp = len(ab) / 2\nchi2 = ...   # сумма (n - exp)² / exp\nprint(round(chi2, 2))\n\n# 2. Эффект по неделям\nab["week"] = (ab["day"] - 1) // 7 + 1\nprint(ab.pivot_table(index="week", columns="group", values="converted", aggfunc="mean"))`,
+    success: '0,65 — SRM нет.' });
+  numberAnswer($('n2'), { lessonId: '10.8', exId: 'w2', checkLabel: 'Сверить число', winTitle: 'Число совпало', label: 'Разница:', unit: 'п. п.', answer: 1.29, tol: 0.01, onSolved: g2,
+    wrong: [{ v: 1.08, msg: 'Это первая неделя. Нужна вторая.', tol: 0.01 }, { v: 1.18, msg: 'Это разница за весь тест. Нужна только вторая неделя.', tol: 0.01 }],
+    fallback: 'Возьмите строку week = 2 из сводной таблицы и вычтите A из B, × 100.', success: '+1,29 п. п. — эффект не угасает, новизны не видно.' });
+  L.goal(2, 0, 2);
+
+  let d1 = false, d2 = false; const g3 = () => L.goal(3, (d1 ? 1 : 0) + (d2 ? 1 : 0), 2);
+  classify($('dec'), {
+    lessonId: '10.8', exId: 'decision', label: 'Решение', options: [{ v: 'ship', l: 'Внедрить' }, { v: 'more', l: 'Продлить тест' }, { v: 'no', l: 'Не внедрять' }],
+    items: [{ q: 'Ваше решение по экрану оплаты', a: 'ship', why: { more: 'Эффект уже значим и стабилен, срок выдержан; продление — это подглядывание наоборот.', no: 'Эффект больше нуля, защитная метрика в норме, а экран уже сделан.' }, ok: 'Внедрить — с контрольной группой на время после запуска.' }],
+    success: 'Решение и его обоснование.', onSolved: () => { d1 = true; g3(); },
+  });
+  const O = [{ v: 'risk', l: 'Риск — назвать в отчёте' }, { v: 'fine', l: 'Не риск' }];
+  classify($('cls'), {
+    lessonId: '10.8', exId: 'risks', label: 'Оценка', options: O,
+    items: [
+      { q: 'Нижняя граница интервала (0,22) ниже порога пользы (1,2)', a: 'risk', why: { fine: 'Эффект может оказаться меньше ожидаемого.' }, ok: 'Риск: проверить после запуска.' },
+      { q: 'Группы разного размера: 7 949 и 8 051', a: 'fine', why: { risk: 'χ² = 0,65 — в пределах случайности.' }, ok: 'Не риск.' },
+      { q: 'Тест шёл только две недели в ноябре', a: 'risk', why: { fine: 'Сезон: в декабре поведение может отличаться.' }, ok: 'Риск — контрольная группа после запуска это покажет.' },
+      { q: 'Средний чек в B на 67 ₸ выше', a: 'fine', why: { risk: 'Разница внутри шума — и в любом случае не ухудшение.' }, ok: 'Не риск.' },
+    ],
+    success: 'Честный отчёт называет ограничения.', onSolved: () => { d2 = true; g3(); },
+  });
+  g3();
+
+  let ordered = false, opened = false;
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = n === all.length ? 'Все критерии отмечены. Сравните с эталоном.' : `Отмечено ${n} из ${all.length}.`; L.goal(4, (ordered ? 1 : 0) + (n === all.length ? 1 : 0) + (opened ? 1 : 0), 3); P.setEx('10.8', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  orderItems($('ord'), {
+    lessonId: '10.8', exId: 'memo',
+    items: ['Рекомендация одной фразой', 'Эффект с интервалом и в деньгах', 'Почему тесту можно доверять', 'Риски и что сделать после запуска'],
+    why: ['Читатель решает по первому абзацу.', 'Сколько и насколько уверены.', 'SRM, новизна, защитные метрики.', 'Честные ограничения.'],
+    success: 'Вывод — сверху, подробности — ниже (урок 8.9).',
+    onSolved: () => { ordered = true; rub(); },
+  });
+  $('rub').addEventListener('change', rub);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; if (!$('sol').innerHTML) $('sol').innerHTML = pyShow('10.8-solution', { label: 'Эталон анализа — вывод получен настоящим запуском' }); opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); rub(); });
+  rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Что проверяют до того, как смотреть на эффект?', o: ['Ничего', 'SRM и стабильность эффекта по времени', 'Только p', 'Мнение команды'], a: 1,
+      e: 'Если тест сломан, эффект ничего не значит.' },
+    { q: 'Зачем оставлять небольшую контрольную группу после внедрения?', o: ['Незачем', 'Проверить долгосрочный эффект и сезон', 'Чтобы сэкономить', 'Для SRM'], a: 1,
+      e: 'Так называемая holdout-группа.' },
+    { q: 'Что идёт первым абзацем отчёта?', o: ['Методика', 'Рекомендация и главный эффект', 'Код', 'Список литературы'], a: 1,
+      e: 'Детали — для тех, кто захочет проверить.' },
+    { q: 'Что положить в портфолио?', o: ['Только вывод', 'Ноутбук с планом, проверками, анализом и отчётом-рекомендацией', 'Скриншот p-значения', 'Ничего'], a: 1,
+      e: 'Работодатель видит весь путь от гипотезы до решения.' },
+  ], {
+    lessonId: '10.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>План</b>До теста: метрики, срок, порог.</div><div><b>Проверки</b>SRM, новизна, защитные.</div><div><b>Эффект</b>Интервал и деньги.</div><div><b>Отчёт</b>Решение сверху, риски внизу.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l108-hc{display:flex;flex-wrap:wrap;gap:6px}
+ .l108-hc span{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:14px}
+ .l108-rub{margin-top:18px;display:grid;gap:2px}
+ .l108-memo p{margin:0 0 10px}
+</style>

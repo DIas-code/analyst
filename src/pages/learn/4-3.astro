@@ -1,0 +1,110 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Размножение строк', 'Как заметить', 'Как исправить', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.3" steps={steps} minutes={25}
+  lead="Самая дорогая ошибка в SQL не выдаёт сообщений. Вы соединили заказы с позициями, посчитали выручку — и получили вдвое больше настоящей. Причина — размножение строк: заказ с тремя товарами после JOIN превращается в три строки, и его сумма складывается трижды. В уроке 1.4 вы уже видели этот двойной счёт на одной таблице; теперь он появляется сам.">
+ <Fragment slot="card">
+  <div class="l43-hc">
+   <div><span>SUM(amount) по orders</span><b>376 200 ₸</b></div>
+   <div class="bad"><span>SUM(o.amount) после JOIN с позициями</span><b>770 300 ₸</b></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Размножение строк" title="Один заказ — несколько строк" goal="посмотрите три варианта" next="как заметить">
+  <div slot="intro" class="prose">
+   <p>Связь «один ко многим» (урок 1.5): у заказа может быть несколько позиций. JOIN создаёт строку на <b>каждую пару</b>, поэтому данные заказа — сумма, город, статус — повторяются в каждой его позиции. Сами по себе повторы не ошибка. Ошибка — сложить их.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Как заметить" title="Сверка числа строк" goal="посмотрите три варианта" next="как исправить">
+  <div slot="intro" class="prose">
+   <p>Привычка, которая спасает: после каждого JOIN спросите <b>«одна строка результата — это что?»</b> (зерно, урок 1.4) и сверьте число строк с ожидаемым. Было 10 заказов, стало 18 строк — значит, строка теперь позиция, а не заказ.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Как исправить" title="Считать на правильном зерне" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <ul>
+    <li>Не делать лишний JOIN: если позиции не нужны для ответа, не присоединяйте их.</li>
+    <li>Считать то, что относится к строке: у позиции своя сумма — <code class="i">qty * price</code>.</li>
+    <li>Считать уникальные заказы: <code class="i">COUNT(DISTINCT o.order_id)</code>.</li>
+   </ul>
+   <p>Ещё один способ — сначала посчитать итог на уровне заказа, потом соединять — вы освоите с подзапросами и CTE (уроки 4.5–4.6).</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Найдите и уберите двойной счёт" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Во втором задании запрос уже написан — он считает неверно.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  demo($('d1'), [
+    { k: 'rows', l: 'Заказы × позиции', q: 'SELECT o.order_id, o.amount, i.product_id, i.qty, i.price\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id\nORDER BY o.order_id;', say: () => 'Заказ 1004 на 132 000 ₸ встречается три раза — по разу на каждый товар.' },
+    { k: 'sum', l: 'SUM(o.amount)', q: 'SELECT SUM(o.amount) AS total\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id;', say: () => '770 300 ₸ — вдвое больше настоящих 376 200. Запрос выполнился без ошибок.' },
+    { k: 'cnt', l: 'COUNT(*)', q: 'SELECT COUNT(*) AS orders_count\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id;', say: () => '18 «заказов» вместо 10. Это позиции.' },
+  ], (k) => L.goal(1, k, 3));
+  demo($('d2'), [
+    { k: 'before', l: 'Строк до JOIN', q: 'SELECT COUNT(*) AS rows_count, COUNT(DISTINCT order_id) AS orders_count\nFROM orders;', say: () => '10 строк, 10 заказов: строка = заказ.' },
+    { k: 'after', l: 'Строк после JOIN', q: 'SELECT COUNT(*) AS rows_count, COUNT(DISTINCT o.order_id) AS orders_count\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id;', say: () => '18 строк, но 10 заказов. Числа разошлись — зерно изменилось.' },
+    { k: 'which', l: 'Кто размножился', q: 'SELECT o.order_id, COUNT(*) AS copies\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id\nGROUP BY o.order_id\nHAVING COUNT(*) > 1;', say: () => 'Семь заказов из десяти размножились. Такой запрос — быстрая проверка любого JOIN.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'items', l: 'Сумма позиций', q: 'SELECT SUM(i.qty * i.price) AS total\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id;', say: () => '376 200 ₸ — верно: у каждой позиции своя сумма, она не повторяется.' },
+    { k: 'distinct', l: 'COUNT(DISTINCT)', q: "SELECT p.category, COUNT(DISTINCT i.order_id) AS orders_count, SUM(i.qty) AS units\nFROM order_items AS i\nJOIN products AS p ON p.product_id = i.product_id\nGROUP BY p.category;", say: () => 'Сколько заказов с товарами каждой категории и сколько штук. Заказы — уникальные, штуки — сумма по позициям.' },
+    { k: 'nojoin', l: 'Без лишнего JOIN', q: "SELECT city, SUM(amount) AS total\nFROM orders\nGROUP BY city;", say: () => 'Для выручки по городам позиции не нужны вовсе. Самый надёжный способ не размножить строки — не соединять лишнего.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.3', [
+    { id: 'el', title: 'Заказы с электроникой', brief: 'Сколько <b>заказов</b> содержат хотя бы один товар категории «Электроника» (по таблице products)? Столбец <code class="i">orders_count</code>.', need: 'Ожидается: 1 строка × 1 столбец: orders_count', solution: "SELECT COUNT(DISTINCT i.order_id) AS orders_count FROM order_items AS i JOIN products AS p ON p.product_id = i.product_id WHERE p.category = 'Электроника'",
+      hints: ['Позиции + товары, фильтр по категории товара.', 'В одном заказе может быть несколько электронных товаров — считайте уникальные номера заказов.'], why: (q, r) => col('orders_count')(q, r) ?? (r.rows[0]?.[0] === 6 ? '6 — это позиции. В заказе 1004 три электронных товара, в 1001 — два. Нужно COUNT(DISTINCT i.order_id).' : null), ok: 'Три заказа: 1001, 1004 и 1009.' },
+    { id: 'avg', title: 'Средний чек: исправьте запрос', start: 'SELECT o.city, ROUND(AVG(o.amount)) AS avg_check\nFROM orders AS o\nJOIN order_items AS i ON i.order_id = o.order_id\nGROUP BY o.city;', brief: 'Коллега считал средний чек по городам (все заказы), но цифры не сходятся с отчётом. Найдите причину и исправьте: город и <code class="i">avg_check</code>, округлённый до тенге.', need: 'Ожидается: 4 строки × 2 столбца: city, avg_check', solution: 'SELECT city, ROUND(AVG(amount)) AS avg_check FROM orders GROUP BY city',
+      hints: ['Сколько раз заказ 1004 участвует в среднем Астаны?', 'Позиции для этого вопроса не нужны: уберите JOIN.'], why: (q, r) => (r.rows.some((x) => x[0] === 'Астана' && x[1] !== 46375) ? 'Средний чек Астаны искажён: заказ 1004 на 132 000 ₸ вошёл в среднее трижды — по числу позиций. Заказы с несколькими товарами получили больший вес. Уберите лишний JOIN.' : null), ok: 'Астана — 46 375 ₸, а не завышенное значение. Средний после JOIN «один ко многим» — вес по числу позиций, а не по заказам.' },
+    { id: 'home', title: 'Категория «Дом»', brief: 'Для товаров категории «Дом»: число заказов <code class="i">orders_count</code> и число проданных штук <code class="i">units</code> (все заказы).', need: 'Ожидается: 1 строка × 2 столбца: orders_count, units', solution: "SELECT COUNT(DISTINCT i.order_id) AS orders_count, SUM(i.qty) AS units FROM order_items AS i JOIN products AS p ON p.product_id = i.product_id WHERE p.category = 'Дом'",
+      hints: ['Заказы — уникальные номера, штуки — сумма qty.'], why: (q, r) => col('orders_count')(q, r) ?? col('units')(q, r) ?? (r.rows[0]?.[0] === 6 ? '6 — это позиции, а не заказы. COUNT(DISTINCT i.order_id).' : null), ok: '3 заказа, 10 штук. Два разных числа на двух разных зёрнах — и оба верные.' },
+  ], ['SELECT', 'FROM', 'JOIN', 'ON', 'AS', 'WHERE', 'GROUP BY', 'COUNT', 'DISTINCT', 'SUM', 'AVG', 'ROUND', '(', ')', '*', '=', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'После JOIN orders с order_items строк стало 18 вместо 10. Что это значит?', o: ['Ошибка в данных', 'Строка теперь — позиция, а не заказ; данные заказа повторяются', 'Появились новые заказы', 'JOIN сломан'], a: 1,
+      e: 'Связь «один ко многим»: строка на каждую пару «заказ — позиция».' },
+    { q: 'Как правильно посчитать выручку по таблице после такого JOIN?', o: ['SUM(o.amount)', 'SUM(i.qty * i.price)', 'COUNT(*) * AVG(o.amount)', 'MAX(o.amount)'], a: 1,
+      e: 'Сумма позиции не повторяется — она своя у каждой строки. Или не присоединять позиции вовсе.' },
+    { q: 'Как посчитать число заказов, если строки размножены?', o: ['COUNT(*)', 'COUNT(o.order_id)', 'COUNT(DISTINCT o.order_id)', 'SUM(1)'], a: 2,
+      e: 'COUNT(o.order_id) посчитает каждую копию. Нужны уникальные номера.' },
+    { q: 'Какая привычка лучше всего защищает от двойного счёта?', o: ['Писать JOIN последним', 'После каждого JOIN сверять число строк и спрашивать «одна строка — это что?»', 'Всегда использовать LEFT JOIN', 'Добавлять DISTINCT в SELECT'], a: 1,
+      e: 'SELECT DISTINCT иногда маскирует проблему, но может и склеить разные строки. Надёжнее понимать зерно.' },
+  ], {
+    lessonId: '4.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Размножение</b>«Один ко многим» → данные «одного» повторяются.</div><div><b>Проверка</b>Число строк до и после; «строка — это что?».</div><div><b>Суммы</b>Считать то, что принадлежит строке.</div><div><b>Количество</b>COUNT(DISTINCT ключ).</div>`,
+  });
+</script>
+
+<style is:global>
+ .l43-hc{display:grid;gap:8px}
+ .l43-hc div{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);color:#dfe6ff;display:flex;flex-direction:column;gap:2px}
+ .l43-hc span{font:13px "JetBrains Mono",monospace;color:#c6d3ff}
+ .l43-hc b{font-size:24px;color:#fff}
+ .l43-hc .bad{background:rgba(255,120,120,.14)}
+ .l43-hc .bad b{color:#ffb4b4;text-decoration:line-through;text-decoration-thickness:2px}
+</style>

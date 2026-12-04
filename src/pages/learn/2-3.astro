@@ -1,0 +1,248 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Сортировка', 'Ловушка', 'Фильтр', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="2.3" steps={steps} minutes={22}
+  lead="Сортировка и фильтр — первое, что делают с новой таблицей: найти самые крупные заказы, оставить один город, посмотреть только отмены. Это просто, но здесь две ловушки: сортировка, которая перемешивает данные, и фильтр, который не меняет итог.">
+ <Fragment slot="card">
+  <div class="l23-hc">
+   <div class="l23-r h"><span>№</span><span>city ▾</span><span>amount ↓</span></div>
+   <div class="l23-r"><span>5</span><span>Астана</span><span>132 000</span></div>
+   <div class="l23-r"><span>8</span><span>Астана</span><span>31 400</span></div>
+   <div class="l23-r gap"><span>…</span><span>строки 2–4 скрыты фильтром</span><span></span></div>
+  </div>
+  <p class="l23-cap">Номера строк с пропусками — признак того, что фильтр включён.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Сортировка" title="Порядок по одному и по двум столбцам" goal="отсортируйте по городу, а внутри города — по убыванию суммы" next="ловушка сортировки">
+  <div slot="intro" class="prose">
+   <p><b>Сортировка</b> переставляет строки целиком по значениям выбранного столбца. Текст — по алфавиту (А→Я или Я→А), числа — по возрастанию или убыванию. Первая строка с заголовками в сортировке не участвует.</p>
+   <p>Если в первом столбце сортировки есть одинаковые значения, их порядок задаёт <b>второй уровень</b>: например, города по алфавиту, а внутри каждого города — заказы от крупного к мелкому.</p>
+  </div>
+  <div class="panel l23-sort" id="sortUI1"></div>
+  <div id="grid1"></div>
+  <div id="out1" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Ловушка" title="Сортировка, которая разрушает данные" goal="увидьте поломку и отмените её" next="фильтр">
+  <div slot="intro" class="prose">
+   <p>Если выделить <b>один столбец</b> и отсортировать только его диапазон, остальные столбцы останутся на месте. Суммы перемешаются и «приедут» к чужим заказам. Внешне таблица выглядит аккуратно — и это опасно. В Google Sheets так произойдёт, если выделить один столбец и выбрать «Сортировать диапазон»; Excel в таком случае хотя бы спрашивает, расширить ли выделение.</p>
+   <p>Нажмите «Сортировать только столбец E», посмотрите на столбец «сверка», затем отмените действие кнопкой или Ctrl + Z.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="bad2">Сортировать только столбец E по убыванию</button>
+   <button type="button" class="ghost" id="undo2">Отменить <kbd>Ctrl Z</kbd></button>
+  </div>
+  <div id="grid2"></div>
+  <div id="out2" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Фильтр" title="Фильтр скрывает, а не удаляет" goal="включите фильтр, сравните два итога и снимите фильтр" next="практика">
+  <div slot="intro" class="prose">
+   <p><b>Фильтр</b> показывает только строки с выбранными значениями. Остальные строки <b>скрыты, но не удалены</b>: номера строк идут с пропусками.</p>
+   <p>Отсюда главная ловушка: функция <code class="i">SUM</code> считает и скрытые строки. Если нужен итог <b>только по видимым</b>, используют <code class="i">SUBTOTAL(109; …)</code> — «промежуточные итоги», код 109 означает сумму без скрытых строк. Внизу таблицы есть обе формулы.</p>
+  </div>
+  <div class="panel l23-filter" id="filterUI3"></div>
+  <div id="grid3"></div>
+  <div id="out3" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Ответьте на вопросы руководителя" goal="решите обе задачи" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Пользуйтесь сортировкой, фильтром, итогами внизу и строкой состояния под таблицей: если выделить диапазон, она покажет его сумму.</p>
+  </div>
+  <div class="panel l23-sort" id="sortUI4"></div>
+  <div class="panel l23-filter" id="filterUI4" style="margin-top:12px"></div>
+  <div id="grid4"></div>
+  <div class="l23-tasks">
+   <div class="panel"><p class="ph">Задача 1</p><p class="ex-brief">Какова сумма <b>доставленных</b> заказов из <b>Алматы</b>?</p><div id="ex4a"></div></div>
+   <div class="panel"><p class="ph">Задача 2</p><p class="ex-brief">Какой <b>номер</b> у самого дорогого заказа со статусом <b>«В пути»</b>?</p><div id="ex4b"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { numberAnswer } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { createGrid, type Grid } from '../../lib/grid';
+  import { $, esc, msg } from '../../lib/dom';
+  import { orders } from '../../data/shop';
+
+  const L = createLesson();
+  const COLS = ['order_id', 'customer', 'city', 'category', 'amount', 'status'];
+  const N = orders.length; // 10 строк данных: 2..11
+  const dataRows = orders.map((o) => [o.order_id, o.customer, o.city, o.category, o.amount, o.status]);
+  const withTotals = (extra: (string | number)[][] = []) => [COLS, ...dataRows, ['', '', '', '', '', ''], ...extra];
+  const totals = [['', '', '', 'SUM', '=SUM(E2:E11)', ''], ['', '', '', 'SUBTOTAL', '=SUBTOTAL(109;E2:E11)', '']];
+  const LBL: Record<number, string> = { 0: 'order_id', 1: 'customer', 2: 'city', 3: 'category', 4: 'amount', 5: 'status' };
+
+  /** Панель сортировки: два уровня, применяется ко всему диапазону строк 2–11. */
+  function sortUI(host: HTMLElement, g: Grid, id: string, onSort: (k: { c: number; desc: boolean }[]) => void) {
+    const opt = (sel: number) => Object.entries(LBL).map(([c, l]) => `<option value="${c}"${+c === sel ? ' selected' : ''}>${l}</option>`).join('');
+    host.innerHTML = `<p class="ph">Сортировка строк 2–11 (диапазон A2:F11). Строка 1 с заголовками в сортировке не участвует.</p>
+      <div class="l23-lv"><label for="${id}c1">Сначала по</label><select id="${id}c1">${opt(2)}</select><select id="${id}d1" aria-label="Направление первого уровня"><option value="0">А → Я, от меньшего</option><option value="1">Я → А, от большего</option></select></div>
+      <div class="l23-lv"><label for="${id}on2" class="sw" style="min-height:0"><input type="checkbox" id="${id}on2"> затем по</label><select id="${id}c2" aria-label="Столбец второго уровня" disabled>${opt(4)}</select><select id="${id}d2" aria-label="Направление второго уровня" disabled><option value="0">А → Я, от меньшего</option><option value="1" selected>Я → А, от большего</option></select></div>
+      <div class="acts" style="margin-top:10px"><button type="button" class="btn" id="${id}go">Сортировать</button><button type="button" class="ghost" id="${id}undo">Отменить</button></div>`;
+    const v = (s: string) => (host.querySelector<HTMLSelectElement>('#' + id + s)!);
+    const on2 = host.querySelector<HTMLInputElement>('#' + id + 'on2')!;
+    on2.addEventListener('change', () => { v('c2').disabled = v('d2').disabled = !on2.checked; });
+    host.querySelector('#' + id + 'go')!.addEventListener('click', () => {
+      const keys = [{ c: +v('c1').value, desc: v('d1').value === '1' }];
+      if (on2.checked) keys.push({ c: +v('c2').value, desc: v('d2').value === '1' });
+      g.sortRows(1, N, keys); onSort(keys);
+    });
+    host.querySelector('#' + id + 'undo')!.addEventListener('click', () => g.undo());
+  }
+
+  /** Панель фильтра по городу и статусу. */
+  function filterUI(host: HTMLElement, g: Grid, id: string, onFilter: () => void) {
+    const vals = (c: number) => [...new Set(dataRows.map((r) => String(r[c])))].sort((a, b) => a.localeCompare(b, 'ru'));
+    const group = (c: number) => `<fieldset class="l23-fs"><legend>${LBL[c]}</legend>${vals(c).map((v) => `<label class="sw"><input type="checkbox" data-c="${c}" value="${esc(v)}" checked> ${esc(v)}</label>`).join('')}</fieldset>`;
+    host.innerHTML = `<p class="ph">Фильтр: оставить строки, где</p><div class="l23-fg">${group(2)}${group(5)}</div><div class="acts" style="margin-top:6px"><button type="button" class="ghost" id="${id}clr">Снять фильтр</button></div>`;
+    const apply = () => {
+      const keep: Record<number, Set<string>> = { 2: new Set(), 5: new Set() };
+      host.querySelectorAll<HTMLInputElement>('input[data-c]').forEach((i) => { if (i.checked) keep[+i.dataset.c!].add(i.value); });
+      const hid = new Set<number>();
+      for (let r = 1; r <= N; r++) if (!keep[2].has(g.text(r, 2)) || !keep[5].has(g.text(r, 5))) hid.add(r);
+      g.setHidden(hid); onFilter();
+    };
+    host.addEventListener('change', apply);
+    host.querySelector('#' + id + 'clr')!.addEventListener('click', () => { host.querySelectorAll<HTMLInputElement>('input[data-c]').forEach((i) => (i.checked = true)); apply(); });
+  }
+
+  /* ---------- шаг 1 ---------- */
+  const g1 = createGrid($('grid1'), { rows: 11, cols: 6, header: true, label: 'Заказы для сортировки', data: withTotals().slice(0, 11), locked: () => true, fmt: { 'E2:E11': 'cur' } });
+  let done1 = false;
+  sortUI($('sortUI1'), g1, 's1', (keys) => {
+    const twoLevel = keys.length === 2 && keys[0].c === 2 && !keys[0].desc && keys[1].c === 4 && keys[1].desc;
+    if (twoLevel) done1 = true;
+    $('out1').innerHTML = twoLevel
+      ? msg('ok', 'Двухуровневая сортировка', 'Города по алфавиту, внутри каждого — от крупного заказа к мелкому. В Астане первым идёт 1004 на 132 000 ₸. Так быстро видно лидеров в каждой группе.')
+      : keys.length === 1
+        ? msg('hint', `Отсортировано по ${LBL[keys[0].c]}`, keys[0].c === 2 ? 'Города по алфавиту, но внутри одного города порядок случайный. Включите второй уровень: сумма, от большего.' : 'Строки переставлены целиком — каждая сумма осталась со своим заказом. Теперь попробуйте: город по алфавиту, затем сумма от большего.')
+        : msg('hint', 'Сортировка применена', 'Задание: первый уровень — city от А до Я, второй — amount от большего.');
+    L.goal(1, done1 ? 1 : 0, 1);
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- шаг 2 ---------- */
+  const orig = new Map(orders.map((o) => [o.order_id, o.amount]));
+  let broke = false, undone = false;
+  const data2 = [[...COLS, 'сверка'], ...dataRows.map((r) => [...r, ''])];
+  const g2 = createGrid($('grid2'), { rows: 11, cols: 7, header: true, label: 'Заказы: ловушка сортировки', data: data2, locked: () => true, fmt: { 'E2:E11': 'cur' } });
+  function paint2() {
+    let bad = 0;
+    for (let r = 1; r <= N; r++) {
+      const id = g2.value(r, 0) as number, a = g2.value(r, 4) as number;
+      const ok = orig.get(id) === a;
+      if (!ok) bad++;
+      g2.setRaw(r, 6, ok ? '✓' : `✕ было ${orig.get(id)}`, false);
+    }
+    return bad;
+  }
+  function paint2wrap() { const bad = paint2(); return bad; }
+  paint2wrap();
+  $('bad2').addEventListener('click', () => {
+    g2.sortRows(1, N, [{ c: 4, desc: true }], 4);
+    const bad = paint2wrap(); broke = true;
+    $('out2').innerHTML = msg('bad', `Суммы не на своих местах в ${bad} строках из 10`, 'Теперь заказ 1001 «стоит» 132 000 ₸, хотя это был смартфон из заказа 1004. Таблица выглядит аккуратно — ошибку выдаёт только сверка. Отмените действие: кнопка «Отменить» или Ctrl + Z.');
+    L.goal(2, 0, 1);
+  });
+  $('undo2').addEventListener('click', () => {
+    // отменяем сортировку столбца; записи сверки не попадают в историю
+    if (!broke) { $('out2').innerHTML = msg('hint', 'Отменять пока нечего', 'Сначала нажмите «Сортировать только столбец E».'); return; }
+    g2.undo(); const bad = paint2wrap();
+    if (bad === 0) { undone = true; $('out2').innerHTML = msg('ok', 'Данные восстановлены', 'Правило: сортируйте всю таблицу (данные с заголовками), а не отдельный столбец. Если всё же перемешали — сразу Ctrl + Z, пока не сохранили и не отправили.'); }
+    L.goal(2, broke && undone ? 1 : 0, 1);
+  });
+  // Ctrl+Z внутри самой таблицы тоже засчитывается
+  $('grid2').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'я') && broke) setTimeout(() => { if (paint2wrap() === 0) { undone = true; $('out2').innerHTML = msg('ok', 'Данные восстановлены', 'Правило: сортируйте всю таблицу, а не отдельный столбец.'); L.goal(2, 1, 1); } }, 0); });
+  L.goal(2, 0, 1);
+
+  /* ---------- шаг 3 ---------- */
+  const g3 = createGrid($('grid3'), { rows: 14, cols: 6, header: true, label: 'Заказы с фильтром', data: withTotals(totals), locked: () => true, fmt: { 'E2:E14': 'cur' } });
+  let filtered3 = false, cleared3 = false;
+  filterUI($('filterUI3'), g3, 'f3', () => {
+    const sum = g3.value(12, 4) as number, sub = g3.value(13, 4) as number;
+    const hid = g3.hidden.size;
+    if (hid > 0) filtered3 = true; else if (filtered3) cleared3 = true;
+    $('out3').innerHTML = hid
+      ? msg('wn', `Скрыто строк: ${hid}`, `<code>SUM</code> по-прежнему ${sum.toLocaleString('ru-RU')} ₸ — она считает и скрытые строки. <code>SUBTOTAL(109; …)</code> — ${sub.toLocaleString('ru-RU')} ₸: только то, что видно. Если вы отправите руководителю «итог» из SUM при включённом фильтре, он получит сумму по всем городам.`)
+      : msg('ok', 'Фильтр снят', filtered3 ? 'Все строки снова видны, и оба итога совпадают. Фильтр ничего не удалил — он только прятал строки.' : 'Снимите флажки у части городов или статусов, чтобы включить фильтр.');
+    L.goal(3, +filtered3 + +cleared3, 2);
+  });
+  L.goal(3, 0, 2);
+
+  /* ---------- шаг 4 ---------- */
+  const g4 = createGrid($('grid4'), { rows: 14, cols: 6, header: true, label: 'Заказы для практики', data: withTotals(totals), locked: () => true, fmt: { 'E2:E14': 'cur' } });
+  sortUI($('sortUI4'), g4, 's4', () => {});
+  filterUI($('filterUI4'), g4, 'f4', () => {});
+  const solved4 = new Set<string>();
+  numberAnswer($('ex4a'), {
+    lessonId: '2.3', exId: 'almaty', label: 'Сумма:', unit: '₸', answer: 73600,
+    wrong: [
+      { v: 376200, msg: 'Это сумма всех заказов — её показывает SUM даже при включённом фильтре. Смотрите на SUBTOTAL.' },
+      { v: 85900, msg: 'Это все заказы Алматы, включая отменённый 1008 на 12 300 ₸. Добавьте фильтр по статусу «Доставлен».' },
+      { v: 187700, msg: 'Это все доставленные заказы — по всем городам. Оставьте в фильтре только Алматы.' },
+    ],
+    fallback: 'Оставьте в фильтре только город «Алматы» и статус «Доставлен» и посмотрите на строку SUBTOTAL.',
+    hints: ['Нужны два условия сразу: город и статус. Снимите лишние флажки в обеих группах.', 'Итог по видимым строкам — в строке SUBTOTAL, а не SUM.'],
+    success: '48 900 + 24 700 = 73 600 ₸ — заказы 1001 и 1005. Два условия в фильтре работают как «И»: строка видна, только если подходит под оба.',
+    onSolved: () => { solved4.add('a'); L.goal(4, solved4.size, 2); },
+  });
+  numberAnswer($('ex4b'), {
+    lessonId: '2.3', exId: 'intransit', label: 'Номер заказа:', answer: 1003,
+    wrong: [
+      { v: 1004, msg: '1004 — самый дорогой заказ вообще, но он отменён. Отфильтруйте статус «В пути».' },
+      { v: 1009, msg: '1009 — самый дорогой среди доставленных. Нужен статус «В пути».' },
+      { v: 18500, msg: 'Это сумма заказа, а спрашивают его номер — значение из столбца order_id.' },
+      { v: 1010, msg: 'В пути три заказа: 1003, 1006 и 1010. Отсортируйте их по сумме от большего — какой окажется первым?' },
+    ],
+    fallback: 'Оставьте статус «В пути», отсортируйте по amount от большего и возьмите номер из первой строки.',
+    hints: ['Фильтр по статусу «В пути», затем сортировка по сумме.', 'Сортировка работает и при включённом фильтре.'],
+    success: '1003 — Мария П., 18 500 ₸. Фильтр + сортировка — самый быстрый способ ответить на вопрос «какой самый…».',
+    onSolved: () => { solved4.add('b'); L.goal(4, solved4.size, 2); },
+  });
+  L.goal(4, 0, 2);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'В фильтре оставлен один город. Что покажет <code class="i">=SUM(E2:E11)</code>?', o: ['Сумму по видимому городу', 'Сумму по всем строкам, включая скрытые', 'Ошибку', 'Ноль'], a: 1,
+      e: 'SUM не обращает внимания на фильтр. Для видимых строк нужна SUBTOTAL(109; …).' },
+    { q: 'Номера строк идут так: 1, 2, 5, 8, 9. Что это значит?', o: ['Строки 3, 4, 6, 7 удалены', 'Включён фильтр: строки 3, 4, 6, 7 скрыты', 'Таблица повреждена', 'Строки отсортированы'], a: 1,
+      e: 'Пропуски в номерах — признак скрытых строк. Данные никуда не делись: снимите фильтр, и они вернутся.' },
+    { q: 'Вы выделили только столбец с суммами и отсортировали его. Что случилось?', o: ['Строки переставились целиком', 'Суммы перемешались относительно остальных столбцов и попали к чужим заказам', 'Ничего, сортировка одного столбца безопасна', 'Таблица отсортировалась по всем столбцам'], a: 1,
+      e: 'Сортируется только выделенный диапазон. Чтобы строки не «разваливались», сортируют весь диапазон данных.' },
+    { q: 'Нужно: города по алфавиту, внутри города — от крупного заказа к мелкому. Как?', o: ['Отсортировать по сумме, потом отдельно по городу', 'Один уровень: город А→Я', 'Два уровня: сначала город А→Я, затем сумма от большего', 'Фильтр по городу'], a: 2,
+      e: 'Первый уровень задаёт главный порядок, второй — порядок внутри одинаковых значений первого.' },
+  ], {
+    lessonId: '2.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Сортировка</b>Всего диапазона, а не одного столбца.</div><div><b>Два уровня</b>Главный порядок и порядок внутри групп.</div><div><b>Фильтр</b>Скрывает строки, не удаляет.</div><div><b>Итог по видимым</b>SUBTOTAL(109; …), а не SUM.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l23-hc{display:grid;gap:4px;font:14px "JetBrains Mono",monospace;color:#dfe6ff}
+ .l23-r{display:grid;grid-template-columns:34px minmax(0,1fr) 90px;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.06)}
+ .l23-r.h{color:#98a6d6;font-size:12px}
+ .l23-r span:last-child{text-align:right}
+ .l23-r.gap{background:none;border:1px dashed rgba(255,255,255,.25);font-family:Onest,sans-serif;font-size:12px;color:#98a6d6}
+ .l23-cap{margin-top:14px;font-size:14px;color:#c6d3ff}
+ .l23-sort,.l23-filter{margin-top:22px}
+ .l23-lv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
+ .l23-lv>label{min-width:90px}
+ .l23-fg{display:flex;flex-wrap:wrap;gap:16px}
+ .l23-fs{border:1px solid var(--line);border-radius:12px;padding:6px 14px 8px;margin:0;display:flex;flex-wrap:wrap;gap:0 16px}
+ .l23-fs legend{font:600 13px "JetBrains Mono",monospace;color:var(--mute);padding:0 6px}
+ .l23-tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+ kbd{font:12px "JetBrains Mono",monospace;opacity:.8;border:1px solid currentColor;border-radius:5px;padding:1px 5px;margin-left:4px}
+ @media(max-width:900px){.l23-tasks{grid-template-columns:minmax(0,1fr)}}
+</style>

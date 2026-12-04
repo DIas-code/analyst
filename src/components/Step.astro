@@ -1,0 +1,22 @@
+---
+interface Props {
+  n: number;
+  total: number;
+  kicker: string;   // тема шага: «Данные», «Практика»…
+  title: string;
+  goal: string;     // HTML: что нужно сделать, чтобы шаг засчитался
+  next?: string;    // подпись кнопки «Дальше: …»; у последнего шага не нужна
+  zone?: boolean;
+}
+const { n, total, kicker, title, goal, next, zone = n % 2 === 0 } = Astro.props;
+---
+<section class:list={['band', { zone }]} id={`s${n}`} aria-labelledby={`h${n}`}>
+ <div class="wrap">
+  <p class="kick">Шаг {n} из {total} · {kicker}</p>
+  <h2 id={`h${n}`}>{title}</h2>
+  <slot name="intro" />
+  <div class="goal" id={`g${n}`}><span class="gi" aria-hidden="true"></span><span><span class="gl">Задача:</span> <span set:html={goal} /></span><span class="gc"></span></div>
+  <slot />
+  {next && <button class="next" type="button" data-go={`s${n + 1}`} id={`n${n}`}>Дальше: {next}</button>}
+ </div>
+</section>

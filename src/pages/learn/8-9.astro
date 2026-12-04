@@ -1,0 +1,149 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Срезы', 'Перекрёстная фильтрация', 'Срезы в Power BI', 'Удобство', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.9" steps={steps} minutes={40}
+  lead="Отчёт становится инструментом, когда пользователь сам задаёт вопросы: выбирает город, неделю, категорию — и все визуалы пересчитываются. Для этого в Power BI есть срезы, перекрёстная фильтрация (клик по столбцу фильтрует соседние визуалы) и детализация. Но интерактивность нужна не ради кнопок: каждый срез отвечает на конкретный вопрос пользователя.">
+ <Fragment slot="card">
+  <div class="l89-hc"><span class="on">Алматы</span><span>Астана</span><span>Шымкент</span><span>Караганда</span></div>
+  <p class="l89-cap">Срез — кнопки фильтра прямо на странице отчёта.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Срезы" title="Мини-отчёт со срезами" goal="попробуйте пять разных состояний срезов" next="перекрёстная фильтрация">
+  <div slot="intro" class="prose">
+   <p>Это не Power BI, а модель его поведения на сайте — по тем же данным ноября и с теми же мерами из урока 8.8. Нажимайте кнопки срезов: можно выбрать несколько значений; пустой срез — «все». Срезы разных полей работают вместе как AND, значения внутри одного среза — как OR (IN в SQL).</p>
+  </div>
+  <div class="panel l89-rep" style="margin-top:18px">
+   <div class="l89-sl"><span class="ph">Город</span><div id="sCity" role="group" aria-label="Срез Город"></div></div>
+   <div class="l89-sl"><span class="ph">Категория</span><div id="sCat" role="group" aria-label="Срез Категория"></div></div>
+   <div class="l89-kpi" id="kpi" aria-live="polite"></div>
+   <div id="bars"></div>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Перекрёстная фильтрация" title="Клик по визуалу фильтрует остальные" goal="кликните по двум столбцам" next="срезы в Power BI">
+  <div slot="intro" class="prose">
+   <p>В Power BI клик по столбцу визуала временно фильтрует остальные визуалы страницы — это <b>перекрёстная фильтрация</b>. Повторный клик снимает её. Нажмите на название города в списке справа от полос — карточки покажут значения только этого города.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="l89-cross"><div class="l89-kpi" id="kpi2" aria-live="polite"></div><div id="cityBtns" role="group" aria-label="Города на визуале"></div></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Срезы в Power BI" title="Повторите в своём отчёте" goal="сверьте три числа" next="удобство">
+  <div slot="intro" class="prose">
+   <ol>
+    <li>Добавьте визуал <b>Срез</b> (Slicer) с полем city и ещё один — с полем category. В настройках среза можно выбрать вид «Плитки» (кнопки).</li>
+    <li>Карточка с мерой [Выручка] из урока 8.8.</li>
+    <li>Срез по дате: поле Даты[Date], вид «Между» — выберите 16–30 ноября.</li>
+   </ol>
+  </div>
+  <div class="l89-grid">
+   <div class="panel"><p class="ph">Город = Шымкент, категория = Электроника. [Выручка], ₸</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">Города Алматы и Астана (оба). [Выручка], ₸</p><div id="n2"></div></div>
+   <div class="panel"><p class="ph">Все города, даты 16–30 ноября. [Выручка], ₸</p><div id="n3"></div></div>
+  </div>
+  <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> числа совпадают с расчётом по тем же данным — их можно получить и в мини-отчёте шага 1.</li><li><span class="no">Не проверяется:</span> ваш отчёт в Power BI — сайт его не видит.</li></ul></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Удобство" title="Интерактивность для пользователя, а не ради кнопок" goal="отметьте верные утверждения" next="проверка">
+  <div class="panel" style="margin-top:6px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { pickMany, numberAnswer } from '../../lib/exercises';
+  import { chartSVG } from '../../lib/chart';
+  import { CLEAN } from '../../data/project211';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const CITIES = ['Алматы', 'Астана', 'Шымкент', 'Караганда'], CATS = ['Электроника', 'Одежда', 'Дом', 'Книги'];
+  const selCity = new Set<string>(), selCat = new Set<string>(); const states = new Set<string>();
+  type O = typeof CLEAN[number];
+  const m = (rows: O[]) => { const v = rows.filter((o) => o.status !== 'Отменён'), rev = v.reduce((s, o) => s + o.amount, 0); return { rev, n: v.length, avg: v.length ? Math.round(rev / v.length) : 0, cancel: rows.length ? Math.round((rows.filter((o) => o.status === 'Отменён').length / rows.length) * 1000) / 10 : 0 }; };
+  const kpis = (x: ReturnType<typeof m>) => `<div><span>[Выручка]</span><b>${nf(x.rev)} ₸</b></div><div><span>[Заказов]</span><b>${x.n}</b></div><div><span>[Средний чек]</span><b>${x.n ? nf(x.avg) + ' ₸' : '—'}</b></div><div><span>[Доля отмен]</span><b>${nf(x.cancel)}%</b></div>`;
+  const btns = (vals: string[], sel: Set<string>) => vals.map((v) => `<button type="button" class="chip" aria-pressed="${sel.has(v)}" data-v="${v}">${v}</button>`).join('');
+  const draw = () => {
+    $('sCity').innerHTML = btns(CITIES, selCity); $('sCat').innerHTML = btns(CATS, selCat);
+    const rows = CLEAN.filter((o) => (!selCity.size || selCity.has(o.city)) && (!selCat.size || selCat.has(o.category)));
+    $('kpi').innerHTML = kpis(m(rows));
+    const byCat = CATS.map((c) => m(rows.filter((o) => o.category === c)).rev);
+    $('bars').innerHTML = chartSVG({ kind: 'bar', labels: CATS, values: byCat, title: 'Выручка по категориям, ₸', showValues: true });
+    states.add([...selCity].sort().join(',') + '|' + [...selCat].sort().join(',')); L.goal(1, Math.min(states.size, 5), 5);
+  };
+  const toggle = (sel: Set<string>) => (e: Event) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-v]'); if (!b) return; const v = b.dataset.v!; sel.has(v) ? sel.delete(v) : sel.add(v); draw(); (document.querySelector(`[data-v="${v}"]`) as HTMLElement | null)?.focus(); };
+  $('sCity').addEventListener('click', toggle(selCity)); $('sCat').addEventListener('click', toggle(selCat));
+  draw(); L.goal(1, 0, 5);
+
+  let cross: string | null = null; const crossSeen = new Set<string>();
+  const draw2 = () => {
+    $('kpi2').innerHTML = kpis(m(CLEAN.filter((o) => !cross || o.city === cross)));
+    $('cityBtns').innerHTML = CITIES.map((c) => `<button type="button" class="chip l89-bar" aria-pressed="${cross === c}" data-c="${c}" style="--w:${Math.round((m(CLEAN.filter((o) => o.city === c)).rev / 1300000) * 100)}%">${c}</button>`).join('');
+  };
+  $('cityBtns').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-c]'); if (!b) return; cross = cross === b.dataset.c ? null : b.dataset.c!; if (cross) crossSeen.add(cross); draw2(); L.goal(2, Math.min(crossSeen.size, 2), 2); ($('cityBtns').querySelector(`[data-c="${b.dataset.c}"]`) as HTMLElement).focus(); });
+  draw2(); L.goal(2, 0, 2);
+
+  const rev = (f: (o: O) => boolean) => m(CLEAN.filter(f)).rev;
+  let g3 = 0; const d3 = () => L.goal(3, ++g3, 3);
+  const base = { lessonId: '8.9', checkLabel: 'Сверить число', winTitle: 'Число совпало', onSolved: d3 };
+  numberAnswer($('n1'), { ...base, exId: 'sh', label: 'Выручка:', unit: '₸', answer: rev((o) => o.city === 'Шымкент' && o.category === 'Электроника'), success: 'Два среза сработали вместе как AND.' });
+  numberAnswer($('n2'), { ...base, exId: 'two', label: 'Выручка:', unit: '₸', answer: rev((o) => o.city === 'Алматы' || o.city === 'Астана'), wrong: [{ v: rev((o) => o.city === 'Алматы'), msg: 'Это только Алматы. В срезе можно выбрать несколько значений (Ctrl + клик в Power BI).' }], success: 'Значения внутри одного среза — OR: Алматы или Астана.' });
+  numberAnswer($('n3'), { ...base, exId: 'dates', label: 'Выручка:', unit: '₸', answer: rev((o) => o.order_date >= '2026-11-16'), wrong: [{ v: rev((o) => o.order_date > '2026-11-16'), msg: 'Похоже, 16 ноября не включено. Проверьте границы среза «Между».' }], success: 'Вторая половина ноября — немного больше первой (урок 8.3).' });
+  L.goal(3, 0, 3);
+
+  pickMany($('pick'), {
+    lessonId: '8.9', exId: 'ux', seed: 7,
+    items: [
+      { q: 'Срезы — по полям, которыми пользователь реально фильтрует (город, период)', correct: true, why: 'Каждый срез — ответ на вопрос пользователя.' },
+      { q: 'Чем больше срезов, тем лучше отчёт', correct: false, why: 'Десять срезов — та же перегрузка, что десять графиков (урок 8.3).' },
+      { q: 'В заголовке или подписи видно, какие фильтры сейчас действуют', correct: true, why: 'Иначе скриншот отчёта легко прочитать неверно.' },
+      { q: 'Срезы ставят в одном месте — сверху или слева — на всех страницах одинаково', correct: true, why: 'Пользователь не ищет фильтры заново.' },
+      { q: 'Перекрёстную фильтрацию нельзя отключить', correct: false, why: 'Можно: Формат → Изменить взаимодействия — для визуалов, которые не должны реагировать.' },
+    ],
+    success: 'Интерактивность — это ответы на вопросы пользователя за минимум кликов.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Как работают два среза разных полей вместе?', o: ['OR', 'AND: строки должны подходить под оба', 'Только последний', 'Не работают вместе'], a: 1,
+      e: 'Как WHERE city = … AND category = ….' },
+    { q: 'Выбрали в срезе «Алматы» и «Астана». Это…', o: ['AND', 'OR (IN)', 'Ошибка', 'Только Астана'], a: 1,
+      e: 'Значения одного поля — city IN (…).' },
+    { q: 'Что такое перекрёстная фильтрация?', o: ['Фильтр в SQL', 'Клик по элементу визуала фильтрует остальные визуалы страницы', 'Сортировка', 'Экспорт'], a: 1,
+      e: 'Повторный клик снимает фильтр.' },
+    { q: 'Почему важно показывать действующие фильтры?', o: ['Для красоты', 'Чтобы цифры не прочитали как «весь отчёт», когда выбран один город', 'Так быстрее', 'Не важно'], a: 1,
+      e: 'Скриншот отчёта часто живёт отдельно от отчёта.' },
+  ], {
+    lessonId: '8.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Срезы</b>Поля — AND, значения поля — OR.</div><div><b>Перекрёстный фильтр</b>Клик по визуалу фильтрует остальные.</div><div><b>Мера</b>Пересчитывается в каждом состоянии.</div><div><b>UX</b>Мало срезов, одно место, видно действующие фильтры.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l89-hc{display:flex;flex-wrap:wrap;gap:6px}
+ .l89-hc span{padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.3);color:#dfe6ff;font-size:13px}
+ .l89-hc span.on{background:#fff;color:#1240e0}
+ .l89-cap{margin-top:10px;font-size:14px;color:#c6d3ff}
+ .l89-sl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+ .l89-sl .ph{margin:0;min-width:90px}
+ .l89-sl div{display:flex;flex-wrap:wrap;gap:6px}
+ .chip[aria-pressed="true"]{background:var(--co);border-color:var(--co);color:#fff}
+ .l89-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+ .l89-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l89-kpi span{font-size:13px;color:var(--mute)}.l89-kpi b{font-size:18px}
+ .l89-cross{display:grid;gap:12px}
+ #cityBtns{display:grid;gap:6px}
+ .l89-bar{justify-content:flex-start;background:linear-gradient(90deg,color-mix(in srgb,var(--coi) 35%,transparent) var(--w),transparent var(--w));min-height:40px}
+ .l89-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:18px}
+</style>

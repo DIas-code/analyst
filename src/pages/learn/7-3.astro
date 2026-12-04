@@ -1,0 +1,120 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Столбец из столбцов', 'Категории', 'Текст и словари', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.3" steps={steps} minutes={30}
+  lead="В таблице вы протягивали формулу на весь столбец, в SQL писали вычисление в SELECT. В pandas новый столбец создают одной строкой, и операция применяется сразу ко всем строкам — это называется векторным расчётом. Он короче и в десятки раз быстрее цикла. Медленный apply тоже есть — разберёмся, когда он оправдан.">
+ <Fragment slot="card">
+  <pre class="l73-q">df[<span class="s">"amount_k"</span>] = df[<span class="s">"amount"</span>] / 1000
+df[<span class="s">"month"</span>] = df[<span class="s">"order_date"</span>].str[:7]
+df[<span class="s">"region"</span>] = df[<span class="s">"city"</span>].map(region)</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Столбец из столбцов" title="Векторный расчёт" goal="посмотрите два примера" next="категории">
+  <div slot="intro" class="prose">
+   <p><code class="i">df["новый"] = выражение</code> — создать или заменить столбец. Арифметика и сравнения работают со столбцом целиком: <code class="i">df["amount"] / 1000</code> делит каждое значение. Сравнение даёт столбец True/False — флаг; его среднее — доля (урок 3.9).</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Категории" title="CASE в pandas" goal="посмотрите три примера и ответьте на вопрос" next="текст и словари">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">np.where(условие, если_да, если_нет)</code> — две ветки, как IF.</li>
+    <li><code class="i">pd.cut(столбец, bins=[...], labels=[...])</code> — разбить числа на интервалы, как CASE с порогами. <code class="i">right=False</code> — левая граница включена: [0, 10 000), [10 000, 30 000)…</li>
+    <li><code class="i">.apply(функция)</code> — применить свою функцию к каждому значению. Удобно, но медленно: это цикл внутри. Используйте, когда векторного способа нет.</li>
+   </ul>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Текст и словари" title=".str и .map" goal="посмотрите два примера" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">.str</code> — методы строк для всего столбца: <code class="i">.str[:7]</code>, <code class="i">.str.upper()</code>, <code class="i">.str.strip()</code>, <code class="i">.str.contains("…")</code> (урок 6.3).</li>
+    <li><code class="i">.map(словарь)</code> — заменить значения по словарю: город → регион. Значения, которых нет в словаре, станут пропусками (NaN) — проверяйте.</li>
+   </ul>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Комиссия платёжной системы" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Платёжная система берёт 3% с каждого оплаченного заказа. Создайте столбец <code class="i">fee</code> и посчитайте сумму комиссии по неотменённым заказам.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'vec', l: 'Новые столбцы', id: '7.3-vec', say: 'Два новых столбца без цикла. Среднее флага — доля отмен 11,7%, как в уроке 6.10.' },
+    { k: 'time', l: 'Векторно против apply', id: '7.3-timing', say: 'Миллион значений: векторный расчёт в десятки раз быстрее (точные секунды зависят от компьютера).' },
+  ], (n) => L.goal(1, n, 2));
+  L.goal(1, 0, 2);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 4);
+  pyDemo($('d2'), [
+    { k: 'where', l: 'np.where', id: '7.3-where', say: '38 крупных заказов от 30 000 ₸.' },
+    { k: 'cut', l: 'pd.cut', id: '7.3-cut', say: 'Три группы по порогам — как CASE из урока 3.8, одной строкой.' },
+    { k: 'apply', l: 'apply', id: '7.3-apply', say: 'Тот же результат, что np.where, но через свою функцию — медленнее на больших данных.' },
+  ], (n) => { s2 = n; g2(); });
+  classify($('cls'), {
+    lessonId: '7.3', exId: 'tool', label: 'Способ', options: [{ v: 'vec', l: 'Векторная операция' }, { v: 'cut', l: 'pd.cut' }, { v: 'map', l: '.map(словарь)' }, { v: 'apply', l: '.apply(функция)' }],
+    items: [
+      { q: 'Сумма в тысячах тенге', a: 'vec', why: { cut: 'Это не интервалы, а простая арифметика.', map: 'Словарь не нужен — деление.', apply: 'Работает, но медленно и длиннее: достаточно / 1000.' }, ok: 'df["amount"] / 1000' },
+      { q: 'Группы «до 10 тыс. / 10–30 тыс. / от 30 тыс.»', a: 'cut', why: { vec: 'Одним сравнением три группы не получить.', map: 'Словарь подходит для отдельных значений, а не интервалов.', apply: 'Можно, но pd.cut делает это быстрее и нагляднее.' }, ok: 'Интервалы — pd.cut.' },
+      { q: 'Город → регион', a: 'map', why: { vec: 'Здесь нужна замена по таблице соответствий.', cut: 'Города — не числа.', apply: 'Можно, но map со словарём проще.' }, ok: 'Таблица соответствий — map.' },
+      { q: 'Сложное правило из нескольких столбцов, у которого нет векторной записи', a: 'apply', why: { vec: 'По условию векторного способа нет.', cut: 'Не про интервалы.', map: 'Не про замену значений.' }, ok: 'apply — когда другого способа нет.' },
+    ],
+    success: 'Сначала векторно, потом специальные функции, apply — в последнюю очередь.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  g2();
+  pyDemo($('d3'), [
+    { k: 'str', l: '.str', id: '7.3-str', say: 'Ключ месяца из даты-текста и верхний регистр — для всего столбца сразу.' },
+    { k: 'map', l: '.map', id: '7.3-map', say: 'Каждому городу — регион. Если бы город отсутствовал в словаре, появился бы NaN.' },
+  ], (n) => L.goal(3, n, 2));
+  L.goal(3, 0, 2);
+
+  colabTask($('colab'), {
+    lessonId: '7.3', exId: 'fee', title: 'Задание: комиссия 3% по оплаченным заказам', label: 'Комиссия:', unit: '₸', answer: 92061, tol: 1,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_month.csv")\ndf["fee"] = ...          # 3% от суммы\nvalid = df[...]         # без отменённых\nprint(valid["fee"].sum())`,
+    wrong: [{ v: 106362, msg: 'Это комиссия со всех 120 заказов. Отменённые не оплачены — исключите их.', tol: 1 }, { v: 3068700, msg: 'Это выручка. Комиссия — 3% от неё: умножьте на 0.03.' }],
+    success: '92 061 ₸ — ровно 3% от выручки 3 068 700. Проверка «на салфетке» сходится.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что делает <code class="i">df["k"] = df["amount"] / 1000</code>?', o: ['Делит только первую строку', 'Создаёт столбец k для всех строк сразу', 'Выдаёт ошибку', 'Меняет amount'], a: 1,
+      e: 'Векторная операция — для всего столбца.' },
+    { q: 'Когда оправдан apply?', o: ['Всегда', 'Когда нет векторного способа', 'Для деления', 'Для сравнений'], a: 1,
+      e: 'apply — цикл внутри, на миллионах строк это заметно.' },
+    { q: 'Что получится в .map(словарь) для значения, которого нет в словаре?', o: ['Исходное значение', 'NaN — пропуск', 'Ошибка', '0'], a: 1,
+      e: 'Проверяйте пропуски после map.' },
+    { q: 'Среднее столбца из True/False — это…', o: ['Ошибка', 'Доля True', 'Число True', 'Всегда 0,5'], a: 1,
+      e: 'True = 1, False = 0: среднее — доля.' },
+  ], {
+    lessonId: '7.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Столбец</b>df["новый"] = выражение — для всех строк.</div><div><b>Категории</b>np.where, pd.cut.</div><div><b>Текст</b>.str[…], .str.upper(), .map(словарь).</div><div><b>apply</b>Только когда нет векторного способа.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l73-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l73-q .s{color:#7fe3b0}
+</style>

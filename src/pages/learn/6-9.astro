@@ -1,0 +1,114 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Чтение CSV', 'JSON', 'Запись и ошибки', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.9" steps={steps} minutes={30}
+  lead="Данные приходят файлами: выгрузка из базы в CSV, ответ сервиса в JSON. Python читает оба формата встроенными модулями csv и json — без pandas. В этом уроке вы прочитаете настоящие учебные файлы с этого сайта, увидите главную ловушку CSV — «всё текст» — и запишете итоговый файл для коллег.">
+ <Fragment slot="card">
+  <div class="l69-hc">
+   <div><b>orders_nov.csv</b><span>14 заказов ноября · CSV</span></div>
+   <div><b>orders_nov.json</b><span>те же заказы · JSON</span></div>
+   <p>Файлы лежат на сайте: <a href="/files/orders_nov.csv">/files/orders_nov.csv</a></p>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Чтение CSV" title="csv.DictReader: строки как словари" goal="посмотрите три примера" next="JSON">
+  <div slot="intro" class="prose">
+   <p><code class="i">with open(путь, encoding="utf-8") as f:</code> — открыть файл; блок <code class="i">with</code> сам закроет его. <code class="i">csv.DictReader(f)</code> превращает каждую строку в словарь с ключами из заголовка — получается список записей из урока 6.4.</p>
+   <p><b>Главное:</b> в CSV нет типов, всё прочитанное — текст. Числа превращают явно: <code class="i">int(r["amount"])</code>. И всегда указывайте <code class="i">encoding="utf-8"</code> — иначе на Windows кириллица может прочитаться неверно.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="JSON" title="Формат, в котором есть типы" goal="посмотрите пример и ответьте на вопрос" next="запись и ошибки">
+  <div slot="intro" class="prose">
+   <p>JSON — текстовый формат из списков и словарей; так отвечают почти все API. <code class="i">json.load(f)</code> сразу даёт список словарей, и числа в нём уже числа. Ключи и строки в JSON — только в двойных кавычках.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Запись и ошибки" title="Записать итог для коллег" goal="посмотрите два примера" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p><code class="i">open(путь, "w", encoding="utf-8", newline="")</code> открывает файл на запись (старое содержимое стирается!), <code class="i">csv.DictWriter</code> пишет заголовок и строки. <code class="i">newline=""</code> нужен, чтобы на Windows не появлялись пустые строки между записями.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Выручка Алматы за ноябрь из файла" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Заготовка скачивает CSV прямо с этого сайта. Посчитайте выручку Алматы за весь ноябрь без отменённых заказов.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'read', l: 'Прочитать', id: '6.9-read', say: '14 строк, каждая — словарь. Сумма «48900» — в кавычках: это str.' },
+    { k: 'str', l: 'Сложить текст', id: '6.9-sumstr', say: 'TypeError: sum пытается прибавить текст к числу. Это самая частая ошибка при работе с CSV.' },
+    { k: 'sum', l: 'С int()', id: '6.9-sum', say: '278 700 ₸ — выручка ноября без отмен, как в проекте 4.14.' },
+  ], (n) => L.goal(1, n, 3));
+  L.goal(1, 0, 3);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 2);
+  pyDemo($('d2'), [{ k: 'json', l: 'json.load', id: '6.9-json', say: 'Тот же набор заказов, но amount уже int — int() не нужен.' }], (n) => { s2 = n; g2(); });
+  classify($('cls'), {
+    lessonId: '6.9', exId: 'types', label: 'Тип amount', options: [{ v: 'str', l: 'str — текст' }, { v: 'int', l: 'int — число' }],
+    items: [
+      { q: 'amount, прочитанный из CSV через csv.DictReader', a: 'str', why: { int: 'В CSV нет типов — всё приходит текстом.', ok: 'Нужен int(...).' }, ok: 'str' },
+      { q: 'amount, прочитанный из JSON через json.load', a: 'int', why: { str: 'В JSON числа записаны без кавычек и читаются числами.', ok: 'Можно сразу считать.' }, ok: 'int' },
+    ],
+    success: 'Перед расчётом проверьте type() одного значения — это минутная проверка.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  g2();
+  pyDemo($('d3'), [
+    { k: 'w', l: 'Записать CSV', id: '6.9-write', say: 'Файл summary.csv записан и прочитан обратно. В Colab он появится в панели «Файлы» слева, оттуда его можно скачать.' },
+    { k: 'nf', l: 'Нет файла', id: '6.9-nofile', say: 'FileNotFoundError: файла нет в текущей папке. Проверьте имя и путь; в Colab файлы после перезапуска среды исчезают — загружайте их снова или читайте по ссылке.' },
+  ], (n) => L.goal(3, n, 2));
+  L.goal(3, 0, 2);
+
+  colabTask($('colab'), {
+    lessonId: '6.9', exId: 'almaty', title: 'Задание: выручка Алматы за ноябрь', label: 'Выручка:', unit: '₸', answer: 100600,
+    starter: `import csv, io, urllib.request\n\nurl = "${SITE}/files/orders_nov.csv"\ntext = urllib.request.urlopen(url).read().decode("utf-8")\nrows = list(csv.DictReader(io.StringIO(text)))\nprint(len(rows), "строк")\n\nrevenue = ...   # Алматы, без отменённых; не забудьте int()\nprint(revenue)`,
+    wrong: [{ v: 112900, msg: 'Включён отменённый заказ 1008 на 12 300 ₸. Добавьте условие на статус.' }, { v: 73600, msg: 'Это только первая половина месяца. В файле все 14 заказов ноября — проверьте, что условие на дату не добавлено случайно.' }],
+    fallback: 'sum(int(r["amount"]) for r in rows if r["city"] == "Алматы" and r["status"] != "Отменён").',
+    success: '100 600 ₸: заказы 1001, 1005, 1011, 1013 и 1014. Файл прочитан прямо с сайта — так же читают выгрузки из облачных хранилищ.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Какого типа значения после csv.DictReader?', o: ['Как в исходной базе', 'Все — str', 'Числа — int', 'Все — float'], a: 1,
+      e: 'CSV хранит только текст. Типы задаёте вы.' },
+    { q: 'Зачем <code class="i">encoding="utf-8"</code> при открытии файла?', o: ['Для скорости', 'Чтобы кириллица читалась верно на любой системе', 'Чтобы файл сжался', 'Не нужно'], a: 1,
+      e: 'Без явной кодировки Windows может открыть файл в другой и испортить русские буквы.' },
+    { q: 'Что делает <code class="i">open(path, "w")</code> с существующим файлом?', o: ['Дописывает в конец', 'Стирает и пишет заново', 'Выдаёт ошибку', 'Делает копию'], a: 1,
+      e: 'Режим "w" перезаписывает. Дописать — режим "a".' },
+    { q: 'Чем JSON удобнее CSV для данных из API?', o: ['Он короче', 'В нём есть вложенность и типы: числа читаются числами', 'Его открывает Excel', 'Ничем'], a: 1,
+      e: 'Списки и словари внутри друг друга — естественная форма ответа сервиса.' },
+  ], {
+    lessonId: '6.9', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>CSV</b>csv.DictReader → список словарей; всё str.</div><div><b>JSON</b>json.load → списки и словари с типами.</div><div><b>Запись</b>"w" стирает; newline="" для CSV.</div><div><b>Кодировка</b>Всегда encoding="utf-8".</div>`,
+  });
+</script>
+
+<style is:global>
+ .l69-hc{display:grid;gap:8px;color:#dfe6ff}
+ .l69-hc div{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px}
+ .l69-hc b{font:600 15px "JetBrains Mono",monospace;color:#fff}.l69-hc span{font-size:12px;color:#98a6d6}
+ .l69-hc p{margin:0;font-size:13px;color:#c6d3ff}.l69-hc a{color:#fff}
+</style>

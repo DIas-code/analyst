@@ -1,0 +1,125 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Таблица одной строкой', 'info и describe', 'Разделитель и типы', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.1" steps={steps} minutes={25}
+  lead="pandas — главная библиотека аналитика в Python. Её основной объект — DataFrame: таблица со строками и именованными столбцами, как лист в Google Sheets или результат SQL-запроса. Первый урок — про первые пять минут с любыми новыми данными: загрузить, посмотреть размер, типы, пропуски и основные числа.">
+ <Fragment slot="card">
+  <pre class="l71-q"><span class="kw">import</span> pandas <span class="kw">as</span> pd
+df = pd.read_csv(<span class="s">"orders_month.csv"</span>)
+df.shape      <span class="c"># (120, 7)</span>
+df.head()
+df.info()
+df.describe()</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Таблица одной строкой" title="read_csv, shape, head" goal="посмотрите три примера" next="info и describe">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">pd.read_csv(путь_или_ссылка)</code> — прочитать CSV в DataFrame. Типы столбцов pandas определяет сам — int() больше не нужен.</li>
+    <li><code class="i">df.shape</code> — (строк, столбцов). Первое число, которое стоит сверить с ожиданием.</li>
+    <li><code class="i">df.head()</code> — первые 5 строк; слева — <b>индекс</b> (номера строк с нуля).</li>
+    <li><code class="i">df["amount"]</code> — один столбец (Series); у него есть <code class="i">.sum()</code>, <code class="i">.mean()</code> и др.</li>
+   </ul>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="info и describe" title="Паспорт таблицы" goal="посмотрите три примера и ответьте на вопрос" next="разделитель и типы">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">df.info()</code> — столбцы, сколько непустых значений и тип (Dtype). <code class="i">int64</code> — целые, <code class="i">float64</code> — дробные, <code class="i">str</code> — текст. В pandas 2 текст показывается как <code class="i">object</code> — это то же самое.</li>
+    <li><code class="i">describe()</code> — количество, среднее, стандартное отклонение, минимум, квартили и максимум (урок 5.3) одной командой.</li>
+    <li><code class="i">value_counts()</code> — сколько раз встречается каждое значение (как GROUP BY + COUNT).</li>
+   </ul>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Разделитель и типы" title="Когда read_csv читает не то" goal="посмотрите два примера" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p>Выгрузка из проекта 2.11 разделена точкой с запятой. Если не сказать об этом, pandas прочитает всё в один столбец — сразу видно по <code class="i">shape</code>. А после правильного чтения проверьте типы: столбец <code class="i">amount</code> оказался текстом — значит, в нём есть что-то кроме чисел (знак ₸, урок 2.9). Чистить такие данные будем в уроке 7.9.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Первый взгляд на данные месяца" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Загрузите таблицу по ссылке и найдите <b>медиану</b> суммы заказа — например, через <code class="i">describe()</code> или <code class="i">.median()</code>.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'read', l: 'read_csv и head', id: '7.1-read', say: '120 строк, 7 столбцов — как в файле. Слева индекс 0–4.' },
+    { k: 'col', l: 'Столбцы', id: '7.1-col', say: 'Список столбцов и два итога по столбцу amount — без цикла.' },
+    { k: 'vc', l: 'value_counts', id: '7.1-vc', say: 'Сколько заказов в каждом статусе и сколько разных городов (nunique — COUNT(DISTINCT)).' },
+  ], (n) => L.goal(1, n, 3));
+  L.goal(1, 0, 3);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 3);
+  pyDemo($('d2'), [
+    { k: 'info', l: 'info()', id: '7.1-info', say: 'Пропусков нет (везде 120 non-null), суммы — int64, остальное — текст. Дата пока тоже текст — исправим в уроке 7.7.' },
+    { k: 'desc', l: 'describe()', id: '7.1-describe', say: 'Среднее 29 545 больше чем вдвое выше медианы 14 000 — суммы скошены вправо (урок 5.2).' },
+  ], (n) => { s2 = n; g2(); });
+  classify($('cls'), {
+    lessonId: '7.1', exId: 'which', label: 'Команда', options: [{ v: 'shape', l: 'df.shape' }, { v: 'info', l: 'df.info()' }, { v: 'desc', l: 'df.describe()' }, { v: 'vc', l: 'value_counts()' }],
+    items: [
+      { q: 'Сколько строк и столбцов загрузилось?', a: 'shape', why: { info: 'info тоже покажет, но короче — shape.', desc: 'describe — про числа внутри столбцов.', vc: 'value_counts — про значения одного столбца.', ok: 'shape — (строк, столбцов).' }, ok: 'df.shape' },
+      { q: 'Есть ли пропуски и какие типы у столбцов?', a: 'info', why: { shape: 'shape показывает только размер.', desc: 'describe не покажет текстовые столбцы и типы.', vc: 'value_counts — для одного столбца.', ok: 'Non-Null Count и Dtype.' }, ok: 'df.info()' },
+      { q: 'Какие медиана и квартили у суммы заказа?', a: 'desc', why: { shape: 'Это размер таблицы.', info: 'info не считает статистики.', vc: 'value_counts считает повторы значений.', ok: '25%, 50%, 75% — квартили.' }, ok: 'describe()' },
+      { q: 'Сколько заказов в каждом статусе?', a: 'vc', why: { shape: 'Это размер таблицы.', info: 'info не считает значения.', desc: 'describe не считает категории.', ok: 'df["status"].value_counts().' }, ok: 'value_counts()' },
+    ],
+    success: 'shape → info → describe → value_counts: четыре вопроса к любым новым данным.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  g2();
+  pyDemo($('d3'), [
+    { k: 'bad', l: 'Без sep', id: '7.1-url', say: '125 строк, но 1 столбец: вся строка целиком — один «столбец». Признак: shape (…, 1).' },
+    { k: 'ok', l: 'sep=";"', id: '7.1-sep', say: '7 столбцов. Но amount — str, а пустой статус стал NaN (пропуск, урок 7.8).' },
+  ], (n) => L.goal(3, n, 2));
+  L.goal(3, 0, 2);
+
+  colabTask($('colab'), {
+    lessonId: '7.1', exId: 'median', title: 'Задание: медиана суммы заказа', label: 'Медиана:', unit: '₸', answer: 14000,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_month.csv")\nprint(df.shape)\ndf.describe()   # или df["amount"].median()`,
+    wrong: [{ v: 29545, msg: 'Это среднее (mean). Медиана — строка 50% в describe().' }, { v: 6425, msg: 'Это 25%-й квартиль. Медиана — 50%.' }],
+    success: '14 000 ₸ — половина заказов дешевле. Среднее более чем вдвое выше: несколько дорогих заказов тянут его вверх.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт <code class="i">df.shape</code> для таблицы из 120 строк и 7 столбцов?', o: ['(7, 120)', '(120, 7)', '120', '840'], a: 1,
+      e: 'Сначала строки, потом столбцы.' },
+    { q: 'read_csv вернул таблицу с одним столбцом, где видны точки с запятой. Что сделать?', o: ['Удалить файл', 'Указать sep=";"', 'Указать encoding', 'Ничего'], a: 1,
+      e: 'Разделитель по умолчанию — запятая.' },
+    { q: 'В info() столбец amount — str. Что это значит?', o: ['Всё в порядке', 'В столбце есть нечисловые значения — нужна чистка', 'Это дробные числа', 'Пропуски'], a: 1,
+      e: 'pandas сделал бы его числовым, если бы все значения были числами.' },
+    { q: 'Что из этого показывает describe() для числового столбца?', o: ['Типы столбцов', 'Количество, среднее, SD, минимум, квартили, максимум', 'Повторы значений', 'Первые 5 строк'], a: 1,
+      e: 'Описательная статистика из раздела 5 одной командой.' },
+  ], {
+    lessonId: '7.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Загрузка</b>pd.read_csv(путь или ссылка, sep=…).</div><div><b>Размер</b>df.shape — сверить с ожиданием.</div><div><b>Паспорт</b>info(): пропуски и типы.</div><div><b>Числа</b>describe(), value_counts(), nunique().</div>`,
+  });
+</script>
+
+<style is:global>
+ .l71-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l71-q .kw{color:#8fb0ff;font-weight:700}.l71-q .s{color:#7fe3b0}.l71-q .c{color:#98a6d6;font-style:italic}
+</style>

@@ -1,0 +1,32 @@
+// Урок 3.3: AND/OR, скобки, NOT, задания с ловушками.
+import { chromium } from 'playwright-core';
+const BASE = process.env.BASE || 'http://localhost:4321';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
+const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const K = async (k, n = 1) => { for (let i = 0; i < n; i++) await p.keyboard.press(k); };
+const txt = (s) => p.innerText(s).catch(() => '');
+const log = []; const ok = (n, c, x = '') => log.push(`${c ? 'OK  ' : 'FAIL'} ${n}${x ? ' — ' + x.replace(/\s+/g, ' ').slice(0, 150) : ''}`);
+const press = async (s) => { await p.focus(s); await K('Enter'); await p.waitForTimeout(200); };
+const run = async (q) => { await p.fill('#tasks textarea', q); await p.focus('#tasks textarea'); await K('Control+Enter'); await p.waitForTimeout(250); return txt('#tasks .out'); };
+await p.goto(BASE + '/learn/3-3/');
+await p.waitForSelector('#r1 table', { timeout: 20000 });
+ok('3.3 до действий цель шага 1 не засчитана', !(await p.$eval('#g1', (g) => g.classList.contains('ok'))));
+await press('#op1 [data-o="OR"]'); const s1 = await txt('#say1'); await press('#op1 [data-o="AND"]');
+ok('3.3 ш1', s1.includes('7 заказов') && (await txt('#say1')).includes('2 заказа') && await p.$eval('#g1', (g) => g.classList.contains('ok')), s1);
+await press('#v2 [data-v="no"]'); const s2 = await txt('#say2'); await press('#v2 [data-v="yes"]');
+ok('3.3 ш2', s2.startsWith('6 строк') && (await txt('#say2')).startsWith('4 строк'), s2);
+for (const v of ['ne', 'trap', 'not']) await press(`#v3 [data-v="${v}"]`);
+ok('3.3 ш3', await p.$eval('#g3', (g) => g.classList.contains('ok')));
+ok('3.3 ш4а: OR вместо AND', (await run("SELECT * FROM orders WHERE status = 'Доставлен' OR amount > 20000")).includes('нужны оба'));
+ok('3.3 ш4а верно', (await run("SELECT * FROM orders WHERE status = 'Доставлен' AND amount > 20000")).includes('Верно'));
+await p.click('#tasks [data-t="1"]');
+ok('3.3 ш4б: без скобок', (await run("SELECT order_id, city, status FROM orders WHERE city = 'Астана' OR city = 'Шымкент' AND status <> 'Отменён'")).includes('1004'));
+ok('3.3 ш4б верно', (await run("SELECT order_id, city, status FROM orders WHERE (city = 'Астана' OR city = 'Шымкент') AND status <> 'Отменён'")).includes('Верно'));
+await p.click('#tasks [data-t="2"]');
+ok('3.3 ш4в: ловушка <> OR', (await run("SELECT order_id, category FROM orders WHERE category <> 'Электроника' OR category <> 'Книги'")).includes('ловушка'));
+ok('3.3 ш4в верно', (await run("SELECT order_id, category FROM orders WHERE category <> 'Электроника' AND category <> 'Книги'")).includes('Верно'));
+for (const a of [1, 1, 1, 1]) { await p.focus('#quiz .opt[tabindex="0"]'); await K('ArrowDown', a); await K('Tab'); await K('Enter'); await K('Enter'); }
+ok('3.3 урок пройден', (await txt('#finishHead')) === 'Урок пройден', `целей ${await p.$$eval('.goal.ok', (x) => x.length)}`);
+console.log(log.join('\n')); console.log(errs.length ? 'ОШИБКИ: ' + errs.join(' | ') : 'ошибок на странице нет');
+await b.close();

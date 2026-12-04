@@ -1,0 +1,111 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Текст → дата', 'Части даты и недели', 'Ряд по дням', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.7" steps={steps} minutes={30}
+  lead="Отчёты почти всегда режут данные по времени: дни, недели, месяцы. В pandas для этого есть тип datetime и аксессор .dt — аналоги EXTRACT и DATE_TRUNC из урока 3.12. А ещё — resample, который сам строит непрерывный ряд по дням. Это решает проблему пропущенных дат из урока 4.8. И ловушка из урока 2.1 никуда не делась: 04.11 может прочитаться как 11 апреля.">
+ <Fragment slot="card">
+  <pre class="l77-q">pd.to_datetime(<span class="s">"04.11.2026"</span>)
+<span class="c"># 2026-04-11 ← апрель!</span>
+pd.to_datetime(<span class="s">"04.11.2026"</span>, dayfirst=<span class="kw">True</span>)
+<span class="c"># 2026-11-04</span></pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Текст → дата" title="to_datetime и формат" goal="посмотрите три примера и ответьте на вопрос" next="части даты и недели">
+  <div slot="intro" class="prose">
+   <p>После read_csv даты — текст (<code class="i">str</code>). <code class="i">pd.to_datetime(столбец)</code> или <code class="i">read_csv(..., parse_dates=["order_date"])</code> превращают их в тип <code class="i">datetime64</code>. Даты в формате ДД.ММ.ГГГГ читайте с явным форматом <code class="i">format="%d.%m.%Y"</code> или <code class="i">dayfirst=True</code> — иначе pandas, как американский календарь, примет первое число за месяц.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Части даты и недели" title=".dt и периоды" goal="посмотрите три примера" next="ряд по дням">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">.dt.day</code>, <code class="i">.dt.month</code>, <code class="i">.dt.dayofweek</code> (понедельник = 0, поэтому +1 — как ISODOW) — EXTRACT.</li>
+    <li><code class="i">.dt.to_period("W")</code> — неделя (с понедельника по воскресенье), <code class="i">"M"</code> — месяц — как DATE_TRUNC. Неделя 1 ноября началась 26 октября: в месяце неполные недели по краям.</li>
+    <li>Сравнение с датой-строкой работает: <code class="i">df["order_date"] &gt;= "2026-11-24"</code> — и полуинтервал из урока 3.12.</li>
+   </ul>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Ряд по дням" title="resample и скользящее среднее" goal="посмотрите пример" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p><code class="i">set_index("order_date").resample("D").sum()</code> строит ряд по <b>всем</b> дням: дни без заказов станут нулями, а не пропадут. Поверх такого ряда <code class="i">rolling(7).mean()</code> — честное скользящее среднее за 7 дней (урок 4.8).</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Самый сильный день недели" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Сгруппируйте выручку без отмен по дню недели и введите выручку самого сильного дня.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  let s1 = 0, c1 = false; const g1 = () => L.goal(1, s1 + (c1 ? 1 : 0), 4);
+  pyDemo($('d1'), [
+    { k: 'todt', l: 'to_datetime', id: '7.7-todt', say: 'Тип сменился с str на datetime64 — теперь min и max — настоящие даты.' },
+    { k: 'ambig', l: 'Ловушка формата', id: '7.7-ambig', say: 'Без подсказки 04.11.2026 стало 11 апреля. Ошибки нет — данные просто тихо испорчены.' },
+    { k: 'fmt', l: 'Явный формат', id: '7.7-dayfirst', say: 'С форматом %d.%m.%Y даты из выгрузки 2.11 прочитаны верно.' },
+  ], (n) => { s1 = n; g1(); });
+  classify($('cls'), {
+    lessonId: '7.7', exId: 'fmt', label: 'Как прочитать', options: [{ v: 'auto', l: 'pd.to_datetime(s)' }, { v: 'dmy', l: 'pd.to_datetime(s, format="%d.%m.%Y")' }],
+    items: [{ q: 'Столбец с датами вида «23.11.2026», «04.11.2026»', a: 'dmy', why: { auto: '«04.11» превратится в 11 апреля — тихая ошибка.' }, ok: 'Явный формат исключает неоднозначность.' }],
+    success: 'Для дат ДД.ММ.ГГГГ формат указывают всегда.',
+    onSolved: () => { c1 = true; g1(); },
+  });
+  g1();
+  pyDemo($('d2'), [
+    { k: 'dt', l: '.dt', id: '7.7-dt', say: '1 ноября 2026 — воскресенье (7), его неделя началась 26 октября.' },
+    { k: 'weekly', l: 'По неделям', id: '7.7-weekly', say: 'Шесть недель: крайние неполные (1 день и 1 день). Сравнивать их с полными нельзя — частая ошибка отчётов.' },
+    { k: 'range', l: 'Полуинтервал', id: '7.7-range', say: '24–30 ноября: 726 600 ₸ — то же число, что в проекте 2.11 «последняя неделя».' },
+  ], (n) => L.goal(2, n, 3));
+  L.goal(2, 0, 3);
+  pyDemo($('d3'), [{ k: 'res', l: 'resample', id: '7.7-resample', say: '30 дней, нулевых дней нет — заказы были каждый день. Скользящее среднее за 7 дней — около 104–110 тыс. ₸ в конце месяца.' }], (n) => L.goal(3, n, 1));
+  L.goal(3, 0, 1);
+
+  colabTask($('colab'), {
+    lessonId: '7.7', exId: 'wd', title: 'Задание: выручка лучшего дня недели', label: 'Выручка:', unit: '₸', answer: 718000,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_month.csv", parse_dates=["order_date"])\nvalid = df[df["status"] != "Отменён"]\nby_wd = valid.groupby(valid["order_date"].dt.... + 1)["amount"].sum()\nprint(by_wd)`,
+    wrong: [{ v: 691100, msg: 'Это вторник — второй по выручке. Проверьте максимум: by_wd.max().' }],
+    success: 'Воскресенье — 718 000 ₸. Но в ноябре 5 воскресений и только 4 четверга: сравнивайте средние на день, а не суммы (урок 4.10, «границы»).', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Как надёжно прочитать даты «04.11.2026»?', o: ['pd.to_datetime(s)', 'pd.to_datetime(s, format="%d.%m.%Y")', 'int(s)', 's.str[:2]'], a: 1, code: true,
+      e: 'Без формата первое число может стать месяцем.' },
+    { q: 'Чем resample("D") лучше groupby по дате для скользящего среднего?', o: ['Ничем', 'resample включает дни без заказов, и окно «7 строк» = 7 дней', 'resample быстрее', 'groupby не работает с датами'], a: 1,
+      e: 'Это решение проблемы пропусков из урока 4.8.' },
+    { q: 'Что вернёт .dt.dayofweek для понедельника?', o: ['1', '0', '7', '6'], a: 1,
+      e: 'Нумерация с нуля; +1 даёт привычное «понедельник = 1».' },
+    { q: 'Неделя 30 ноября — 6 декабря в отчёте за ноябрь неполная. Что делать?', o: ['Сравнивать как обычно', 'Пометить или исключить неполные недели при сравнении', 'Удалить ноябрь', 'Сдвинуть даты'], a: 1,
+      e: 'Неполный период нельзя сравнивать с полным.' },
+  ], {
+    lessonId: '7.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Тип</b>to_datetime / parse_dates; формат ДД.ММ — явно.</div><div><b>.dt</b>day, month, dayofweek (+1), to_period("W"/"M").</div><div><b>resample</b>Ряд по всем дням; rolling(7).</div><div><b>Границы</b>Неполные недели — отдельно.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l77-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l77-q .s{color:#7fe3b0}.l77-q .kw{color:#8fb0ff;font-weight:700}.l77-q .c{color:#98a6d6;font-style:italic}
+</style>

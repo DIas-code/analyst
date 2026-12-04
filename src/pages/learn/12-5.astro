@@ -1,0 +1,113 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Из чего проект', 'Новый расчёт', 'Ловушки в отчёте', 'Готовность', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="12.5" steps={steps} minutes={90}
+  lead="Четвёртый проект — анализ A/B-теста нового экрана оплаты, от плана до решения. Основа — кейс 10.8: проверки, интервал конверсии, рекомендация. Добавьте то, о чём спросит финансовый директор: сколько это в деньгах с учётом неопределённости. И проверьте свой отчёт на ловушки урока 10.6 — работодатели на собеседованиях спрашивают именно о них.">
+ <Fragment slot="card">
+  <div class="l125-hc"><span>план</span><span>SRM</span><span>новизна</span><span>интервал</span><span>деньги</span><b>→ решение</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Из чего проект" title="Структура ноутбука" goal="расставьте разделы" next="новый расчёт">
+  <div class="panel" style="margin-top:6px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Новый расчёт" title="Интервал выручки на пользователя" goal="сверьте число после Colab и посмотрите эталон" next="ловушки в отчёте">
+  <div slot="intro" class="prose"><p>Интервал для разницы средних — та же формула, что для долей (урок 10.5): разница ± 1,96 × se, где se — из t-теста Уэлча (урок 10.4).</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+  <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать эталон</button></div>
+  <div id="example" hidden></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Ловушки в отчёте" title="Что не так в черновике" goal="найдите проблемы в черновике" next="готовность">
+  <div class="panel l125-draft">
+   <p class="ph">Черновик коллеги</p>
+   <p>«Тест показал, что новый экран увеличивает выручку на 7 млн ₸ в месяц. Мы смотрели результат каждый день и на 9-й день увидели значимость, поэтому остановили тест. Дополнительно новый экран особенно хорошо работает у пользователей Android из Караганды (p = 0,03).»</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Готовность" title="Проверьте проект перед публикацией" goal="отметьте все критерии" next="проверка">
+  <fieldset class="panel l125-rub" id="rub">
+   <legend class="ph">Самопроверка: сайт ваш ноутбук не видит</legend>
+   <label class="sw"><input type="checkbox"> План теста (гипотеза, метрики, MDE, срок) — до анализа</label>
+   <label class="sw"><input type="checkbox"> Проверки SRM и эффекта по неделям</label>
+   <label class="sw"><input type="checkbox"> Конверсия и выручка на пользователя — с интервалами</label>
+   <label class="sw"><input type="checkbox"> Эффект в деньгах — диапазоном, а не верхней границей</label>
+   <label class="sw"><input type="checkbox"> Рекомендация в первом абзаце README, риски и план после внедрения</label>
+   <label class="sw"><input type="checkbox"> Никаких срезов «нашли значимое» вне плана</label>
+  </fieldset>
+  <p class="say" id="rubSay" aria-live="polite"></p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на три вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { orderItems, pickMany } from '../../lib/exercises';
+  import { colabTask, pyShow, SITE } from '../../lib/pycode';
+  import * as P from '../../lib/progress';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  orderItems($('ord'), {
+    lessonId: '12.5', exId: 'nb',
+    items: ['Вывод и рекомендация', 'План теста', 'Проверки: SRM и новизна', 'Целевая метрика: эффект и интервал', 'Защитные метрики и выручка', 'Эффект в деньгах и риски'],
+    why: ['Первым — ответ (урок 11.5).', 'Что решили заранее.', 'Можно ли доверять.', 'Главный результат.', 'Не сломали ли что-то.', 'Язык финансов.'],
+    success: 'Вывод сверху, доказательства в порядке проверки.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  let got = false, opened = false; const g2 = () => L.goal(2, (got ? 1 : 0) + (opened ? 1 : 0), 2);
+  colabTask($('colab'), {
+    lessonId: '12.5', exId: 'revci', title: 'Нижняя граница 95% интервала разницы выручки на пользователя, ₸', label: 'Нижняя граница:', unit: '₸', answer: 18, tol: 0.1, onSolved: () => { got = true; g2(); },
+    starter: `import pandas as pd\nfrom math import sqrt\n\nab = pd.read_csv("${SITE}/files/ab_test.csv")\ns = ab.groupby("group")["revenue"].agg(["count", "mean", "std"])\na, b = s.loc["A"], s.loc["B"]\n\ndiff = b["mean"] - a["mean"]\nse = ...   # sqrt(sA² / nA + sB² / nB)\nprint(round(diff - 1.96 * se, 1))`,
+    wrong: [{ v: 183.9, msg: 'Это сама разница. Нижняя граница — разница − 1,96 × se.', tol: 0.1 }, { v: 67, msg: 'Это разница средних чеков купивших. Нужна выручка на всех пользователей, с нулями.', tol: 1 }],
+    success: '18,0 ₸ — совпало с эталоном.' });
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; if (!ex.innerHTML) ex.innerHTML = pyShow('12.5-rev-ci', { label: 'Эталон — вывод получен настоящим запуском' }) + '<p class="note">Интервал широкий: от 0,4 до 7 млн ₸ выручки в месяц. Честный отчёт называет весь диапазон, а финансовый план строят от нижней границы.</p>'; opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); g2(); });
+  g2();
+
+  pickMany($('pick'), {
+    lessonId: '12.5', exId: 'draft', seed: 7,
+    items: [
+      { q: '«7 млн ₸» — это верхняя граница интервала, выданная за эффект', correct: true, why: 'Честно: от 0,4 до 7 млн ₸, оценка около 3,7 млн.' },
+      { q: 'Остановка «как только стало значимо» — подглядывание', correct: true, why: 'Ложных побед в разы больше 5% (урок 10.6). Тест шёл заранее заданные 14 дней.' },
+      { q: 'Срез «Android из Караганды» не был запланирован — множественные сравнения', correct: true, why: 'Случайная находка, а не вывод.' },
+      { q: 'В черновике нет проверки SRM', correct: true, why: 'Без неё неизвестно, можно ли доверять тесту.' },
+      { q: 'Выручку нельзя анализировать в A/B-тестах', correct: false, why: 'Можно — t-тестом и интервалом (урок 10.4).' },
+    ],
+    success: 'Четыре ловушки, о которых спрашивают на собеседованиях.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const rub = () => { const all = [...document.querySelectorAll<HTMLInputElement>('#rub input')]; const n = all.filter((c) => c.checked).length; $('rubSay').textContent = `Отмечено ${n} из ${all.length}.`; L.goal(4, n === all.length ? 1 : 0, 1); P.setEx('12.5', 'rubric', { solved: n === all.length, attempts: 1 }); };
+  $('rub').addEventListener('change', rub); rub();
+
+  mountQuiz($('quiz'), [
+    { q: 'Как сообщить эффект в деньгах?', o: ['Верхней границей', 'Диапазоном и оценкой; план — от нижней границы', 'Только p-значением', 'Не сообщать'], a: 1,
+      e: 'Финансы оценят честность.' },
+    { q: 'Почему интервал выручки шире, чем конверсии (относительно)?', o: ['Ошибка', 'Выручка на пользователя — нули и длинный хвост, разброс огромный', 'Меньше данных', 'Так всегда'], a: 1,
+      e: 'Стандартное отклонение больше среднего (урок 10.4).' },
+    { q: 'Что спросят о вашем A/B-проекте на собеседовании?', o: ['Цвет кнопки', 'Как выбрали размер выборки, проверили SRM, избежали подглядывания', 'Какой у вас ноутбук', 'Ничего'], a: 1,
+      e: 'Будьте готовы объяснить каждый шаг (урок 12.8).' },
+  ], {
+    lessonId: '12.5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Основа</b>Кейс 10.8.</div><div><b>Новое</b>Интервал выручки в деньгах.</div><div><b>Ловушки</b>Верхняя граница, подглядывание, срезы, SRM.</div><div><b>README</b>Решение и диапазон.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l125-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ .l125-hc span{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}.l125-hc b{color:#7fe3b0}
+ .l125-draft p:last-child{margin:0;font-style:italic}
+ .l125-rub{margin-top:6px;display:grid;gap:2px}
+</style>

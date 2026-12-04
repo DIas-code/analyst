@@ -1,0 +1,123 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Цикл for', 'Итоги по группам', 'Генераторы списков', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.6" steps={steps} minutes={30}
+  lead="Таблица протягивает формулу вниз, SQL обрабатывает все строки сам. В чистом Python строки перебирают явно — циклом for. Это медленнее писать, зато видно каждый шаг. Вы напишете своими руками SUM с условием и GROUP BY — и в разделе 7 оцените, сколько работы pandas делает за вас.">
+ <Fragment slot="card">
+  <pre class="l66-q">revenue = 0
+<span class="kw">for</span> o <span class="kw">in</span> orders:
+    <span class="kw">if</span> o[<span class="s">"status"</span>] != <span class="s">"Отменён"</span>:
+        revenue += o[<span class="s">"amount"</span>]</pre>
+  <p class="l66-cap">= SELECT SUM(amount) … WHERE status &lt;&gt; 'Отменён'</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Цикл for" title="Повторить для каждого элемента" goal="посмотрите три примера" next="итоги по группам">
+  <div slot="intro" class="prose">
+   <p><code class="i">for a in amounts:</code> — тело цикла (строки с отступом) выполнится для каждого элемента, а <code class="i">a</code> каждый раз будет следующим значением. Шаблон накопления: создать переменную <b>до</b> цикла, менять внутри, смотреть <b>после</b>. <code class="i">total += a</code> — короткая запись <code class="i">total = total + a</code>.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Итоги по группам" title="GROUP BY руками" goal="посмотрите пример и ответьте на вопрос" next="генераторы списков">
+  <div slot="intro" class="prose">
+   <p>Итоги по городам: пустой словарь, и для каждого заказа прибавляем сумму к значению его города. <code class="i">by_city.get(city, 0)</code> даёт 0, если город встретился впервые. Шесть строк кода — то, что в SQL занимает <code class="i">GROUP BY city</code>.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Генераторы списков" title="Новый список одной строкой" goal="посмотрите три примера" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p><code class="i">[a for a in amounts if a &gt;= 20000]</code> — новый список из подходящих элементов (WHERE), <code class="i">[round(a * 1.1) for a in amounts]</code> — из преобразованных (вычисляемый столбец). <code class="i">enumerate</code> нумерует элементы, <code class="i">range</code> даёт ряд чисел.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Выручка Астаны" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Список из 10 заказов урока WHERE уже в заготовке. Посчитайте выручку Астаны без отменённых заказов циклом.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SNIPS } from '../../lib/pycode';
+  import { $, esc } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'for', l: 'Сумма циклом', id: '6.6-for', say: 'То же, что sum(amounts), но видно каждый шаг.' },
+    { k: 'if', l: 'Цикл с условием', id: '6.6-for-if', say: 'Отменённый заказ на 132 000 пропущен — как WHERE status &lt;&gt; \'Отменён\'.' },
+    { k: 'reset', l: 'Ошибка: обнуление внутри', id: '6.6-reset', say: 'total = 0 стоит внутри цикла и обнуляется на каждом шаге: в конце — только последняя сумма. Накопитель создают до цикла.' },
+  ], (n) => L.goal(1, n, 3));
+  L.goal(1, 0, 3);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 2);
+  pyDemo($('d2'), [{ k: 'g', l: 'Сумма по городам', id: '6.6-group', say: 'Получился словарь «город → сумма». Отмены здесь не исключены — у Астаны 138 200 с отменённым заказом.' }], (n) => { s2 = n; g2(); });
+  const code = SNIPS['6.6-group'].code.split('\n').slice(-4).join('\n');
+  classify($('cls'), {
+    lessonId: '6.6', exId: 'group', label: 'Изменение', options: [{ v: 'a', l: 'Добавить if o["status"] != "Отменён": перед прибавлением' }, { v: 'b', l: 'Удалить строку by_city = {}' }, { v: 'c', l: 'Заменить get на []' }],
+    items: [{ q: `Как получить выручку по городам <b>без отмен</b>?<pre class="sql py" style="margin-top:8px">${esc(code)}</pre>`, a: 'a', why: { b: 'Без пустого словаря некуда складывать итоги — будет NameError.', c: 'by_city[city] упадёт с KeyError при первом же новом городе.', ok: 'Условие внутри цикла — это WHERE перед GROUP BY.' }, ok: 'Фильтр внутри цикла.' }],
+    success: 'Фильтр (WHERE) — if внутри цикла, группировка — словарь итогов.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  g2();
+  pyDemo($('d3'), [
+    { k: 'comp', l: 'Отбор и пересчёт', id: '6.6-comp', say: 'Первый список — отбор (WHERE), второй — каждая сумма +10% (вычисляемый столбец).' },
+    { k: 'enum', l: 'enumerate', id: '6.6-enum', say: 'Номер и значение сразу — удобно для нумерованных списков в отчёте.' },
+    { k: 'range', l: 'range', id: '6.6-range', say: 'range(1, 4) — числа 1, 2, 3: правая граница не включается, как полуинтервал из урока 3.12.' },
+  ], (n) => L.goal(3, n, 3));
+  L.goal(3, 0, 3);
+
+  const ORD = `orders = [
+    {"order_id": 1001, "city": "Алматы", "amount": 48900, "status": "Доставлен"},
+    {"order_id": 1002, "city": "Астана", "amount": 6200, "status": "Доставлен"},
+    {"order_id": 1003, "city": "Шымкент", "amount": 18500, "status": "В пути"},
+    {"order_id": 1004, "city": "Астана", "amount": 132000, "status": "Отменён"},
+    {"order_id": 1005, "city": "Алматы", "amount": 24700, "status": "Доставлен"},
+    {"order_id": 1006, "city": "Караганда", "amount": 9800, "status": "В пути"},
+    {"order_id": 1007, "city": "Астана", "amount": 31400, "status": "Доставлен"},
+    {"order_id": 1008, "city": "Алматы", "amount": 12300, "status": "Отменён"},
+    {"order_id": 1009, "city": "Шымкент", "amount": 76500, "status": "Доставлен"},
+    {"order_id": 1010, "city": "Астана", "amount": 15900, "status": "В пути"},
+]`;
+  colabTask($('colab'), {
+    lessonId: '6.6', exId: 'astana', title: 'Задание: выручка Астаны без отмен', label: 'Выручка:', unit: '₸', answer: 53500,
+    starter: ORD + '\n\nrevenue = 0\nfor o in orders:\n    if ...:   # город Астана и заказ не отменён\n        revenue += o["amount"]\nprint(revenue)',
+    wrong: [{ v: 185500, msg: 'Это вся Астана с отменённым заказом 1004. Добавьте условие на статус: and o["status"] != "Отменён".' }, { v: 231900, msg: 'Это выручка всех городов. Добавьте условие на город.' }, { v: 15900, msg: 'Похоже, revenue = 0 оказалось внутри цикла — накопитель обнуляется на каждом шаге.' }],
+    fallback: 'Условие: o["city"] == "Астана" and o["status"] != "Отменён".',
+    success: '6 200 + 31 400 + 15 900 = 53 500 ₸ — как в уроке 3.10, только руками.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Где создавать переменную-накопитель <code class="i">total = 0</code>?', o: ['Внутри цикла', 'До цикла', 'После цикла', 'Не важно'], a: 1,
+      e: 'Внутри цикла она будет обнуляться на каждом шаге.' },
+    { q: 'Что вернёт <code class="i">[x * 2 for x in [1, 2, 3] if x &gt; 1]</code>?', o: ['[2, 4, 6]', '[4, 6]', '[1, 2]', '[2, 3]'], a: 1, code: false,
+      e: 'Отбор x > 1 оставляет 2 и 3, затем каждое умножается на 2.' },
+    { q: 'Какие числа даст <code class="i">range(1, 4)</code>?', o: ['1, 2, 3, 4', '1, 2, 3', '0, 1, 2, 3', '4'], a: 1,
+      e: 'Правая граница не включается.' },
+    { q: 'Зачем <code class="i">by_city.get(city, 0)</code> вместо <code class="i">by_city[city]</code>?', o: ['Это быстрее', 'При первом появлении города ключа ещё нет — get вернёт 0 вместо KeyError', 'Так короче', 'Разницы нет'], a: 1,
+      e: 'Шаблон «словарь итогов» всегда начинается с get(…, 0).' },
+  ], {
+    lessonId: '6.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>for</b>Тело с отступом — для каждого элемента.</div><div><b>Накопитель</b>До цикла; += внутри.</div><div><b>GROUP BY руками</b>Словарь итогов + get(…, 0).</div><div><b>Генератор</b>[выражение for x in список if условие].</div>`,
+  });
+</script>
+
+<style is:global>
+ .l66-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l66-q .kw{color:#8fb0ff;font-weight:700}.l66-q .s{color:#7fe3b0}
+ .l66-cap{margin-top:10px;font:13px "JetBrains Mono",monospace;color:#c6d3ff}
+</style>

@@ -1,0 +1,153 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Одно среднее — разные данные', 'Стандартное отклонение', 'Квантили и ящик', 'Посчитайте сами', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="5.3" steps={steps} minutes={25}
+  lead="В двух городах средняя доставка — около 26 часов. Но в одном почти все посылки приходят за 24–28 часов, а в другом — то за 10, то за 40. Среднее одинаковое, опыт клиентов — совсем разный. Меры разброса отвечают на вопрос «насколько значения отличаются друг от друга»: размах, стандартное отклонение, квартили.">
+ <Fragment slot="card">
+  <div id="cardBox" class="l53-card"></div>
+  <p class="l53-cap">Суммы 500 заказов: половина — между Q1 и Q3.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Одно среднее — разные данные" title="Среднее не говорит о разбросе" goal="сравните два города" next="стандартное отклонение">
+  <div slot="intro" class="prose"><p>Время доставки 200 посылок в двух городах. Шкалы у гистограмм одинаковые — сравнивать можно напрямую (урок 2.10).</p></div>
+  <div class="l53-two" id="cities"></div>
+  <div class="actions" style="margin-top:14px"><button class="primary" type="button" id="seen1">Разница понятна</button></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Стандартное отклонение" title="Насколько в среднем значения отходят от среднего" goal="поменяйте разброс и посмотрите на правило 68%" next="квантили и ящик">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Размах</b> = максимум − минимум. Прост, но зависит от двух крайних значений.</li>
+    <li><b>Стандартное отклонение</b> (SD, σ) — типичное расстояние от значения до среднего. В таблицах <code class="i">STDEV.S</code>, в PostgreSQL <code class="i">stddev_samp</code>. Единицы — те же, что у данных: часы, тенге.</li>
+    <li>Для <b>симметричных</b> данных, похожих на «колокол», около 68% значений лежат в пределах ±1 SD от среднего и около 95% — в пределах ±2 SD. Для скошенных данных это правило не работает.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <label for="sdR" class="l53-lbl">Разброс доставки: стандартное отклонение <b id="sdV"></b></label>
+   <input type="range" id="sdR" min="1" max="7" step="1" value="3" aria-describedby="sdOut">
+   <div class="l53-kpi" id="sdOut" aria-live="polite"></div>
+   <div id="h2"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Квантили и ящик" title="Квартили и «ящик с усами»" goal="подвигайте процентиль и рассмотрите ящик" next="посчитайте сами">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Процентиль</b> p — значение, ниже которого p% данных. 50-й процентиль — медиана. <code class="i">PERCENTILE.INC</code> в таблицах, <code class="i">percentile_cont(0.9) WITHIN GROUP (ORDER BY amount)</code> в PostgreSQL.</li>
+    <li><b>Квартили</b>: Q1 — 25-й процентиль, Q3 — 75-й. Между ними — средняя половина данных. <b>IQR</b> = Q3 − Q1 — разброс этой половины; на него не влияют крайние значения.</li>
+    <li><b>Ящик с усами</b> рисует Q1, медиану и Q3; усы — до последних значений в пределах 1,5 × IQR от ящика, а точки за усами — кандидаты в выбросы (урок 5.4).</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <label for="pR" class="l53-lbl">Процентиль: <b id="pV"></b></label>
+   <input type="range" id="pR" min="5" max="95" step="5" value="50" aria-describedby="pSay">
+   <p class="say" id="pSay" aria-live="polite"></p>
+   <div id="h3"></div>
+   <div id="b3" style="margin-top:6px"></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте сами" title="Разброс по числам" goal="ответьте на три вопроса" next="проверка">
+  <div slot="intro" class="prose"><p>Возьмите числа с ящика из шага 3 и 10 заказов из урока WHERE: 6 200 · 9 800 · 12 300 · 15 900 · 18 500 · 24 700 · 31 400 · 48 900 · 76 500 · 132 000.</p></div>
+  <div class="l53-grid">
+   <div class="panel"><p class="ph">Размах 10 заказов, ₸</p><div id="q1"></div></div>
+   <div class="panel"><p class="ph">IQR 500 заказов (по ящику), ₸</p><div id="q2"></div></div>
+   <div class="panel"><p class="ph">Какой процент заказов лежит между Q1 и Q3?</p><div id="q3"></div></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { numberAnswer } from '../../lib/exercises';
+  import { histSVG, boxSVG, boxStats, bins, mean, sd, quantile } from '../../lib/stats';
+  import { DEC_AMOUNTS, DELIVERY_CITY, Z300 } from '../../data/stats';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const tg = (v: number) => (v >= 1000 ? `${nf(Math.round(v / 100) / 10)}k` : nf(v));
+  const r1 = (v: number) => nf(Math.round(v * 10) / 10);
+  $('cardBox').innerHTML = boxSVG({ values: DEC_AMOUNTS, xmin: 0, xmax: 85000, fmt: tg });
+
+  const ymax = Math.max(...DELIVERY_CITY.flatMap((c) => bins(c.hours, 2, 6).map((b) => b.n)));
+  $('cities').innerHTML = DELIVERY_CITY.map((c) => {
+    const h = c.hours, m = mean(h), s = sd(h), in4 = h.filter((x) => x >= 24 && x <= 28).length / h.length;
+    return `<figure class="panel"><figcaption>${c.city}</figcaption>${histSVG({ values: h, width: 2, from: 6, xmax: 50, ymax })}
+      <dl class="l53-dl"><div><dt>среднее</dt><dd>${r1(m)} ч</dd></div><div><dt>от и до</dt><dd>${r1(Math.min(...h))}–${r1(Math.max(...h))} ч</dd></div><div><dt>за 24–28 ч</dt><dd>${Math.round(in4 * 100)}%</dd></div><div><dt>SD</dt><dd>${r1(s)} ч</dd></div></dl></figure>`;
+  }).join('');
+  $('seen1').addEventListener('click', () => { L.goal(1, 1, 1); $('seen1').textContent = 'Отмечено'; });
+  L.goal(1, 0, 1);
+
+  const tried = new Set<number>();
+  const sdSim = () => {
+    const s = +($('sdR') as HTMLInputElement).value;
+    const v = Z300.map((z) => 26 + s * z), m = mean(v), ss = sd(v);
+    const w1 = v.filter((x) => Math.abs(x - m) <= ss).length / v.length, w2 = v.filter((x) => Math.abs(x - m) <= 2 * ss).length / v.length;
+    $('sdV').textContent = `${s} ч`;
+    $('sdOut').innerHTML = `<div><span>размах</span><b>${r1(Math.max(...v) - Math.min(...v))} ч</b></div><div><span>SD выборки</span><b>${r1(ss)} ч</b></div><div><span>в пределах ±1 SD</span><b>${Math.round(w1 * 100)}%</b></div><div><span>в пределах ±2 SD</span><b>${Math.round(w2 * 100)}%</b></div>`;
+    $('h2').innerHTML = histSVG({ values: v, width: 2, from: 0, xmax: 52, unit: 'часы доставки', marks: [{ x: m - ss, label: '−1 SD', color: 'var(--co)', dash: true }, { x: m + ss, label: '+1 SD', color: 'var(--co)', dash: true }] });
+    tried.add(s); L.goal(2, Math.min(tried.size - 1, 2), 2);
+  };
+  $('sdR').addEventListener('input', sdSim); sdSim();
+
+  const B = boxStats(DEC_AMOUNTS); const seenP = new Set<number>();
+  const pSim = () => {
+    const p = +($('pR') as HTMLInputElement).value, q = quantile(DEC_AMOUNTS, p / 100);
+    $('pV').textContent = `${p}-й`;
+    $('pSay').textContent = `${p}-й процентиль — ${nf(Math.round(q))} ₸: ${p}% заказов дешевле, ${100 - p}% — дороже.${p === 50 ? ' Это медиана.' : p === 25 ? ' Это Q1.' : p === 75 ? ' Это Q3.' : ''}`;
+    $('h3').innerHTML = histSVG({ values: DEC_AMOUNTS, width: 5000, from: 0, xmax: 85000, fmt: tg, highlight: (b) => b.to <= q + 1, marks: [{ x: q, label: `P${p} = ${nf(Math.round(q))}`, color: 'var(--co)' }] });
+    seenP.add(p); L.goal(3, Math.min(seenP.size - 1, 2), 2);
+  };
+  $('b3').innerHTML = boxSVG({ values: DEC_AMOUNTS, xmin: 0, xmax: 85000, fmt: tg, title: 'Ящик с усами: суммы 500 заказов' });
+  $('pR').addEventListener('input', pSim); pSim();
+
+  let g4 = 0; const d4 = () => L.goal(4, ++g4, 3);
+  numberAnswer($('q1'), { lessonId: '5.3', exId: 'range', label: 'Размах:', unit: '₸', answer: 125800,
+    wrong: [{ v: 132000, msg: 'Это максимум. Размах — максимум минус минимум.' }],
+    success: '132 000 − 6 200 = 125 800 ₸. Один заказ на 132 000 почти целиком определяет размах — поэтому размах ненадёжен.', onSolved: d4 });
+  numberAnswer($('q2'), { lessonId: '5.3', exId: 'iqr', label: 'IQR:', unit: '₸', answer: Math.round(B.iqr), tol: 300,
+    wrong: [{ v: Math.round(B.q3), msg: 'Это Q3. IQR — разница Q3 − Q1.', tol: 300 }],
+    success: `Q3 − Q1 = ${nf(Math.round(B.q3))} − ${nf(Math.round(B.q1))} = ${nf(Math.round(B.iqr))} ₸. В этот коридор попадает средняя половина заказов.`, onSolved: d4 });
+  numberAnswer($('q3'), { lessonId: '5.3', exId: 'half', label: 'Процент:', unit: '%', answer: 50,
+    wrong: [{ v: 75, msg: '75% — ниже Q3. Между Q1 (25%) и Q3 (75%) — разница.' }, { v: 68, msg: '68% — правило для ±1 SD на симметричных данных. Квартили делят данные по количеству.' }],
+    success: '75% − 25% = 50%. Так и читается ящик: внутри — средняя половина данных.', onSolved: d4 });
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'У двух складов одинаковое среднее время сборки заказа. Что ещё нужно знать, чтобы сравнить их надёжность?', o: ['Ничего', 'Разброс: SD или квартили', 'Только максимум', 'Число сотрудников'], a: 1,
+      e: 'Одинаковое среднее при разном разбросе — разный опыт клиентов.' },
+    { q: 'В каких единицах стандартное отклонение суммы заказа?', o: ['В процентах', 'В тенге', 'Без единиц', 'В тенге в квадрате'], a: 1,
+      e: 'SD — в единицах данных. В квадрате — дисперсия.' },
+    { q: 'Почему для скошенных данных IQR удобнее размаха?', o: ['Его проще считать', 'На него не влияют крайние значения', 'Он всегда больше', 'Размах нельзя посчитать'], a: 1,
+      e: 'IQR описывает среднюю половину данных — один огромный заказ его не меняет.' },
+    { q: 'Что показывает 90-й процентиль суммы заказа, равный 37 000 ₸?', o: ['90% заказов дороже 37 000', '90% заказов дешевле 37 000 ₸, 10% — дороже', 'Средний чек', '90 заказов по 37 000'], a: 1,
+      e: 'Процентили удобны для порогов: «топ-10% заказов — дороже 37 000 ₸».' },
+  ], {
+    lessonId: '5.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Размах</b>Max − min; зависит от крайних.</div><div><b>SD</b>Типичное отклонение; ±1 SD ≈ 68% для «колокола».</div><div><b>Квартили</b>Q1, медиана, Q3; IQR = Q3 − Q1.</div><div><b>Ящик</b>Средняя половина данных и выбросы.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l53-card{background:var(--card);border-radius:10px;padding:6px}
+ .l53-cap{margin-top:10px;font-size:14px;color:#c6d3ff}
+ .l53-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:18px}
+ .l53-two figure{margin:0}.l53-two figcaption{font-weight:700;margin-bottom:6px}
+ .l53-dl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 0}
+ .l53-dl div{background:var(--zone);border-radius:10px;padding:8px}
+ .l53-dl dt{font-size:12px;color:var(--mute)}.l53-dl dd{margin:0;font-weight:700}
+ .l53-lbl{display:block;font-size:15px;margin-bottom:4px}
+ .l53-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+ .l53-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l53-kpi span{font-size:13px;color:var(--mute)}.l53-kpi b{font-size:19px}
+ .l53-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:18px}
+</style>

@@ -1,0 +1,295 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Виды дефектов', 'Цена дефекта', 'Поиск дефектов', 'Что делать', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="1.7" steps={steps} minutes={22}
+  lead="Реальные данные почти никогда не бывают чистыми: дубли, пропуски, опечатки, странные значения. Каждый такой дефект может незаметно изменить вывод. Вы увидите, как несколько мелких ошибок меняют лидера продаж, и научитесь находить их до расчётов.">
+ <Fragment slot="card">
+  <div class="l17-hc">
+   <div><span>1003</span><span>Шымкент</span><span>18 500</span><span class="w">дубль</span></div>
+   <div><span>1004</span><span class="bad">Нур-Султан</span><span>132 000</span><span class="w">старое название</span></div>
+   <div><span>1005</span><span>Алматы</span><span class="bad">24.7</span><span class="w">в тысячах?</span></div>
+   <div><span>1006</span><span>Караганда</span><span>9 800</span><span class="w">статус пуст</span></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Виды дефектов" title="Шесть типичных проблем" goal="откройте все шесть видов дефектов" next="цена дефекта">
+  <p slot="intro" class="intro">Перед вами выгрузка заказов за ноябрь. На вид всё нормально, но в ней спрятаны шесть дефектов разных видов. Нажимайте на вид дефекта — он подсветится в таблице.</p>
+  <div class="l17-kinds" id="kinds"></div>
+  <div class="colinfo" id="kindInfo" aria-live="polite"><span class="tag">дефект</span><span>Выберите вид дефекта.</span></div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">выгрузка_заказы_ноябрь.csv</span><span class="c">12 строк</span></div>
+   <div class="scroll" id="t1"></div>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Цена дефекта" title="Кто лидер продаж?" goal="примените все четыре исправления" next="поиск дефектов">
+  <div slot="intro" class="prose">
+   <p>Руководитель просит: «Покажи сумму заказов по городам — кто лидирует?». Посчитаем на той же выгрузке. Включайте исправления по одному и смотрите, как меняется ответ.</p>
+  </div>
+  <div class="lab">
+   <div class="panel">
+    <p class="ph">Исправления</p>
+    <div class="l17-fixes" id="fixes"></div>
+   </div>
+   <div class="panel">
+    <p class="ph">Сумма заказов по городам, ₸</p>
+    <div id="bars" aria-live="polite"></div>
+    <p class="say" id="barSay"></p>
+   </div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Поиск дефектов" title="Найдите дефекты сами" goal="найдите все пять дефектов в справочнике клиентов" next="что делать с дефектами">
+  <div slot="intro" class="prose">
+   <p>Новая выгрузка — справочник клиентов. В ней <b>пять дефектов</b>. Нажимайте на ячейки, которые считаете ошибочными, затем нажмите «Проверить». Нажатие ещё раз снимает отметку.</p>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">выгрузка_клиенты.csv</span><span class="c" id="markCount">отмечено: 0</span></div>
+   <div class="scroll" id="t3"></div>
+  </div>
+  <div class="acts">
+   <button class="btn" type="button" id="chk3">Проверить</button>
+   <button class="ghost" type="button" id="hint3">Подсказка 1 из 2</button>
+   <button class="ghost" type="button" id="show3" hidden>Показать дефекты</button>
+   <button class="ghost" type="button" id="reset3">Сбросить</button>
+  </div>
+  <p class="att" id="att3" aria-live="polite"></p>
+  <div class="out" id="out3" aria-live="polite"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Что делать" title="Исправить, удалить или уточнить?" goal="выберите действие для каждого дефекта" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Найти дефект — половина дела. С каждым нужно решить, что делать. Главное правило: <b>не угадывать</b>. Исправлять можно только то, в чём вы уверены, и каждое исправление записывать.</p>
+  </div>
+  <div id="ex4"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор. Это последний урок раздела 1.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { classify } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { table, type TCol } from '../../lib/table';
+  import { $, esc, nf, msg, replay } from '../../lib/dom';
+  import * as P from '../../lib/progress';
+
+  const L = createLesson();
+
+  /* ---------- данные с дефектами ---------- */
+  const R = [
+    { i: 0, order_id: 1001, customer: 'Айгерим С.', city: 'Алматы', amount: 48900, status: 'Доставлен', order_date: '2026-11-02' },
+    { i: 1, order_id: 1002, customer: 'Даниил К.', city: 'Астана', amount: 6200, status: 'Доставлен', order_date: '2026-11-03' },
+    { i: 2, order_id: 1003, customer: 'Мария П.', city: 'Шымкент', amount: 18500, status: 'В пути', order_date: '2026-11-05' },
+    { i: 3, order_id: 1003, customer: 'Мария П.', city: 'Шымкент', amount: 18500, status: 'В пути', order_date: '2026-11-05' },
+    { i: 4, order_id: 1004, customer: 'Ержан Т.', city: 'Нур-Султан', amount: 132000, status: 'Отменён', order_date: '2026-11-06' },
+    { i: 5, order_id: 1005, customer: 'Ольга Н.', city: 'Алматы', amount: 24.7, status: 'Доставлен', order_date: '2026-11-08' },
+    { i: 6, order_id: 1006, customer: 'Тимур А.', city: 'Караганда', amount: 9800, status: '', order_date: '2026-11-09' },
+    { i: 7, order_id: 1007, customer: 'Асель Б.', city: 'астана', amount: 31400, status: 'Доставлен', order_date: '2026-11-11' },
+    { i: 8, order_id: 1008, customer: 'Игорь Л.', city: 'Алматы', amount: -12300, status: 'Отменён', order_date: '2026-11-12' },
+    { i: 9, order_id: 1009, customer: 'Дана М.', city: 'Шымкент', amount: 76500, status: 'Доставлен', order_date: '2026-11-14' },
+    { i: 10, order_id: 1010, customer: 'Руслан Ж.', city: 'Астана', amount: 15900, status: 'В пути', order_date: '2026-11-15' },
+    { i: 11, order_id: 1011, customer: 'Айгерим С.', city: 'Алматы', amount: 8500, status: 'Доставлен', order_date: '2026-11-31' },
+  ];
+  const cols: TCol[] = [{ k: 'order_id', t: 'num' }, { k: 'customer' }, { k: 'city' }, { k: 'amount', t: 'num', fmt: (v) => (Number.isInteger(v) ? nf(v) : String(v)) }, { k: 'status', fmt: (v) => v || '<span class="l17-empty">пусто</span>' }, { k: 'order_date', t: 'date', fmt: (v) => v.split('-').reverse().join('.') }];
+
+  /* ---------- шаг 1 ---------- */
+  const KINDS = [
+    { k: 'dup', l: 'Дубли', cells: [[3, 'order_id']], rows: [2, 3],
+      d: 'Заказ 1003 записан дважды — строки полностью совпадают. Обычно это сбой выгрузки или повторная загрузка. Дубль удваивает суммы и количество заказов.' },
+    { k: 'miss', l: 'Пропуски', cells: [[6, 'status']], rows: [6],
+      d: 'У заказа 1006 пустой статус. Пропуск — это не «нет статуса», а «мы не знаем статус». При подсчёте доставленных или отменённых такой заказ выпадет из всех групп.' },
+    { k: 'var', l: 'Разные написания', cells: [[4, 'city'], [7, 'city']], rows: [4, 7],
+      d: '«Нур-Султан» — прежнее название Астаны (так город назывался в 2019–2022 годах), а «астана» написана с маленькой буквы. Для компьютера это три разных города: итог по Астане развалится на части.' },
+    { k: 'unit', l: 'Другие единицы', cells: [[5, 'amount']], rows: [5],
+      d: 'Сумма 24.7 — похоже, в тысячах тенге, а остальные суммы — в тенге. Такой заказ «весит» в итоге в тысячу раз меньше. По позициям заказа 1005 сумма — 24 700 ₸.' },
+    { k: 'imp', l: 'Невозможные значения', cells: [[8, 'amount']], rows: [8],
+      d: 'Сумма заказа не может быть отрицательной: −12 300 уменьшает итог вместо того, чтобы увеличивать. Возможно, так в системе записан возврат — это нужно выяснить, а не угадывать.' },
+    { k: 'date', l: 'Невозможные даты', cells: [[11, 'order_date']], rows: [11],
+      d: '31 ноября не существует: в ноябре 30 дней. Такая дата не превратится в настоящую дату, и заказ выпадет из отчётов по дням и неделям.' },
+  ];
+  let kind = '';
+  const seen1 = new Set<string>();
+  function draw1() {
+    $('kinds').innerHTML = KINDS.map((k) => `<button type="button" class="chip${seen1.has(k.k) ? ' l17-seen' : ''}" data-k="${k.k}" aria-pressed="${k.k === kind}">${k.l}</button>`).join('');
+    const K = KINDS.find((x) => x.k === kind);
+    $('t1').innerHTML = table(cols, R, { sel: (r) => !!K && K.rows.includes(r.i), cell: (c, r) => (K && K.cells.some(([i, cc]) => i === r.i && cc === c) ? 'l17-badc' : null) });
+    if (K) { $('kindInfo').innerHTML = `<span class="tag">${K.l.toLowerCase()}</span><span>${K.d}</span>`; replay($('kindInfo')); }
+  }
+  $('kinds').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-k]'); if (!b) return; kind = b.dataset.k!; seen1.add(kind); draw1(); L.goal(1, seen1.size, 6); $('kinds').querySelector<HTMLElement>(`[data-k="${kind}"]`)?.focus(); });
+  draw1(); L.goal(1, 0, 6);
+
+  /* ---------- шаг 2 ---------- */
+  const FIX = [
+    { k: 'dup', l: 'Удалить дубль заказа 1003' },
+    { k: 'city', l: 'Привести названия городов к одному виду' },
+    { k: 'unit', l: 'Сумму 24.7 перевести в тенге: 24 700' },
+    { k: 'sign', l: 'Выяснить и исправить знак: −12 300 → 12 300' },
+  ];
+  const on = new Set<string>();
+  const used = new Set<string>();
+  function totals() {
+    const m = new Map<string, number>();
+    for (const r of R) {
+      if (on.has('dup') && r.i === 3) continue;
+      let city = r.city, a = r.amount;
+      if (on.has('city') && (city === 'Нур-Султан' || city === 'астана')) city = 'Астана';
+      if (on.has('unit') && r.i === 5) a = 24700;
+      if (on.has('sign') && r.i === 8) a = 12300;
+      m.set(city, (m.get(city) ?? 0) + a);
+    }
+    return [...m.entries()].sort((x, y) => y[1] - x[1]);
+  }
+  $('fixes').innerHTML = FIX.map((f) => `<label class="sw"><input type="checkbox" data-f="${f.k}"> ${f.l}</label>`).join('');
+  function draw2() {
+    const t = totals(), max = Math.max(...t.map((x) => x[1]));
+    $('bars').innerHTML = `<ol class="l17-bars">${t.map(([c, v], i) => `<li class="${i === 0 ? 'lead' : ''}"><span class="c">${esc(c)}</span><span class="b"><i style="width:${Math.max(0, (v / max) * 100)}%"></i></span><span class="v">${nf(Math.round(v))}</span></li>`).join('')}</ol>`;
+    const leader = t[0][0];
+    const all = on.size === 4;
+    $('barSay').innerHTML = all
+      ? `Лидер — <b>Астана</b>: 185 500 ₸, вдвое больше Шымкента. Без исправлений лидером выглядел «${'Нур-Султан'}» — города, которого в отчёте вообще не должно быть.`
+      : `Сейчас лидер — <b>${esc(leader)}</b>. ${on.size === 0 ? 'Обратите внимание: Астана разбита на три строки, а Шымкент завышен дублем.' : 'Включите остальные исправления.'}`;
+  }
+  $('fixes').addEventListener('change', (e) => {
+    const c = e.target as HTMLInputElement; const k = c.dataset.f!;
+    if (c.checked) { on.add(k); used.add(k); } else on.delete(k);
+    draw2(); L.goal(2, used.size, 4);
+  });
+  draw2(); L.goal(2, 0, 4);
+
+  /* ---------- шаг 3: поиск дефектов кликом ---------- */
+  const C3 = [
+    { r: 0, customer_id: 'C001', name: 'Айгерим С.', city: 'Алматы', phone: '+7 701 555 01 12', registered: '2025-03-14' },
+    { r: 1, customer_id: 'C002', name: 'Даниил К.', city: 'Астана', phone: '+7 702 555 23 40', registered: '2026-01-09' },
+    { r: 2, customer_id: 'C003', name: 'Мария П.', city: 'Шымкент', phone: '', registered: '2024-11-30' },
+    { r: 3, customer_id: 'C004', name: 'Ержан Т.', city: 'Астана', phone: '+7 707 555 44 19', registered: '2026-06-02' },
+    { r: 4, customer_id: 'C005', name: 'Ольга Н.', city: 'Алматы', phone: '+7 701 555 52 77', registered: '2025-08-21' },
+    { r: 5, customer_id: 'C006', name: 'Тимур А.', city: 'Караганда', phone: '87005556005', registered: '2026-02-17' },
+    { r: 6, customer_id: 'C007', name: 'Асель Б.', city: 'Астана', phone: '+7 747 555 71 31', registered: '2025-05-05' },
+    { r: 7, customer_id: 'C005', name: 'Ольга Н.', city: 'Алматы', phone: '+7 701 555 52 77', registered: '2025-08-21' },
+    { r: 8, customer_id: 'C008', name: 'Игорь Л.', city: 'Алма-Ата', phone: '+7 777 555 83 64', registered: '2027-09-28' },
+    { r: 9, customer_id: 'C009', name: 'Дана М.', city: 'Шымкент', phone: '+7 708 555 92 46', registered: '2025-12-12' },
+  ];
+  const K3 = ['customer_id', 'name', 'city', 'phone', 'registered'];
+  // дефект → ячейки, клик по любой из которых его находит
+  const DEF = [
+    { id: 'dup', cells: K3.map((k) => `7:${k}`), t: 'дубль клиента C005 — строка повторяет строку C005 выше' },
+    { id: 'miss', cells: ['2:phone'], t: 'пропуск телефона у C003' },
+    { id: 'fmt', cells: ['5:phone'], t: 'другой формат телефона у C006: 8700… вместо +7 700 …' },
+    { id: 'var', cells: ['8:city'], t: '«Алма-Ата» — старое название Алматы у C008' },
+    { id: 'date', cells: ['8:registered'], t: 'дата регистрации C008 в будущем — 28.09.2027' },
+  ];
+  const WRONG: Record<string, string> = {
+    name: 'Имена могут повторяться у разных людей — само по себе это не ошибка.',
+    customer_id: 'Номер клиента в порядке. Ищите, не повторяется ли вся строка.',
+    city: 'Это корректное название города.',
+    phone: 'Телефон в обычном формате — в порядке.',
+    registered: 'Обычная прошедшая дата — в порядке.',
+  };
+  const marks = new Set<string>();
+  let tries3 = 0, hint3 = 0, solved3 = false, revealed = false;
+  const H3 = ['Пройдите по каждому столбцу сверху вниз и сравните значения между собой: есть ли пустые, непохожие по формату или невозможные?', 'Два дефекта — в столбце phone, один — в city, один — в registered, ещё один — целая строка.'];
+  const found = () => DEF.filter((d) => d.cells.some((c) => marks.has(c)));
+  const falseMarks = () => [...marks].filter((m) => !DEF.some((d) => d.cells.includes(m)));
+  function draw3(focusKey?: string) {
+    const defCells = new Set(DEF.flatMap((d) => d.cells));
+    $('t3').innerHTML = `<table><caption class="sr">Справочник клиентов: нажимайте на ячейки с дефектами</caption><thead><tr>${K3.map((k) => `<th scope="col"><span class="cn">${k}</span></th>`).join('')}</tr></thead><tbody>${C3.map((r) => `<tr>${K3.map((k) => {
+      const key = `${r.r}:${k}`, m = marks.has(key);
+      const rev = revealed && defCells.has(key) && !(DEF[0].cells.includes(key) && k !== 'customer_id');
+      const v = (r as any)[k];
+      const txt = k === 'registered' ? v.split('-').reverse().join('.') : v || '<span class="l17-empty">пусто</span>';
+      return `<td class="l17-cell${m ? ' mk' : ''}${rev ? ' rv' : ''}"><button type="button" data-c="${key}" aria-pressed="${m}" aria-label="${esc(k)}: ${esc(v || 'пусто')}">${txt}</button></td>`;
+    }).join('')}</tr>`).join('')}</tbody></table>`;
+    $('markCount').textContent = `отмечено: ${marks.size}`;
+    if (focusKey) $('t3').querySelector<HTMLElement>(`[data-c="${focusKey}"]`)?.focus();
+    $('att3').textContent = solved3 ? 'Задание решено' : tries3 ? `Попытка ${tries3 + 1} · подсказок открыто: ${hint3} из 2` : '';
+    ($('show3') as HTMLButtonElement).hidden = solved3 || tries3 < 2;
+    const hb = $('hint3') as HTMLButtonElement; hb.disabled = hint3 >= 2; hb.textContent = hint3 >= 2 ? 'Подсказки закончились' : `Подсказка ${hint3 + 1} из 2`;
+  }
+  $('t3').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-c]'); if (!b) return;
+    const k = b.dataset.c!; marks.has(k) ? marks.delete(k) : marks.add(k); draw3(k);
+  });
+  $('chk3').addEventListener('click', () => {
+    if (!marks.size) { $('out3').innerHTML = msg('wn', 'Ничего не отмечено', 'Нажмите на ячейки, которые считаете дефектами.'); return; }
+    const f = found(), fm = falseMarks();
+    if (f.length === DEF.length && !fm.length) {
+      solved3 = true; P.setEx('1.7', 'find', { solved: true, attempts: tries3 + 1, hints: hint3 });
+      $('out3').innerHTML = msg('ok', tries3 ? 'Все дефекты найдены' : 'Все дефекты найдены с первой попытки', `<ul>${DEF.map((d) => `<li>${d.t}</li>`).join('')}</ul><p>Взгляд по столбцам сверху вниз — самый быстрый способ найти такие проблемы. В Sheets и pandas вы будете делать то же самое формулами и кодом.</p>`);
+      L.goal(3, 1, 1);
+    } else {
+      tries3++; P.setEx('1.7', 'find', { attempts: tries3 });
+      const why = fm.map((m) => { const [r, k] = m.split(':'); const row = C3[+r]; return `<li><b>${esc((row as any)[k] || 'пусто')}</b> (${row.customer_id}, ${k}): ${WRONG[k]}</li>`; });
+      $('out3').innerHTML = msg('wn', `Найдено ${f.length} из ${DEF.length}`, `${fm.length ? `<p>Лишние отметки:</p><ul>${why.join('')}</ul>` : ''}${f.length < DEF.length ? `<p>Не найдено ещё ${DEF.length - f.length}.${tries3 >= 2 ? ' Можно открыть ответ.' : ''}</p>` : ''}`);
+    }
+    draw3();
+  });
+  $('hint3').addEventListener('click', () => { if (hint3 >= 2) return; $('out3').innerHTML = msg('hint', `Подсказка ${hint3 + 1} из 2`, H3[hint3]); hint3++; P.setEx('1.7', 'find', { hints: hint3 }); draw3(); });
+  $('show3').addEventListener('click', () => { revealed = true; marks.clear(); DEF.forEach((d) => marks.add(d.cells[0])); $('out3').innerHTML = msg('hint', 'Дефекты отмечены', `<ul>${DEF.map((d) => `<li>${d.t}</li>`).join('')}</ul><p>Нажмите «Проверить», чтобы засчитать задание.</p>`); draw3(); });
+  $('reset3').addEventListener('click', () => { marks.clear(); revealed = false; solved3 = false; tries3 = 0; $('out3').innerHTML = ''; draw3(); });
+  draw3(); L.goal(3, 0, 1);
+
+  /* ---------- шаг 4 ---------- */
+  classify($('ex4'), {
+    lessonId: '1.7', exId: 'action', label: 'Действие',
+    options: [{ v: 'del', l: 'Удалить лишнюю строку' }, { v: 'fix', l: 'Исправить по правилу' }, { v: 'flag', l: 'Оставить и пометить «неизвестно»' }, { v: 'ask', l: 'Уточнить у источника' }],
+    items: [
+      { q: 'Заказ 1003 записан дважды, строки совпадают полностью', a: 'del', why: { fix: 'Исправлять тут нечего — вторая строка просто лишняя.', flag: 'Если оставить, заказ посчитается дважды.', ask: 'Полное совпадение номера и всех полей однозначно говорит о дубле. Причину сбоя стоит сообщить, но строку можно удалить сразу.' }, ok: 'Полный дубль по ключу удаляют. Хорошо бы ещё сообщить, откуда он взялся.' },
+      { q: 'Город «Нур-Султан» вместо «Астана»', a: 'fix', why: { del: 'Заказ настоящий — удалив его, вы потеряете 132 000 ₸.', flag: 'Здесь нет неизвестности: это тот же город. Можно уверенно исправить.', ask: 'Уточнять не нужно: известно, что это прежнее название Астаны.' }, ok: 'Однозначное правило «Нур-Султан → Астана» применяют ко всем строкам и записывают.' },
+      { q: 'У заказа 1006 пустой статус', a: 'flag', why: { del: 'Заказ существует, его сумма нужна в итогах. Удалять нельзя.', fix: 'По какому правилу? Любой выбранный статус — догадка.', ask: 'Уточнить полезно, но отчёт нужен сегодня. Сейчас — пометить «неизвестно» и показать, сколько таких заказов.' }, ok: 'Честнее показать «статус неизвестен: 1 заказ», чем молча угадать.' },
+      { q: 'Дата заказа 1011 — 31 ноября', a: 'ask', why: { del: 'Заказ, скорее всего, настоящий — удалив его, вы потеряете данные.', fix: '30 ноября или 1 декабря? Правильную дату знает только система-источник.', flag: 'Можно временно, но дата влияет на отчёты по периодам — её лучше выяснить в источнике.' }, ok: 'Исправить можно только по данным источника — например, по дате оплаты.' },
+    ],
+    hints: ['Есть ли однозначное правило исправления? Если да — исправляйте. Если нет — не угадывайте.'],
+    success: 'Записывайте все исправления: что изменили, сколько строк, по какому правилу. Тогда ваш расчёт можно проверить и повторить — это называется воспроизводимостью (урок 11.3).',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'В выгрузке города «Астана», «астана» и «Нур-Султан». Что будет в отчёте по городам без исправления?', o: ['Ничего страшного — компьютер поймёт, что это один город', 'Астана развалится на три строки, и её итог будет занижен', 'Отчёт не построится', 'Строки с ошибками удалятся сами'], a: 1,
+      e: 'Для компьютера разные строки текста — разные значения. Итог Астаны разделится на три части, и лидер отчёта может смениться.' },
+    { q: 'Что такое пропуск в данных?', o: ['Значение «0»', 'Отсутствие значения: мы не знаем, что там должно быть', 'Строка, которую забыли загрузить', 'Ошибка в названии столбца'], a: 1,
+      e: 'Пропуск — это «неизвестно», а не ноль. Ноль — это знание («заказов было 0»), пропуск — его отсутствие. Путать их — частая ошибка.' },
+    { q: 'Сумма одного заказа — 24.7, у остальных — тысячи тенге. Как лучше поступить?', o: ['Удалить заказ', 'Умножить на 1000 без проверки', 'Сверить с источником, например с позициями заказа, и исправить с записью о правке', 'Оставить как есть'], a: 2,
+      e: 'Догадка «это тысячи» правдоподобна, но её надо проверить. Позиции заказа 1005 дают 24 700 ₸ — тогда исправление обосновано.' },
+    { q: 'Зачем записывать каждое исправление данных?', o: ['Так требует закон', 'Чтобы другой человек мог проверить и повторить расчёт', 'Чтобы отчёт был длиннее', 'Незачем, главное — итог'], a: 1,
+      e: 'Без записей нельзя понять, откуда взялась цифра и почему она отличается от «сырых» данных. Записанные правки делают анализ воспроизводимым.' },
+  ], {
+    lessonId: '1.7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Шесть дефектов</b>Дубли, пропуски, написания, единицы, невозможные значения и даты.</div><div><b>Цена</b>Мелкий дефект может сменить лидера отчёта.</div><div><b>Поиск</b>Смотрите по столбцам сверху вниз.</div><div><b>Правило</b>Не угадывать. Исправлять по правилу и записывать.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l17-hc{display:grid;gap:6px;font:13px "JetBrains Mono",monospace;color:#dfe6ff}
+ .l17-hc div{display:grid;grid-template-columns:44px minmax(0,1fr) 70px auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.06)}
+ .l17-hc .bad{color:#ffcf7a}
+ .l17-hc .w{font-family:Onest,sans-serif;font-size:12px;color:#ffb4ab;white-space:nowrap}
+ .l17-kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+ .l17-kinds .chip.l17-seen:not([aria-pressed=true])::after{content:" ✓";color:var(--ok)}
+ #kindInfo{margin-top:14px}
+ td.l17-badc{background:var(--badb)!important;color:var(--bad);font-weight:700;box-shadow:inset 0 0 0 2px var(--bad)}
+ .l17-empty{display:inline-block;font-size:12px;color:var(--mute);border:1px dashed var(--line);border-radius:6px;padding:0 6px}
+ .l17-fixes{display:grid;gap:4px}
+ .l17-bars{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ .l17-bars li{display:grid;grid-template-columns:110px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:15px}
+ .l17-bars .b{height:18px;background:var(--zone);border-radius:4px;overflow:hidden}
+ .l17-bars i{display:block;height:100%;background:color-mix(in srgb,var(--coi) 55%,transparent);border-radius:4px;transition:width .5s}
+ .l17-bars li.lead i{background:var(--co)}
+ .l17-bars li.lead .c{font-weight:700}
+ .l17-bars .v{text-align:right;font-variant-numeric:tabular-nums}
+ .l17-cell{padding:0!important}
+ .l17-cell button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 14px;min-height:44px;font:inherit;color:inherit;white-space:nowrap}
+ .l17-cell button:hover{background:color-mix(in srgb,var(--co) 8%,transparent)}
+ .l17-cell.mk button{background:var(--wnb);box-shadow:inset 0 0 0 2px var(--wn);font-weight:600}
+ .l17-cell.rv button{box-shadow:inset 0 0 0 2px var(--bad)}
+ @media(max-width:600px){.l17-bars li{grid-template-columns:84px minmax(0,1fr) 76px;font-size:14px}}
+</style>

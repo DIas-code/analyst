@@ -1,0 +1,163 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Мера вместо столбца', 'Контекст фильтра', 'Четыре меры', 'Типичные ошибки', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.8" steps={steps} minutes={45}
+  lead="В уроке 8.6 выручку считал фильтр страницы. Это хрупко: забыли фильтр на новой странице — получили выручку с отменами. Правильно определить показатель один раз — мерой на языке DAX: «Выручка = сумма amount без отменённых». Мера сама пересчитывается в каждой ячейке визуала: для города, недели, сегмента. Это то же правило, что функция метрики из урока 6.7.">
+ <Fragment slot="card">
+  <pre class="l88-q">Выручка =
+<span class="kw">CALCULATE</span>(
+    <span class="kw">SUM</span>(orders[amount]),
+    orders[status] &lt;&gt; <span class="s">"Отменён"</span>
+)</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Мера вместо столбца" title="Определение показателя — в одном месте" goal="отметьте верные утверждения" next="контекст фильтра">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Неявная мера</b> — когда вы перетащили amount и Power BI сам сделал «Сумма amount». Определение живёт в визуале.</li>
+    <li><b>Явная мера</b> — <b>Главная → Новая мера</b>, формула на DAX. Определение живёт в модели и одинаково работает везде.</li>
+    <li>Синтаксис: <code class="i">Таблица[столбец]</code>, функции как в таблицах: <code class="i">SUM</code>, <code class="i">COUNTROWS</code>, <code class="i">DISTINCTCOUNT</code>, <code class="i">DIVIDE</code>. Если Power BI подчёркивает запятые как ошибку, в настройках включены разделители по региону — пишите точку с запятой.</li>
+   </ul>
+   <p class="note">Power BI здесь — внешний инструмент: сайт не выполняет DAX. Значения мер на странице посчитаны сайтом по тем же данным.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Контекст фильтра" title="Одна мера — разные значения" goal="посмотрите меру в четырёх контекстах" next="четыре меры">
+  <div slot="intro" class="prose">
+   <p>Мера не хранит число — она хранит формулу. Значение вычисляется в <b>контексте фильтра</b>: строка таблицы «Астана» означает «посчитай только для Астаны», срез «Электроника» — «только для электроники». Выберите контекст — сайт посчитает меры так, как это сделает Power BI.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="chips" role="radiogroup" aria-label="Контекст" id="cc"></div>
+   <div class="l88-kpi" id="ctx" aria-live="polite"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Четыре меры" title="Создайте меры и сверьте" goal="создайте меры и сверьте четыре числа" next="типичные ошибки">
+  <div slot="intro" class="prose"><p>В отчёте из уроков 8.6–8.7 уберите фильтр страницы по статусу и создайте меры. Затем положите их на карточки и сверьте значения <b>без каких-либо фильтров</b>.</p></div>
+  <div class="pyblk"><pre class="sql">{`Выручка = CALCULATE(SUM(orders[amount]), orders[status] <> "Отменён")
+
+Заказов = CALCULATE(COUNTROWS(orders), orders[status] <> "Отменён")
+
+Средний чек = DIVIDE([Выручка], [Заказов])
+
+Доля отмен =
+DIVIDE(
+    CALCULATE(COUNTROWS(orders), orders[status] = "Отменён"),
+    COUNTROWS(orders)
+)`}</pre></div>
+  <div class="l88-grid">
+   <div class="panel"><p class="ph">[Выручка], ₸</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">[Заказов]</p><div id="n2"></div></div>
+   <div class="panel"><p class="ph">[Средний чек], ₸ (до тенге)</p><div id="n3"></div></div>
+   <div class="panel"><p class="ph">[Доля отмен], % (один знак)</p><div id="n4"></div></div>
+  </div>
+  <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> значения мер совпадают с правильным расчётом.</li><li><span class="no">Не проверяется:</span> текст ваших формул — сайт его не видит. Проверьте и формат: доля — в процентах, суммы — без лишних знаков.</li></ul></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Типичные ошибки" title="Почему мера считает не то" goal="разберите четыре ошибки" next="проверка">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, numberAnswer } from '../../lib/exercises';
+  import { CLEAN } from '../../data/project211';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  pickMany($('pick'), {
+    lessonId: '8.8', exId: 'measure', seed: 2,
+    items: [
+      { q: 'Явная мера работает одинаково на любой странице отчёта', correct: true, why: 'Определение живёт в модели, а не в визуале.' },
+      { q: 'Мера хранит одно число', correct: false, why: 'Мера хранит формулу; число зависит от контекста фильтра.' },
+      { q: 'Правило «без отмен» лучше записать в меру, чем надеяться на фильтр страницы', correct: true, why: 'Фильтр забудут на новой странице, мера — нет.' },
+      { q: 'DIVIDE защищает от деления на ноль', correct: true, why: 'Вместо ошибки — пусто, как NULLIF в SQL (урок 4.9).' },
+    ],
+    success: 'Показатель — одна мера, одно определение, везде одинаково.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  type O = typeof CLEAN[number];
+  const measures = (rows: O[]) => {
+    const v = rows.filter((o) => o.status !== 'Отменён'), rev = v.reduce((s, o) => s + o.amount, 0);
+    return { rev, n: v.length, avg: v.length ? rev / v.length : NaN, cancel: rows.length ? rows.filter((o) => o.status === 'Отменён').length / rows.length : NaN };
+  };
+  const C = [
+    { l: 'Весь отчёт', f: (_: O) => true },
+    { l: 'Строка «Астана»', f: (o: O) => o.city === 'Астана' },
+    { l: 'Срез «Электроника»', f: (o: O) => o.category === 'Электроника' },
+    { l: 'Астана + Электроника', f: (o: O) => o.city === 'Астана' && o.category === 'Электроника' },
+  ];
+  let ci = -1; const seen = new Set<number>();
+  const draw = (f = false) => {
+    $('cc').innerHTML = C.map((c, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === ci}" tabindex="${i === Math.max(ci, 0) ? 0 : -1}" data-i="${i}">${c.l}</button>`).join('');
+    if (ci >= 0) {
+      const rows = CLEAN.filter(C[ci].f), m = measures(rows);
+      $('ctx').innerHTML = `<div><span>строк в контексте</span><b>${rows.length}</b></div><div><span>[Выручка]</span><b>${nf(m.rev)} ₸</b></div><div><span>[Средний чек]</span><b>${nf(Math.round(m.avg))} ₸</b></div><div><span>[Доля отмен]</span><b>${nf(Math.round(m.cancel * 1000) / 10)}%</b></div>`;
+    }
+    if (f) $('cc').querySelector<HTMLElement>(`[data-i="${ci}"]`)!.focus();
+  };
+  const pick = (i: number, f = false) => { ci = i; seen.add(i); draw(f); L.goal(2, seen.size, 4); };
+  $('cc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) pick(+b.dataset.i!); });
+  $('cc').addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); pick((Math.max(ci, 0) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 3)) % 4, true); } });
+  draw(); L.goal(2, 0, 4);
+
+  const all = measures(CLEAN);
+  let g3 = 0; const d3 = () => L.goal(3, ++g3, 4);
+  const base = { lessonId: '8.8', checkLabel: 'Сверить число', winTitle: 'Число совпало', onSolved: d3 };
+  numberAnswer($('n1'), { ...base, exId: 'rev', label: 'Выручка:', unit: '₸', answer: all.rev, wrong: [{ v: 3545400, msg: 'Это сумма с отменами: условие в CALCULATE не сработало. Проверьте текст статуса — «Отменён» с буквой ё.' }], success: '3 068 700 ₸ — без фильтра страницы, мера сама исключила отмены.' });
+  numberAnswer($('n2'), { ...base, exId: 'n', label: 'Заказов:', answer: all.n, wrong: [{ v: 120, msg: 'Это все строки. Добавьте условие на статус в CALCULATE.' }], success: '106 неотменённых заказов.' });
+  numberAnswer($('n3'), { ...base, exId: 'avg', label: 'Средний чек:', unit: '₸', answer: Math.round(all.avg), tol: 1, wrong: [{ v: 29545, msg: 'Средний чек с отменами. Используйте DIVIDE([Выручка], [Заказов]).', tol: 1 }], success: '28 950 ₸ — как в уроке 6.10.' });
+  numberAnswer($('n4'), { ...base, exId: 'cancel', label: 'Доля:', unit: '%', answer: Math.round(all.cancel * 1000) / 10, tol: 0.05, wrong: [{ v: 0.1, msg: 'Это доля дробью (0,117). В карточке задайте формат «Процент» или введите в процентах.', tol: 0.02 }, { v: 13.2, msg: 'Знаменатель — все заказы, COUNTROWS(orders), а не только неотменённые.', tol: 0.05 }], success: '11,7% — 14 из 120.' });
+  L.goal(3, 0, 4);
+
+  const O2 = [{ v: 'filter', l: 'Условие не в CALCULATE' }, { v: 'text', l: 'Текст условия не совпал с данными' }, { v: 'denom', l: 'Не тот знаменатель' }, { v: 'agg', l: 'Неявная мера вместо явной' }];
+  const W2 = Object.fromEntries(O2.map((o) => [o.v, 'Причина здесь другая.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '8.8', exId: 'errors', label: 'Причина', options: O2,
+    items: [
+      { q: 'Мера = SUM(orders[amount]) — и на новой странице выручка включает отмены', a: 'filter', why: W2, ok: 'Правило «без отмен» нужно внутри CALCULATE.' },
+      { q: 'CALCULATE(…, orders[status] <> "Отменен") даёт сумму с отменами', a: 'text', why: W2, ok: '«Отменен» без ё ≠ «Отменён» в данных — условие всегда истинно.' },
+      { q: 'Доля отмен = 13,2% вместо 11,7%', a: 'denom', why: W2, ok: 'Разделили на неотменённые (106), а нужно на все (120).' },
+      { q: 'На одной странице «Сумма amount» 3,07 млн, на другой — 3,55 млн', a: 'agg', why: W2, ok: 'Неявные меры зависят от фильтров страниц. Явная мера даёт одно определение.' },
+    ],
+    success: 'Большинство ошибок мер — в условиях и знаменателях, а не в синтаксисе.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что делает CALCULATE?', o: ['Складывает столбец', 'Вычисляет выражение в изменённом контексте фильтра', 'Создаёт таблицу', 'Удаляет фильтры'], a: 1,
+      e: 'CALCULATE(выражение, условия) — главная функция DAX.' },
+    { q: 'Почему мера [Выручка] разная в строках «Астана» и «Алматы»?', o: ['Это разные меры', 'Одна формула вычисляется в разных контекстах фильтра', 'Ошибка', 'Из-за цвета'], a: 1,
+      e: 'Контекст строки визуала фильтрует факты.' },
+    { q: 'Чем DIVIDE лучше знака /?', o: ['Быстрее', 'При делении на ноль возвращает пусто вместо ошибки', 'Округляет', 'Ничем'], a: 1,
+      e: 'Группа без заказов не сломает визуал.' },
+    { q: 'Где лучше хранить правило «выручка без отмен»?', o: ['В фильтре каждой страницы', 'В мере', 'В названии отчёта', 'В комментарии'], a: 1,
+      e: 'Одно определение для всего отчёта.' },
+  ], {
+    lessonId: '8.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Мера</b>Формула в модели; значение — в контексте.</div><div><b>CALCULATE</b>Выражение + условия.</div><div><b>DIVIDE</b>Деление без ошибки на ноль.</div><div><b>Ошибки</b>Текст условий, знаменатель, неявные меры.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l88-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l88-q .kw{color:#8fb0ff;font-weight:700}.l88-q .s{color:#7fe3b0}
+ .l88-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+ .l88-kpi div{padding:10px 12px;border-radius:12px;background:var(--zone);display:flex;flex-direction:column}
+ .l88-kpi span{font-size:13px;color:var(--mute)}.l88-kpi b{font-size:19px}
+ .l88-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:18px}
+</style>

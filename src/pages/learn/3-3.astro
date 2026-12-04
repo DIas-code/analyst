@@ -1,0 +1,156 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['AND и OR', 'Скобки', 'NOT', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.3" steps={steps} minutes={22}
+  lead="В уроке WHERE было одно условие. На практике их почти всегда несколько: «доставленные И дороже 20 000», «из Астаны ИЛИ Шымкента». Логика та же, что в функциях AND и OR из урока 2.4, но у SQL есть ловушка — порядок, в котором база читает условия без скобок.">
+ <Fragment slot="card">
+  <pre class="l33-q"><span class="kw">WHERE</span> (city = <span class="s">'Астана'</span> <span class="kw">OR</span> city = <span class="s">'Шымкент'</span>)
+  <span class="kw">AND</span> status &lt;&gt; <span class="s">'Отменён'</span></pre>
+  <p class="l33-cap">Без скобок отменённый заказ из Астаны прошёл бы фильтр.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="AND и OR" title="Два условия: «и» или «или»" goal="сравните AND и OR на одних и тех же условиях" next="скобки">
+  <div slot="intro" class="prose">
+   <p><code class="i">AND</code> — строка проходит, если выполнены <b>оба</b> условия. <code class="i">OR</code> — если выполнено <b>хотя бы одно</b>. Условия в WHERE соединяют этими словами.</p>
+   <p>Выберите связку и посмотрите, сколько заказов пройдёт.</p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <p class="ph">Условия</p>
+   <p class="l33-c"><code>city = 'Астана'</code></p>
+   <div class="chips" role="group" aria-label="Связка" id="op1"></div>
+   <p class="l33-c"><code>amount &gt; 20000</code></p>
+  </div>
+  <pre class="sql l33-shown" id="q1"></pre>
+  <p class="say" id="say1" aria-live="polite"></p>
+  <div id="r1"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Скобки" title="AND читается раньше OR" goal="сравните запрос без скобок и со скобками" next="NOT">
+  <div slot="intro" class="prose">
+   <p>Задача: <b>заказы из Астаны или Алматы, которые доставлены</b>. Кажется, достаточно написать условия подряд. Но база, как в арифметике «умножение раньше сложения», сначала выполняет <code class="i">AND</code>, потом <code class="i">OR</code>. Без скобок запрос означает: «Астана (любой статус) ИЛИ (Алматы И доставлен)».</p>
+  </div>
+  <div class="chips" role="group" aria-label="Вариант запроса" id="v2"></div>
+  <pre class="sql l33-shown" id="q2"></pre>
+  <p class="say" id="say2" aria-live="polite"></p>
+  <div id="r2"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="NOT" title="Кроме: NOT и &lt;&gt;" goal="посмотрите три способа исключить строки" next="практика">
+  <div slot="intro" class="prose">
+   <p><code class="i">NOT</code> переворачивает условие. Для одного значения проще <code class="i">&lt;&gt;</code>: <code class="i">status &lt;&gt; 'Отменён'</code>. Для нескольких — <code class="i">NOT (… OR …)</code>.</p>
+   <p>Классическая ловушка: «кроме Электроники и Книг» хочется написать через OR — и получить <b>все</b> строки. Посмотрите все три варианта.</p>
+  </div>
+  <div class="chips" role="group" aria-label="Вариант" id="v3"></div>
+  <pre class="sql l33-shown" id="q3"></pre>
+  <p class="say" id="say3" aria-live="polite"></p>
+  <div id="r3"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Напишите запросы сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Запросы выполняет настоящая база. Если результат не тот, страница скажет, какие строки лишние или пропущены.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { runSql, loadDb } from '../../lib/sql';
+  import { sqlTasks, resultTable } from '../../lib/sqleditor';
+  import { $, esc } from '../../lib/dom';
+
+  const L = createLesson();
+  const hl = (s: string) => esc(s).replace(/('[^']*')/g, '<span class="str">$1</span>').replace(/\b(SELECT|FROM|WHERE|AND|OR|NOT)\b/g, '<span class="kw">$1</span>');
+  const show = async (qid: string, rid: string, q: string) => { $(qid).innerHTML = hl(q); const r = await runSql(q); if (!('message' in r)) $(rid).innerHTML = resultTable(r); return r; };
+
+  /* ---------- шаг 1 ---------- */
+  let op = 'AND'; const tried1 = new Set<string>();
+  async function draw1(user = true) {
+    $('op1').innerHTML = ['AND', 'OR'].map((o) => `<button type="button" class="chip mono" data-o="${o}" aria-pressed="${o === op}">${o}</button>`).join('');
+    const r = await show('q1', 'r1', `SELECT order_id, city, amount, status\nFROM orders\nWHERE city = 'Астана' ${op} amount > 20000;`);
+    if ('message' in r) return;
+    $('say1').innerHTML = op === 'AND' ? `<b>${r.rows.length} заказа</b>: из Астаны <b>и</b> дороже 20 000 ₸. AND сужает выборку.` : `<b>${r.rows.length} заказов</b>: из Астаны <b>или</b> дороже 20 000 ₸ — хотя бы одно. OR расширяет выборку.`;
+    if (user) tried1.add(op); L.goal(1, tried1.size, 2);
+  }
+  $('op1').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-o]'); if (!b) return; op = b.dataset.o!; draw1().then(() => $('op1').querySelector<HTMLElement>(`[data-o="${op}"]`)?.focus()); });
+
+  /* ---------- шаг 2 ---------- */
+  const V2 = [
+    { k: 'no', l: 'Без скобок', q: "SELECT order_id, city, status\nFROM orders\nWHERE city = 'Астана' OR city = 'Алматы' AND status = 'Доставлен';", s: 'В результате есть заказы Астаны «В пути» и «Отменён» — условие на статус применилось только к Алматы.' },
+    { k: 'yes', l: 'Со скобками', q: "SELECT order_id, city, status\nFROM orders\nWHERE (city = 'Астана' OR city = 'Алматы') AND status = 'Доставлен';", s: 'Скобки объединили города, и статус проверяется для всех. Правило: если в WHERE есть и AND, и OR — ставьте скобки, даже если уверены.' },
+  ];
+  let v2 = 'no'; const tried2 = new Set<string>();
+  async function draw2(user = true) {
+    $('v2').innerHTML = V2.map((v) => `<button type="button" class="chip" data-v="${v.k}" aria-pressed="${v.k === v2}">${v.l}</button>`).join('');
+    const v = V2.find((x) => x.k === v2)!; const r = await show('q2', 'r2', v.q);
+    if (!('message' in r)) $('say2').innerHTML = `<b>${r.rows.length} строк.</b> ${v.s}`;
+    if (user) tried2.add(v2); L.goal(2, tried2.size, 2);
+  }
+  $('v2').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-v]'); if (!b) return; v2 = b.dataset.v!; draw2().then(() => $('v2').querySelector<HTMLElement>(`[data-v="${v2}"]`)?.focus()); });
+
+  /* ---------- шаг 3 ---------- */
+  const V3 = [
+    { k: 'ne', l: "<> для одного значения", q: "SELECT order_id, status\nFROM orders\nWHERE status <> 'Отменён';", s: 'Восемь заказов — все, кроме двух отменённых.' },
+    { k: 'trap', l: 'Ловушка: <> через OR', q: "SELECT order_id, category\nFROM orders\nWHERE category <> 'Электроника' OR category <> 'Книги';", s: 'Все 10 строк! Электроника не равна «Книги», книги не равны «Электроника» — для любой строки одно из условий истинно. «Кроме А и Б» — это <code>&lt;&gt; А AND &lt;&gt; Б</code>.' },
+    { k: 'not', l: 'NOT ( … OR … )', q: "SELECT order_id, category\nFROM orders\nWHERE NOT (category = 'Электроника' OR category = 'Книги');", s: 'Пять заказов: Одежда и Дом. NOT со скобками читается как по-русски: «не (электроника или книги)».' },
+  ];
+  let v3 = 'ne'; const tried3 = new Set<string>();
+  async function draw3(user = true) {
+    $('v3').innerHTML = V3.map((v) => `<button type="button" class="chip" data-v="${v.k}" aria-pressed="${v.k === v3}">${esc(v.l)}</button>`).join('');
+    const v = V3.find((x) => x.k === v3)!; await show('q3', 'r3', v.q); $('say3').innerHTML = v.s;
+    if (user) tried3.add(v3); L.goal(3, tried3.size, 3);
+  }
+  $('v3').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-v]'); if (!b) return; v3 = b.dataset.v!; draw3().then(() => $('v3').querySelector<HTMLElement>(`[data-v="${v3}"]`)?.focus()); });
+
+  L.goal(1, 0, 2); L.goal(2, 0, 2); L.goal(3, 0, 3);
+  loadDb().then(async () => { await draw1(false); await draw2(false); await draw3(false); });
+
+  /* ---------- шаг 4 ---------- */
+  const idsOf = (r: any) => { const i = r.columns.map((c: string) => c.toLowerCase()).indexOf('order_id'); return i < 0 ? [] : r.rows.map((x: any[]) => x[i]); };
+  sqlTasks($('tasks'), '3.3', [
+    { id: 'and', title: 'Крупные доставленные', brief: 'Нужны все столбцы доставленных заказов дороже 20 000 ₸.', need: 'Ожидается: 4 строки × 7 столбцов', solution: "SELECT * FROM orders WHERE status = 'Доставлен' AND amount > 20000",
+      hints: ['Два условия, оба обязательны — нужен AND.', "<code>WHERE status = 'Доставлен' AND amount &gt; 20000</code>"],
+      why: (q, r) => (r.rows.length > 4 && /\bor\b/i.test(q) ? 'Строк слишком много: с OR проходит заказ, если выполнено хотя бы одно условие. Здесь нужны оба — AND.' : null),
+      ok: 'Четыре заказа: 1001, 1005, 1007, 1009.' },
+    { id: 'paren', title: 'Два города без отмен', brief: 'Нужны номер, город и статус заказов из <b>Астаны или Шымкента</b>, кроме отменённых.', need: 'Ожидается: 5 строк × 3 столбца: order_id, city, status', solution: "SELECT order_id, city, status FROM orders WHERE (city = 'Астана' OR city = 'Шымкент') AND status <> 'Отменён'",
+      hints: ['Условие на города — через OR, на статус — через AND. Что нужно сделать, чтобы OR выполнился первым?', "<code>WHERE (city = 'Астана' OR city = 'Шымкент') AND status &lt;&gt; 'Отменён'</code>"],
+      why: (q, r) => (idsOf(r).includes(1004) ? 'В результат попал отменённый заказ 1004 из Астаны. Без скобок AND применился только к Шымкенту. Возьмите условия на города в скобки.' : null),
+      ok: 'Пять заказов, и ни одного отменённого. Скобки сработали.' },
+    { id: 'not', title: 'Кроме двух категорий', brief: 'Нужны номер и категория всех заказов, <b>кроме</b> Электроники и Книг.', need: 'Ожидается: 5 строк × 2 столбца: order_id, category', solution: "SELECT order_id, category FROM orders WHERE NOT (category = 'Электроника' OR category = 'Книги')",
+      hints: ['«Кроме А и Б» — строка не должна быть ни А, ни Б.', "<code>WHERE category &lt;&gt; 'Электроника' AND category &lt;&gt; 'Книги'</code> или <code>WHERE NOT (category = 'Электроника' OR category = 'Книги')</code>"],
+      why: (q, r) => (r.rows.length === 10 ? 'Вернулись все 10 строк — классическая ловушка «&lt;&gt; через OR»: любая строка не равна хотя бы одной из двух категорий. Нужен AND или NOT ( … OR … ).' : null),
+      ok: 'Пять заказов: Одежда и Дом. Оба верных способа — <code>&lt;&gt; AND &lt;&gt;</code> и <code>NOT ( = OR = )</code> — дают одно и то же.' },
+  ], ['SELECT', '*', 'FROM', 'orders', 'WHERE', 'AND', 'OR', 'NOT', '(', ')', '=', '<>', '>', "'…'", ',', ';'], (n) => L.goal(4, n, 3));
+  L.goal(4, 0, 3);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: "Сколько строк вернёт <code class=\"i\">WHERE city = 'Астана' AND city = 'Алматы'</code>?", o: ['Заказы обоих городов', 'Ни одной: город не может быть одновременно двумя', 'Только Астану', 'Ошибку'], a: 1,
+      e: 'AND требует, чтобы оба условия выполнялись для одной строки. Для «одного из городов» нужен OR.' },
+    { q: "Как база прочитает <code class=\"i\">a OR b AND c</code>?", o: ['(a OR b) AND c', 'a OR (b AND c)', 'Ошибка', 'Как получится'], a: 1,
+      e: 'AND выполняется раньше OR. Если нужно иначе — скобки.' },
+    { q: "Что вернёт <code class=\"i\">WHERE status &lt;&gt; 'Отменён' OR status &lt;&gt; 'В пути'</code>?", o: ['Только доставленные', 'Все строки', 'Ни одной', 'Только отменённые'], a: 1,
+      e: 'Любой статус не равен хотя бы одному из двух значений. «Кроме А и Б» пишут через AND.' },
+    { q: 'Какое условие отберёт «из Астаны или Шымкента, кроме отменённых»?', o: ["city = 'Астана' OR city = 'Шымкент' AND status <> 'Отменён'", "(city = 'Астана' OR city = 'Шымкент') AND status <> 'Отменён'", "city = 'Астана' AND city = 'Шымкент' AND status <> 'Отменён'", "NOT city = 'Астана' OR status = 'Отменён'"], a: 1, code: true,
+      e: 'Города — через OR в скобках, статус — через AND для всех.' },
+  ], {
+    lessonId: '3.3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>AND</b>Оба условия — сужает.</div><div><b>OR</b>Хотя бы одно — расширяет.</div><div><b>Скобки</b>AND раньше OR: смешали — ставьте скобки.</div><div><b>Кроме</b>&lt;&gt; … AND &lt;&gt; … или NOT ( … OR … ).</div>`,
+  });
+</script>
+
+<style is:global>
+ .l33-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre-wrap}
+ .l33-q .kw{color:#8fb0ff;font-weight:700}.l33-q .s{color:#7fe3b0}
+ .l33-cap{margin-top:14px;font-size:14px;color:#c6d3ff}
+ .l33-c{margin:8px 0}
+ .l33-shown{margin-top:14px;max-width:760px;white-space:pre-wrap}
+</style>

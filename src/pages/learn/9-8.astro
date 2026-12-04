@@ -1,0 +1,112 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Порядок разбора', 'Новые и старые', 'По каналам', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.8" steps={steps} minutes={35}
+  lead="«Покупателей стало на 27% меньше — что случилось?» Это самый частый вопрос к аналитику. В уроке 9.2 вы нашли, какой множитель упал: покупатели. Теперь — почему. Метод: сначала исключить сбой данных и разницу периодов, потом разрезать метрику на сегменты и найти, какой из них дал изменение. Ответ здесь неожиданный: старые покупатели покупают даже лучше.">
+ <Fragment slot="card">
+  <div class="l98-hc">
+   <div><span>октябрь</span><b>173</b><em>86 новых + 87 старых</em></div>
+   <div><span>ноябрь</span><b>126</b><em>1 новый + 125 старых</em></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Порядок разбора" title="От дешёвых проверок к дорогим" goal="расставьте шаги разбора" next="новые и старые">
+  <div slot="intro" class="prose"><p>Порядок экономит время: проверка данных занимает минуты, а разговор с командами — дни. Расставьте шаги.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Новые и старые" title="Разрез по «возрасту» покупателя" goal="посмотрите три запроса" next="по каналам">
+  <div slot="intro" class="prose"><p>Новый покупатель — зарегистрировался в том же месяце, что и купил. CASE по дате регистрации делит покупателей на две группы (уроки 3.8 и 4.1).</p></div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="По каналам" title="Какой канал дал падение" goal="посмотрите запрос и отметьте выводы" next="практика">
+  <div id="d3" style="margin-top:6px"></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Подтвердите разбор запросами" goal="решите два задания" next="проверка">
+  <p slot="intro" class="intro">Месяц — substr(дата, 1, 7).</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { orderItems, pickMany } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  orderItems($('ord'), {
+    lessonId: '9.8', exId: 'order',
+    items: ['Проверить данные: полнота выгрузки, сбои, изменение определения', 'Сравнить сопоставимые периоды: длина, сезон, праздники', 'Разложить метрику на множители (урок 9.2)', 'Разрезать изменившийся множитель на сегменты', 'Найти события: запуски, изменения рекламы, цены', 'Сформулировать вывод с цифрами и проверить его'],
+    why: ['Половина «падений» — сбой данных (урок 4.10).', 'Ноябрь в данных — 29 дней (урок 9.2).', 'Какой множитель упал.', 'Какой сегмент дал изменение.', 'Что поменялось в этих сегментах.', 'Факт → гипотеза → проверка (урок 7.11).'],
+    success: 'Сначала дешёвые проверки, потом глубокие.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  const P = "e.event = 'purchase' AND e.event_date >= '2026-10-01' AND e.event_date < '2026-12-01'";
+  demo($('d2'), [
+    { k: 'split', l: 'Новые и старые покупатели', q: `SELECT substr(e.event_date, 1, 7) AS month,\n  CASE WHEN substr(u.signup_date, 1, 7) = substr(e.event_date, 1, 7) THEN 'новый' ELSE 'старый' END AS buyer_type,\n  COUNT(DISTINCT e.user_id) AS buyers\nFROM events AS e\nJOIN users AS u ON u.user_id = e.user_id\nWHERE ${P}\nGROUP BY month, buyer_type\nORDER BY month, buyer_type;`, say: () => 'Старых покупателей стало больше: 87 → 125. Новых — с 86 до 1. Всё падение — это новые.' },
+    { k: 'signups', l: 'Регистрации по месяцам', q: "SELECT substr(signup_date, 1, 7) AS month, COUNT(*) AS signups\nFROM users\nGROUP BY month;", say: () => 'В ноябре зарегистрировались 5 человек против 287 в октябре. Новых покупателей неоткуда было взять.' },
+    { k: 'spend', l: 'Затраты на маркетинг', q: "SELECT month, SUM(spend) AS spend\nFROM marketing\nGROUP BY month;", say: () => 'Затраты есть только за сентябрь и октябрь. Если реклама в ноябре остановлена — вот причина. Это гипотеза: подтвердить у маркетинга.' },
+  ], (k) => L.goal(2, k, 3));
+  L.goal(2, 0, 3);
+
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, s3 + (c3 ? 1 : 0), 2);
+  demo($('d3'), [
+    { k: 'ch', l: 'Покупатели по каналам', q: `SELECT u.channel,\n  COUNT(DISTINCT CASE WHEN e.event_date < '2026-11-01' THEN e.user_id END) AS oct,\n  COUNT(DISTINCT CASE WHEN e.event_date >= '2026-11-01' THEN e.user_id END) AS nov\nFROM events AS e\nJOIN users AS u ON u.user_id = e.user_id\nWHERE ${P}\nGROUP BY u.channel\nORDER BY oct DESC;`, say: () => 'Instagram потерял больше всех: 48 → 21. Organic даже вырос: 40 → 44 — органика не зависит от рекламы.' },
+  ], (k) => { s3 = k; g3(); });
+  pickMany($('pick'), {
+    lessonId: '9.8', exId: 'concl', seed: 6,
+    items: [
+      { q: 'Падение покупателей объясняется почти целиком отсутствием новых пользователей', correct: true, why: 'Новых 86 → 1, старых 87 → 125.' },
+      { q: 'Удержание и привычка старых покупателей ухудшились', correct: false, why: 'Старых покупателей стало больше — продукт работает.' },
+      { q: 'Сильнее всего упал Instagram — канал, зависящий от платной рекламы', correct: true, why: '48 → 21, а organic вырос.' },
+      { q: 'Вывод: «реклама в ноябре остановлена» — гипотеза, её нужно подтвердить у маркетинга', correct: true, why: 'В данных нет затрат за ноябрь, но причина могла быть и другой — например, выгрузка затрат не обновилась.' },
+    ],
+    success: 'Отчёт: «Покупатели −27%: новых почти нет (регистраций 5 против 287); старые растут. Вероятно, остановлена реклама — уточнить у маркетинга».',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '9.8', [
+    { id: 'old', title: 'Старые покупатели ноября', brief: 'Сколько покупателей ноября зарегистрировались <b>до 1 ноября</b> — <code class="i">old_buyers</code>.', need: 'Ожидается: 1 строка × 1 столбец: old_buyers', solution: "SELECT COUNT(DISTINCT e.user_id) AS old_buyers FROM events AS e JOIN users AS u ON u.user_id = e.user_id WHERE e.event = 'purchase' AND e.event_date >= '2026-11-01' AND e.event_date < '2026-12-01' AND u.signup_date < '2026-11-01'",
+      hints: ['JOIN events с users; условия: покупка в ноябре и регистрация до ноября.'], why: (q, r) => col('old_buyers')(q, r) ?? (r.rows[0]?.[0] === 126 ? '126 — все покупатели ноября. Добавьте условие на дату регистрации.' : null), ok: '125 из 126 — почти все покупатели ноября пришли раньше.' },
+    { id: 'signups', title: 'Регистрации по месяцам', brief: 'Месяц регистрации <code class="i">month</code> и число регистраций <code class="i">signups</code>.', need: 'Ожидается: 3 строки × 2 столбца: month, signups', solution: 'SELECT substr(signup_date, 1, 7) AS month, COUNT(*) AS signups FROM users GROUP BY month',
+      hints: ['GROUP BY substr(signup_date, 1, 7).'], why: col('signups'), ok: 'Сентябрь — 227, октябрь — 287, ноябрь — 5. Обрыв притока очевиден.' },
+  ], ['SELECT', 'FROM', 'events', 'users', 'JOIN', 'ON', 'WHERE', 'AND', 'GROUP BY', 'COUNT', 'DISTINCT', 'substr', '(', ')', '*', 'AS', '=', '<', '>=', "'…'", ',', ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Метрика упала на 30%. Первое, что проверить?', o: ['Работу маркетинга', 'Данные: полнота, сбои, определение', 'Цены конкурентов', 'Погоду'], a: 1,
+      e: 'Дешёвая проверка, которая часто всё объясняет.' },
+    { q: 'Общее число покупателей упало, а старых выросло. Значит…', o: ['Продукт стал хуже', 'Падение даёт сегмент новых — проблема в притоке', 'Данные ошибочны', 'Ничего не значит'], a: 1,
+      e: 'Разрез по сегментам показывает, где изменение.' },
+    { q: 'Почему вывод «реклама остановлена» — гипотеза?', o: ['Он неверен', 'В данных нет затрат, но причина может быть другой; нужно подтверждение', 'Так принято', 'Гипотезы не бывает'], a: 1,
+      e: 'Данные показывают связь, причину подтверждают люди и эксперименты.' },
+    { q: 'Как называется эффект, когда меняется состав сегментов, а не поведение внутри них?', o: ['Сезонность', 'Эффект структуры (mix)', 'Выброс', 'Корреляция'], a: 1,
+      e: 'Средние могут меняться только из-за изменения долей групп (урок 5.5: средняя доля).' },
+  ], {
+    lessonId: '9.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Порядок</b>Данные → периоды → множители → сегменты → события → вывод.</div><div><b>Сегменты</b>Новые/старые, каналы, города.</div><div><b>Вывод</b>Факт с цифрами + гипотеза + кто подтвердит.</div><div><b>Структура</b>Изменение долей групп меняет среднее.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l98-hc{display:grid;gap:8px}
+ .l98-hc div{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.08);color:#dfe6ff}
+ .l98-hc span{font-size:13px;color:#98a6d6}.l98-hc b{grid-row:span 2;font-size:26px;color:#fff}.l98-hc em{font-style:normal;font-size:13px;color:#c6d3ff}
+</style>

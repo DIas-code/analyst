@@ -1,0 +1,276 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['COUNTIF', 'SUMIFS', 'Несколько условий', 'Проверка AI', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="2.6" steps={steps} minutes={30}
+  lead="«Сколько заказов из Алматы?», «Какая выручка по каждому городу без отмен?» — на такие вопросы аналитик отвечает десятки раз в день. В уроке 2.3 вы отвечали фильтром и смотрели на итог. Теперь научитесь отвечать одной формулой, которая сразу посчитает итоги для всех городов и сама обновится, когда придут новые заказы.">
+ <Fragment slot="card">
+  <div class="l26-hc">
+   <div class="r h"><span>city</span><span>выручка без отмен</span></div>
+   <div class="r"><span>Алматы</span><span>73 600 ₸</span></div>
+   <div class="r"><span>Астана</span><span>53 500 ₸</span></div>
+   <div class="r"><span>Шымкент</span><span>95 000 ₸</span></div>
+   <code>=SUMIFS($E$2:$E$11; $C$2:$C$11; H2; $F$2:$F$11; "&lt;&gt;Отменён")</code>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="COUNTIF" title="Сколько строк подходит под условие" goal="поменяйте оба условия в ячейках I2 и I3" next="SUMIFS">
+  <div slot="intro" class="prose">
+   <p><code class="i">COUNTIF(где искать; условие)</code> (СЧЁТЕСЛИ) считает строки, подходящие под условие. Условие пишется так:</p>
+   <ul>
+    <li>значение: <code class="i">"Алматы"</code> — регистр не важен;</li>
+    <li>сравнение в кавычках: <code class="i">"&gt;30000"</code>, <code class="i">"&lt;&gt;Отменён"</code>;</li>
+    <li>маска: <code class="i">"Ал*"</code> — всё, что начинается на «Ал», <code class="i">*</code> — любые знаки;</li>
+    <li>значение из ячейки: <code class="i">I2</code>, а сравнение с ячейкой склеивают знаком <code class="i">&amp;</code>: <code class="i">"&gt;"&amp;I3</code>.</li>
+   </ul>
+   <p>Условия лежат в ячейках I2 и I3 — меняйте их и смотрите на результаты в J2 и J3. Попробуйте «Астана», «Ал*», порог 15000.</p>
+  </div>
+  <div id="grid1"></div>
+  <div id="out1" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="SUMIFS" title="Сумма с условием" goal="постройте таблицу сумм заказов по городам" next="несколько условий">
+  <div slot="intro" class="prose">
+   <p><code class="i">SUMIFS(что суммировать; где искать; условие; …)</code> (СУММЕСЛИМН) складывает только подходящие строки. Есть и старшая сестра <code class="i">SUMIF(где искать; условие; что суммировать)</code> — у неё <b>другой порядок аргументов</b>, и их часто путают. Пользуйтесь SUMIFS: она одинаково работает и с одним, и с несколькими условиями.</p>
+   <p><b>Задание.</b> Справа от заказов — список городов. В I2 напишите сумму заказов для города из H2 и протяните до I5. Подумайте, какие ссылки должны остаться на месте при протягивании.</p>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill2">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF2"> Показать формулы</label>
+  </div>
+  <div id="grid2"></div>
+  <div id="ex2"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Несколько условий" title="Сводка по городам: заказы, выручка, средний чек" goal="заполните три столбца сводки" next="проверка решения от AI">
+  <div slot="intro" class="prose">
+   <p>В SUMIFS, COUNTIFS (СЧЁТЕСЛИМН) и AVERAGEIFS (СРЗНАЧЕСЛИМН) можно добавлять сколько угодно пар «где искать; условие». Строка учитывается, только если выполнены <b>все</b> условия — как AND.</p>
+   <p><b>Задание.</b> Заполните сводку для четырёх городов. Отменённые заказы <b>не учитываются нигде</b>:</p>
+   <ul>
+    <li>I — число заказов (COUNTIFS);</li>
+    <li>J — выручка (SUMIFS);</li>
+    <li>K — средний чек (AVERAGEIFS). Если в городе нет подходящих заказов, будет <code class="i">#DIV/0!</code> — проверьте, есть ли такие.</li>
+   </ul>
+  </div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill3">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF3"> Показать формулы</label>
+  </div>
+  <div id="grid3"></div>
+  <div id="ex3"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Проверка AI" title="AI предложил формулу — проверьте её" goal="найдите ошибку в ответе ассистента и исправьте формулу" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Коллега спросил AI-ассистента: «Напиши формулу: выручка Алматы без отменённых заказов». Ответ выглядит уверенно:</p>
+  </div>
+  <div class="l26-ai">
+   <p class="ph">Ответ ассистента</p>
+   <p>Вот формула для выручки Алматы без учёта отменённых заказов:</p>
+   <pre class="sql">=SUMIFS(E2:E11; C2:C11; "Алматы"; F2:F11; "Отменён")</pre>
+   <p>Она суммирует столбец E по строкам, где город — Алматы и учтён статус заказа.</p>
+  </div>
+  <div class="prose" style="margin-top:18px">
+   <p>Формула вставлена в таблицу ниже, в ячейку I2. Как проверить ответ, не доверяя ему на слово:</p>
+   <ol>
+    <li><b>Посчитайте контрольное значение другим способом.</b> Алматы — три заказа: 1001, 1005 и 1008. Отменён 1008, значит, ответ — 48 900 + 24 700 = 73 600 ₸.</li>
+    <li><b>Сравните с результатом формулы.</b></li>
+    <li><b>Прочитайте каждое условие.</b> Что именно оно отбирает?</li>
+   </ol>
+  </div>
+  <div id="grid4"></div>
+  <h3 class="l26-h3">1. Что не так с формулой?</h3>
+  <div id="ex4a"></div>
+  <h3 class="l26-h3">2. Исправьте формулу в I2</h3>
+  <div id="ex4b"></div>
+  <p class="note">Правило работы с AI: формулу, запрос или код от ассистента проверяют на контрольном примере, посчитанном другим способом. Подробнее — в уроке 11.10. И помните урок 1.8: в AI-сервис отправляют вымышленные данные той же структуры, а не реальные.</p>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { gridTask, pickMany, wrongRows } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { createGrid, GRID_NOTE, type Grid } from '../../lib/grid';
+  import { isErr } from '../../lib/formula';
+  import { $, esc, msg, nf } from '../../lib/dom';
+  import { orders } from '../../data/shop';
+
+  const L = createLesson();
+  const O = orders;
+  const fillBtn = (btn: string, g: Grid) => $(btn).addEventListener('click', () => g.fillDown());
+  const showBtn = (box: string, g: Grid) => $(box).addEventListener('change', (e) => { g.showFormulas = (e.target as HTMLInputElement).checked; g.render(); });
+  const HEAD = ['order_id', 'customer', 'city', 'category', 'amount', 'status'];
+  const rowsData = O.map((o) => [o.order_id, o.customer, o.city, o.category, o.amount, o.status]);
+  const CITIES = ['Алматы', 'Астана', 'Шымкент', 'Караганда'];
+  const okO = O.filter((o) => o.status !== 'Отменён');
+  const sumCity = (c: string, ok = false) => (ok ? okO : O).filter((o) => o.city === c).reduce((a, o) => a + o.amount, 0);
+  const cntCity = (c: string, ok = false) => (ok ? okO : O).filter((o) => o.city === c).length;
+  const errVerdict = (g: Grid, r: number, c: number) => { const v = g.value(r, c) as any; return isErr(v) ? { ok: false as const, kind: 'bad' as const, title: `Ошибка ${v.err}`, body: esc(v.why) } : null; };
+
+  /* ---------- шаг 1 ---------- */
+  const g1 = createGrid($('grid1'), {
+    rows: 11, cols: 10, header: true, label: 'Заказы и условия COUNTIF',
+    data: [[...HEAD, '', 'вопрос', 'условие', 'ответ'],
+      [...rowsData[0], '', 'заказов из города', 'Алматы', '=COUNTIF(C2:C11;I2)'],
+      [...rowsData[1], '', 'заказов дороже порога', '30000', '=COUNTIF(E2:E11;">"&I3)'],
+      [...rowsData[2], '', 'не отменённых', '', '=COUNTIF(F2:F11;"<>Отменён")'],
+      ...rowsData.slice(3).map((r) => [...r, '', '', '', ''])],
+    fmt: { 'E2:E11': 'cur' }, colWidths: [70, 100, 90, 100, 90, 100, 20, 170, 100, 70],
+    locked: (r, c) => !(c === 8 && (r === 1 || r === 2)),
+    onChange: () => {
+      const changed = [g1.raw(1, 8) !== 'Алматы', g1.raw(2, 8) !== '30000'];
+      $('out1').innerHTML = msg('hint', 'Результаты', `Город «${esc(g1.raw(1, 8))}»: <b>${esc(g1.text(1, 9))}</b> ${g1.raw(1, 8).includes('*') ? '(маска: подходят все города, начинающиеся так же)' : ''}; дороже ${esc(g1.raw(2, 8))} ₸: <b>${esc(g1.text(2, 9))}</b>. Выберите J2 и посмотрите формулу в строке формул.`);
+      L.goal(1, changed.filter(Boolean).length, 2);
+    },
+  });
+  g1.select(1, 8, 1, 8, false);
+  L.goal(1, 0, 2);
+
+  /* ---------- шаг 2 ---------- */
+  const g2 = createGrid($('grid2'), {
+    rows: 11, cols: 9, header: true, label: 'Заказы и таблица сумм по городам',
+    data: [[...HEAD, '', 'город', 'сумма заказов'], ...rowsData.map((r, i) => [...r, '', CITIES[i] ?? '', ''])],
+    fmt: { 'E2:E11': 'cur', 'I2:I5': 'cur' }, colWidths: [70, 100, 90, 100, 90, 100, 20, 100, 120],
+    locked: (r, c) => !(c === 8 && r >= 1 && r <= 4),
+  });
+  g2.select(1, 8, 1, 8, false);
+  fillBtn('fill2', g2); showBtn('showF2', g2);
+  const R4 = [1, 2, 3, 4];
+  gridTask($('ex2'), {
+    lessonId: '2.6', exId: 'sumifs',
+    hints: ['Сначала что суммировать (E2:E11), потом где искать город (C2:C11), потом сам город (H2).', 'Диапазоны должны остаться на месте при протягивании: <code>=SUMIFS($E$2:$E$11; $C$2:$C$11; H2)</code>. H2 — без $, чтобы сдвигалась на следующий город.'],
+    check: () => {
+      if (!g2.raw(1, 8)) return { ok: false, title: 'I2 пустая', body: 'Напишите формулу в I2.' };
+      const e = errVerdict(g2, 1, 8); if (e) return e;
+      const v2 = g2.value(1, 8);
+      if (v2 === 0 && /SUMIF\s*\(/i.test(g2.raw(1, 8))) return { ok: false, title: 'Получился 0', body: 'Похоже, аргументы SUMIF перепутаны местами. У SUMIF порядок такой: где искать; условие; что суммировать. Проще перейти на SUMIFS: что суммировать; где искать; условие.' };
+      if (v2 === 0) return { ok: false, title: 'Получился 0', body: 'Ни одна строка не подошла. Проверьте порядок аргументов: SUMIFS(что суммировать; где искать; условие) и что условие — ячейка H2 с городом.' };
+      const bad = wrongRows(R4, (r) => g2.value(r, 8), (r) => sumCity(CITIES[r - 1]));
+      if (!bad.length) return { ok: true };
+      if (bad.includes(1)) return { ok: false, title: 'В I2 не та сумма', body: `Сейчас ${esc(g2.text(1, 8))}, а сумма заказов Алматы — ${nf(sumCity('Алматы'))} ₸.` };
+      if (g2.raw(2, 8) === '') return { ok: false, title: 'I2 верна', body: 'Протяните формулу до I5.' };
+      const r3 = g2.raw(2, 8);
+      if (/E3:E12|C3:C12/i.test(r3)) return { ok: false, kind: 'bad', title: 'Диапазоны «уехали»', body: `В I3 формула <code>${esc(r3)}</code>: диапазоны сдвинулись на строку вниз и потеряли заказ 1001, а захватили пустую строку. Закрепите диапазоны: <code>$E$2:$E$11</code>, <code>$C$2:$C$11</code>.` };
+      return { ok: false, title: `Неверно в ${bad.length} строках`, body: `Включите показ формул и сравните I2 и I3.` };
+    },
+    solve: () => { for (const r of R4) g2.setRaw(r, 8, `=SUMIFS($E$2:$E$11;$C$2:$C$11;H${r + 1})`, r === 1); },
+    success: 'Одна формула — итоги для всех городов. Добавятся новые заказы в диапазон — итоги пересчитаются сами, без повторной фильтрации.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- шаг 3 ---------- */
+  const g3 = createGrid($('grid3'), {
+    rows: 11, cols: 11, header: true, label: 'Заказы и сводка по городам',
+    data: [[...HEAD, '', 'город', 'заказов', 'выручка', 'средний чек'], ...rowsData.map((r, i) => [...r, '', CITIES[i] ?? '', '', '', ''])],
+    fmt: { 'E2:E11': 'cur', 'J2:K5': 'cur' }, colWidths: [70, 100, 90, 100, 90, 100, 20, 100, 80, 110, 110],
+    locked: (r, c) => !(c >= 8 && c <= 10 && r >= 1 && r <= 4),
+  });
+  g3.select(1, 8, 1, 8, false);
+  fillBtn('fill3', g3); showBtn('showF3', g3);
+  gridTask($('ex3'), {
+    lessonId: '2.6', exId: 'summary',
+    hints: ['В каждой формуле два условия: город = H2 и статус <code>"&lt;&gt;Отменён"</code>.', '<code>=COUNTIFS($C$2:$C$11; H2; $F$2:$F$11; "&lt;&gt;Отменён")</code>; для J и K — то же, но с диапазоном суммы $E$2:$E$11 первым.'],
+    check: () => {
+      for (const c of [8, 9, 10]) if (!g3.raw(1, c)) return { ok: false, title: 'Не все формулы', body: 'Нужны формулы в I2, J2 и K2, затем протяните их до 5-й строки.' };
+      const e = errVerdict(g3, 1, 8) ?? errVerdict(g3, 1, 9) ?? errVerdict(g3, 1, 10); if (e) return e;
+      const badI = wrongRows(R4, (r) => g3.value(r, 8), (r) => cntCity(CITIES[r - 1], true));
+      const badJ = wrongRows(R4, (r) => g3.value(r, 9), (r) => sumCity(CITIES[r - 1], true));
+      const badK = wrongRows(R4, (r) => g3.value(r, 10), (r) => sumCity(CITIES[r - 1], true) / cntCity(CITIES[r - 1], true), (a, b) => typeof a === 'number' && Math.abs(a - b) < 0.01);
+      if (!badI.length && !badJ.length && !badK.length) return { ok: true };
+      if (badJ.includes(1) && g3.value(1, 9) === sumCity('Алматы')) return { ok: false, title: 'Отмены не исключены', body: `Выручка Алматы ${nf(sumCity('Алматы'))} ₸ включает отменённый заказ 1008. Добавьте второе условие: <code>$F$2:$F$11; "&lt;&gt;Отменён"</code>.` };
+      if (badI.includes(1) && g3.value(1, 8) === cntCity('Алматы')) return { ok: false, title: 'Отмены не исключены', body: 'В Алматы 3 заказа, но один отменён. COUNTIFS нужно второе условие на статус.' };
+      if (g3.raw(2, 8) === '' || g3.raw(2, 9) === '' || g3.raw(2, 10) === '') return { ok: false, title: 'Вторая строка сводки', body: 'Формулы во 2-й строке верны? Выделите I2:K5 и протяните.' };
+      return { ok: false, title: 'Есть расхождения', body: `Проверьте строки: ${[...new Set([...badI, ...badJ, ...badK])].map((r) => r + 1).join(', ')}. Частая причина — диапазоны без $.` };
+    },
+    solve: () => {
+      for (const r of R4) {
+        const h = `H${r + 1}`;
+        g3.setRaw(r, 8, `=COUNTIFS($C$2:$C$11;${h};$F$2:$F$11;"<>Отменён")`, r === 1);
+        g3.setRaw(r, 9, `=SUMIFS($E$2:$E$11;$C$2:$C$11;${h};$F$2:$F$11;"<>Отменён")`, false);
+        g3.setRaw(r, 10, `=AVERAGEIFS($E$2:$E$11;$C$2:$C$11;${h};$F$2:$F$11;"<>Отменён")`, false);
+      }
+    },
+    success: `Сводка готова. Самый высокий средний чек без отмен — в Шымкенте: ${nf(95000 / 2)} ₸. В Астане после исключения отмены (132 000 ₸) средний чек всего ${nf(Math.round(53500 / 3))} ₸ — вот почему отмены почти всегда исключают из выручки.`,
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  /* ---------- шаг 4: проверка ответа AI ---------- */
+  const AIF = '=SUMIFS(E2:E11;C2:C11;"Алматы";F2:F11;"Отменён")';
+  const g4 = createGrid($('grid4'), {
+    rows: 11, cols: 10, header: true, label: 'Заказы и формула от AI',
+    data: [[...HEAD, '', 'вопрос', 'формула', 'контроль'], [...rowsData[0], '', 'выручка Алматы без отмен', AIF, 73600], ...rowsData.slice(1).map((r) => [...r, '', '', '', ''])],
+    fmt: { 'E2:E11': 'cur', 'I2:J2': 'cur' }, colWidths: [70, 100, 90, 100, 90, 100, 20, 190, 120, 100],
+    locked: (r, c) => !(c === 8 && r === 1),
+  });
+  g4.select(1, 8, 1, 8, false);
+  const solved4 = new Set<string>();
+  const d4 = (k: string) => () => { solved4.add(k); L.goal(4, solved4.size, 2); };
+  pickMany($('ex4a'), {
+    lessonId: '2.6', exId: 'ai-what', seed: 3,
+    items: [
+      { q: 'Условие <code>"Отменён"</code> отбирает <b>только</b> отменённые заказы, а нужно наоборот', correct: true, why: 'Формула вернула 12 300 ₸ — это ровно отменённый заказ 1008.' },
+      { q: 'Нужно условие <code>"&lt;&gt;Отменён"</code> — «не равно Отменён»', correct: true, why: 'Знак <> превращает условие в «все, кроме».' },
+      { q: 'Перепутан порядок аргументов SUMIFS', correct: false, why: 'Порядок верный: сначала что суммировать (E), потом пары «где; условие».' },
+      { q: 'SUMIFS не умеет работать с двумя условиями', correct: false, why: 'Умеет — пар «где; условие» может быть сколько угодно.' },
+      { q: 'Пояснение ассистента «учтён статус заказа» не говорит, как именно учтён — по нему ошибку не заметить', correct: true, why: 'Уверенный текст без конкретики — повод проверить, а не довериться.' },
+    ],
+    hints: ['Сравните результат формулы в I2 с контролем в J2. Какому заказу равен результат?'],
+    success: 'Результат 12 300 ₸ против контроля 73 600 ₸ — расхождение видно сразу, если контроль посчитан заранее.',
+    onSolved: d4('a'),
+  });
+  gridTask($('ex4b'), {
+    lessonId: '2.6', exId: 'ai-fix',
+    hints: ['Поменяйте только условие на статус.'],
+    check: () => {
+      const v = g4.value(1, 8), raw = g4.raw(1, 8);
+      if (raw === AIF) return { ok: false, title: 'Формула ещё не исправлена', body: 'Выберите I2, нажмите F2 или Enter и исправьте условие на статус.' };
+      const e = errVerdict(g4, 1, 8); if (e) return e;
+      if (v === 73600 && /SUMIFS?\s*\(/i.test(raw)) return { ok: true };
+      if (v === 73600) return { ok: false, title: 'Число совпало, но без формулы', body: 'Введено готовое число. Оно не обновится вместе с данными — исправьте формулу.' };
+      return { ok: false, title: `Результат ${esc(g4.text(1, 8))}`, body: 'Не совпадает с контролем 73 600 ₸. Нужны условия: город «Алматы» и статус «не Отменён».' };
+    },
+    solve: () => g4.setRaw(1, 8, '=SUMIFS(E2:E11;C2:C11;"Алматы";F2:F11;"<>Отменён")'),
+    success: 'Формула исправлена и совпала с контролем. Обратите внимание: ответ ассистента был синтаксически безупречен и дал правдоподобное число — ошибка видна только при сверке.',
+    onSolved: d4('b'),
+  });
+  L.goal(4, 0, 2);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Как записать условие «сумма больше значения из ячейки H2» в COUNTIF?', o: ['<code>"&gt;H2"</code>', '<code>"&gt;"&amp;H2</code>', '<code>&gt;H2</code>', '<code>"H2&gt;"</code>'], a: 1,
+      e: 'Внутри кавычек H2 — просто текст «H2». Знак сравнения и значение ячейки склеивают: ">" & H2.' },
+    { q: 'Чем отличается порядок аргументов SUMIF и SUMIFS?', o: ['Ничем', 'В SUMIFS диапазон суммы идёт первым, в SUMIF — последним', 'SUMIFS не принимает диапазон суммы', 'В SUMIF условие идёт первым'], a: 1,
+      e: 'SUMIF(где; условие; что суммировать) против SUMIFS(что суммировать; где; условие; …). Чтобы не путаться, используйте SUMIFS всегда.' },
+    { q: 'Формулу <code class="i">=SUMIFS(E2:E11; C2:C11; H2)</code> протянули вниз. Что не так?', o: ['Всё в порядке', 'Диапазоны сдвинутся вниз и перестанут охватывать все заказы', 'H2 не сдвинется', 'SUMIFS нельзя протягивать'], a: 1,
+      e: 'Без $ диапазоны E2:E11 и C2:C11 станут E3:E12, E4:E13… Закрепляйте диапазоны данных, а ссылку на условие оставляйте относительной.' },
+    { q: 'AI-ассистент дал формулу, она работает без ошибок. Что сделать перед тем, как использовать результат?', o: ['Ничего — раз нет ошибки, всё верно', 'Сверить результат с контрольным значением, посчитанным другим способом', 'Попросить ассистента перепроверить себя', 'Округлить результат'], a: 1,
+      e: 'Отсутствие ошибки не значит верный ответ. Контроль, посчитанный другим способом (фильтром, вручную на малой части), — единственная надёжная проверка.' },
+  ], {
+    lessonId: '2.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>COUNTIF / COUNTIFS</b>Сколько строк подходит под условия.</div><div><b>SUMIFS</b>Что суммировать; где; условие; … — диапазоны с $.</div><div><b>Условия</b>"&gt;30000", "&lt;&gt;Отменён", "Ал*", "&gt;"&amp;H2.</div><div><b>AI</b>Проверяйте на контрольном значении.</div>`,
+  });
+  // заметка о мини-таблице
+  document.querySelector('#s3 .gtools')?.insertAdjacentHTML('afterend', `<p class="gnote">${GRID_NOTE}</p>`);
+</script>
+
+<style is:global>
+ .l26-hc{display:grid;gap:4px;color:#dfe6ff;font-size:14px}
+ .l26-hc .r{display:grid;grid-template-columns:1fr 1fr;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.06)}
+ .l26-hc .r span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+ .l26-hc .h{color:#98a6d6;font:12px "JetBrains Mono",monospace;background:none}
+ .l26-hc code{margin-top:10px;font-size:12px;color:#fff;background:rgba(255,255,255,.08);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}
+ .l26-ai{margin-top:18px;border:1.5px solid var(--line);border-left:4px solid var(--coi);border-radius:14px;padding:16px 18px;background:var(--card);max-width:760px}
+ .l26-ai p+p,.l26-ai pre+p{margin-top:10px}
+ .l26-ai pre{margin-top:10px;font-size:14px}
+ .l26-h3{margin-top:28px;font-size:20px}
+</style>

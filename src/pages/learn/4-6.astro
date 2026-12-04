@@ -1,0 +1,109 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['WITH', 'Цепочка шагов', 'Отладка по шагам', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="4.6" steps={steps} minutes={30}
+  lead="В прошлом уроке запрос с долей города получился с подзапросом внутри подзапроса — и один из них пришлось написать дважды. CTE (Common Table Expression) решает это: каждый шаг получает имя и записывается сверху вниз, как рецепт. Так пишут почти все рабочие запросы длиннее десяти строк.">
+ <Fragment slot="card">
+  <pre class="l46-q"><span class="kw">WITH</span> <span class="nm">city_rev</span> <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> city, <span class="kw">SUM</span>(amount) <span class="kw">AS</span> revenue
+  <span class="kw">FROM</span> orders <span class="kw">GROUP BY</span> city
+)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> <span class="nm">city_rev</span>;</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="WITH" title="Подзапрос с именем" goal="посмотрите три варианта" next="цепочка шагов">
+  <div slot="intro" class="prose">
+   <p><code class="i">WITH имя AS ( SELECT … )</code> — объявляет временную таблицу, которая живёт только в этом запросе. Ниже, в основном SELECT, её используют как обычную таблицу: в FROM, в JOIN, в подзапросе. Одну CTE можно использовать несколько раз.</p>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Цепочка шагов" title="Несколько CTE подряд" goal="посмотрите три варианта" next="отладка по шагам">
+  <div slot="intro" class="prose">
+   <p>CTE перечисляют через запятую, <code class="i">WITH</code> пишут один раз. Каждая следующая может опираться на предыдущие. Задача: «Какую долю выручки месяца дают повторные покупатели?» По шагам:</p>
+   <ol>
+    <li><code class="i">month</code> — все заказы месяца без отмен (UNION ALL, урок 4.4);</li>
+    <li><code class="i">per_customer</code> — число заказов и сумма по каждому клиенту;</li>
+    <li>итог — сегменты «повторный» и «разовый» (CASE, урок 3.8).</li>
+   </ol>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Отладка по шагам" title="Проверяйте каждый шаг отдельно" goal="посмотрите три варианта" next="практика">
+  <div slot="intro" class="prose">
+   <p>Главное преимущество CTE — каждый шаг можно проверить: оставьте те же WITH, а в конце напишите <code class="i">SELECT * FROM нужный_шаг</code>. Сверьте число строк и пару значений вручную (урок 4.3) — и только потом переходите к следующему шагу.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Запросы по шагам" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Решать можно и без WITH — сайт сравнивает результат. Но попробуйте по шагам: так проще проверить себя.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const CR = "WITH city_rev AS (\n  SELECT city, SUM(amount) AS revenue\n  FROM orders\n  WHERE status <> 'Отменён'\n  GROUP BY city\n)\n";
+  demo($('d1'), [
+    { k: 'base', l: 'Одна CTE', q: CR + 'SELECT city, revenue\nFROM city_rev\nORDER BY revenue DESC;', say: () => 'Как подзапрос в FROM, только с именем и наверху.' },
+    { k: 'twice', l: 'Используется дважды', q: CR + 'SELECT city, revenue,\n  ROUND(100.0 * revenue / (SELECT SUM(revenue) FROM city_rev), 1) AS share_pct\nFROM city_rev;', say: () => 'Запрос с долями из урока 4.5 — теперь без повторов: city_rev и в FROM, и в подзапросе.' },
+    { k: 'filter', l: 'Фильтр по итогам', q: CR + 'SELECT city, revenue\nFROM city_rev\nWHERE revenue > (SELECT AVG(revenue) FROM city_rev);', say: () => 'Города с выручкой выше средней по городам (57 975 ₸). Сравнивать итоги с итогами удобно именно так.' },
+  ], (k) => L.goal(1, k, 3));
+  const M = "WITH month AS (\n  SELECT customer_id, amount FROM orders WHERE status <> 'Отменён'\n  UNION ALL\n  SELECT customer_id, amount FROM orders_late WHERE status <> 'Отменён'\n),\nper_customer AS (\n  SELECT customer_id, COUNT(*) AS orders_count, SUM(amount) AS total\n  FROM month\n  GROUP BY customer_id\n)\n";
+  demo($('d2'), [
+    { k: 'step1', l: 'Шаг 1: month', q: M + 'SELECT * FROM month;', say: () => '12 заказов без отмен за весь месяц. Шаг проверен — двигаемся дальше.' },
+    { k: 'step2', l: 'Шаг 2: per_customer', q: M + 'SELECT * FROM per_customer ORDER BY orders_count DESC;', say: () => '9 клиентов. C001 — 3 заказа, C007 — 2. У C004 и C008 только отменённые заказы, поэтому их здесь нет.' },
+    { k: 'final', l: 'Итог: сегменты', q: M + "SELECT CASE WHEN orders_count > 1 THEN 'повторный' ELSE 'разовый' END AS segment,\n  COUNT(*) AS customers, SUM(total) AS revenue\nFROM per_customer\nGROUP BY segment;", say: () => 'Двое повторных клиентов дают 118 100 ₸ из 278 700 — 42% выручки месяца. Каждый шаг — пять-семь строк, которые легко проверить.' },
+  ], (k) => L.goal(2, k, 3));
+  demo($('d3'), [
+    { k: 'count', l: 'Сверка числа строк', q: M + 'SELECT (SELECT COUNT(*) FROM month) AS month_rows,\n  (SELECT SUM(orders_count) FROM per_customer) AS orders_in_customers;', say: () => 'Оба числа — 12: при группировке ни один заказ не потерялся и не задвоился.' },
+    { k: 'sum', l: 'Сверка суммы', q: M + 'SELECT (SELECT SUM(amount) FROM month) AS month_total,\n  (SELECT SUM(total) FROM per_customer) AS customers_total;', say: () => '278 700 и 278 700. Контрольная сумма до и после шага совпала.' },
+    { k: 'one', l: 'Проверка одной строки', q: M + "SELECT * FROM per_customer WHERE customer_id = 'C001';", say: () => 'C001: 3 заказа на 66 900 ₸. Проверьте вручную по таблицам orders и orders_late: 48 900 + 8 500 + 9 500.' },
+  ], (k) => L.goal(3, k, 3));
+  L.goal(1, 0, 3); L.goal(2, 0, 3); L.goal(3, 0, 3);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '4.6', [
+    { id: 'avgcity', title: 'Города выше среднего', brief: 'Город <code class="i">city</code> и выручка без отмен <code class="i">revenue</code> для городов, где выручка выше средней выручки по городам.', need: 'Ожидается: 2 строки × 2 столбца: city, revenue', solution: "WITH city_rev AS (SELECT city, SUM(amount) AS revenue FROM orders WHERE status <> 'Отменён' GROUP BY city) SELECT city, revenue FROM city_rev WHERE revenue > (SELECT AVG(revenue) FROM city_rev)",
+      hints: ['Шаг 1 — city_rev: выручка по городам.', 'Итог: <code>WHERE revenue &gt; (SELECT AVG(revenue) FROM city_rev)</code>.'], why: (q, r) => (r.rows.length === 3 ? 'Три города: сравниваете со средним заказом (37 620), а нужно со средней выручкой города (57 975). Среднее считайте по city_rev.' : null), ok: 'Шымкент и Алматы выше среднего по городам — 57 975 ₸.' },
+    { id: 'repeat', title: 'Повторные покупатели месяца', brief: 'По всем заказам ноября (orders и orders_late, <b>включая отменённые</b>): клиенты с двумя и более заказами — <code class="i">customer_id</code>, <code class="i">orders_count</code>, сумма <code class="i">total</code>.', need: 'Ожидается: 2 строки × 3 столбца: customer_id, orders_count, total', solution: 'WITH month AS (SELECT customer_id, amount FROM orders UNION ALL SELECT customer_id, amount FROM orders_late) SELECT customer_id, COUNT(*) AS orders_count, SUM(amount) AS total FROM month GROUP BY customer_id HAVING COUNT(*) > 1',
+      hints: ['Шаг 1 — month: UNION ALL двух таблиц.', 'Итог: группировка по клиенту и HAVING COUNT(*) &gt; 1.'], why: (q, r) => col('orders_count')(q, r) ?? col('total')(q, r) ?? (r.rows.length === 0 ? 'Пусто: похоже, взята только одна таблица — в первой половине месяца повторных заказов нет.' : null), ok: 'C001 — 3 заказа на 66 900 ₸, C007 — 2 заказа на 51 200 ₸.' },
+    { id: 'seg', title: 'Сегменты клиентов', brief: 'Только неотменённые заказы ноября. Сегмент <code class="i">segment</code>: «повторный» — 2 и более заказа, «разовый» — один. Для каждого сегмента — число клиентов <code class="i">customers</code> и выручка <code class="i">revenue</code>.', need: 'Ожидается: 2 строки × 3 столбца: segment, customers, revenue', solution: "WITH month AS (SELECT customer_id, amount FROM orders WHERE status <> 'Отменён' UNION ALL SELECT customer_id, amount FROM orders_late WHERE status <> 'Отменён'), per_customer AS (SELECT customer_id, COUNT(*) AS orders_count, SUM(amount) AS total FROM month GROUP BY customer_id) SELECT CASE WHEN orders_count > 1 THEN 'повторный' ELSE 'разовый' END AS segment, COUNT(*) AS customers, SUM(total) AS revenue FROM per_customer GROUP BY segment",
+      hints: ['Три шага: month → per_customer → сегменты. Пример — во втором шаге урока.', 'Не забудьте условие на статус в <b>обеих</b> частях UNION ALL.'], why: (q, r) => col('segment')(q, r) ?? col('customers')(q, r) ?? col('revenue')(q, r) ?? (r.rows.some((x) => x[0] === 'разовый' && x[1] === 9) ? 'Разовых клиентов 9 — в расчёт попали C004 и C008 с отменёнными заказами. Исключите отмены в обеих частях month.' : null), ok: 'Повторные — 2 клиента и 118 100 ₸, разовые — 7 клиентов и 160 600 ₸. Сверка: 118 100 + 160 600 = 278 700 — выручка месяца без отмен.' },
+  ], ['WITH', 'AS', '(', ')', 'SELECT', 'FROM', 'WHERE', 'UNION ALL', 'GROUP BY', 'HAVING', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'COUNT', 'SUM', 'AVG', '<>', '>', "'…'", ',', ';'], (k) => L.goal(4, k, 3));
+  L.goal(4, 0, 3);
+
+  mountQuiz($('quiz'), [
+    { q: 'Чем CTE удобнее вложенного подзапроса?', o: ['Работает всегда быстрее', 'Шаги идут сверху вниз с именами, их можно использовать несколько раз и проверять по отдельности', 'Без CTE нельзя группировать', 'CTE сохраняется в базе навсегда'], a: 1,
+      e: 'CTE живёт только в одном запросе. Её польза — читаемость и проверяемость.' },
+    { q: 'Как записать две CTE?', o: ['WITH a AS (…) WITH b AS (…)', 'WITH a AS (…), b AS (…)', 'WITH a, b AS (…)', 'WITH (a, b) AS (…)'], a: 1, code: true,
+      e: 'WITH один раз, CTE — через запятую. Последняя без запятой, дальше основной SELECT.' },
+    { q: 'Можно ли во второй CTE использовать первую?', o: ['Нет', 'Да — каждая следующая видит предыдущие', 'Только через JOIN', 'Только в PostgreSQL'], a: 1,
+      e: 'Именно так строится цепочка шагов: month → per_customer → итог.' },
+    { q: 'Как проверить промежуточный шаг длинного запроса с CTE?', o: ['Никак, только итог', 'Оставить WITH и в конце написать SELECT * FROM нужный_шаг', 'Удалить все шаги, кроме первого', 'Добавить LIMIT 1'], a: 1,
+      e: 'Сверьте число строк и пару значений на каждом шаге — ошибки найдутся до итоговой цифры.' },
+  ], {
+    lessonId: '4.6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>WITH</b>Шаг с именем; используется как таблица.</div><div><b>Цепочка</b>WITH a AS (…), b AS (…) — b видит a.</div><div><b>Отладка</b>SELECT * FROM шаг — сверить строки и суммы.</div><div><b>Привычка</b>Длинный запрос — по шагам, сверху вниз.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l46-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l46-q .kw{color:#8fb0ff;font-weight:700}.l46-q .nm{color:#ffd27f}
+</style>

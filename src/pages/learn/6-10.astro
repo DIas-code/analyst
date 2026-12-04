@@ -1,0 +1,146 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Задание и данные', 'Пять показателей', 'Разбор решения', 'Зачем pandas', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.10" steps={steps} minutes={60}
+  lead="Финал раздела Python: 120 заказов ноября в CSV-файле и пять показателей для руководителя — выручка, средний чек, доля отмен, город-лидер, число клиентов. Решите всё на чистом Python: чтение файла, типы, циклы, словари, функции. А в конце посмотрите, как то же самое выглядит в pandas, — и станет понятно, зачем нужен раздел 7.">
+ <Fragment slot="card">
+  <div class="l610-hc">
+   <p class="f">orders_month.csv · 120 строк</p>
+   <ol><li>Выручка без отмен</li><li>Средний чек</li><li>Доля отмен</li><li>Выручка города-лидера</li><li>Уникальных клиентов</li></ol>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Задание и данные" title="Посмотрите на данные до расчётов" goal="посмотрите данные и сопоставьте определения" next="пять показателей">
+  <div slot="intro" class="prose">
+   <p>Файл: <a href="/files/orders_month.csv">orders_month.csv</a> — 120 вымышленных заказов за ноябрь 2026 с номером клиента, городом, категорией, суммой и статусом. Первое действие — посмотреть на несколько строк и на набор статусов: так вы узнаёте, с чем работаете (урок 1.3).</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:14px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Пять показателей" title="Посчитайте в Colab и сверьте" goal="сверьте пять чисел" next="разбор решения">
+  <div slot="intro" class="prose"><p>Заготовка читает файл с сайта. Дальше — ваш код. Совет: сначала превратите <code class="i">amount</code> в int у всех строк, потом считайте по шагам и проверяйте каждый шаг print-ом.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+  <div class="l610-grid">
+   <div class="panel"><p class="ph">2. Средний чек без отмен, ₸ (округлите)</p><div id="n2"></div></div>
+   <div class="panel"><p class="ph">3. Доля отменённых заказов, % (один знак)</p><div id="n3"></div></div>
+   <div class="panel"><p class="ph">4. Выручка города-лидера без отмен, ₸</p><div id="n4"></div></div>
+   <div class="panel"><p class="ph">5. Уникальных клиентов за месяц</p><div id="n5"></div></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Разбор решения" title="Эталонное решение" goal="откройте решение и сравните со своим" next="зачем pandas">
+  <div slot="intro" class="prose">
+   <p>Сравните не только числа, но и устройство кода: превращение типов сразу после чтения, отдельный список <code class="i">valid</code>, словарь итогов, понятные имена. Ваш код не обязан совпадать — важно, чтобы его мог прочитать коллега.</p>
+  </div>
+  <div class="acts"><button class="btn" type="button" id="showSol" aria-expanded="false" aria-controls="sol">Показать решение</button></div>
+  <div id="sol" hidden></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Зачем pandas" title="То же самое в пять строк" goal="посмотрите на pandas и отметьте верное" next="проверка">
+  <div slot="intro" class="prose">
+   <p>В pandas таблица читается одной строкой, фильтр и группировка — как в SQL. Это и есть раздел 7. Выводы ниже получены настоящим pandas 3; в Colab может стоять pandas 2 — числа будут теми же.</p>
+  </div>
+  <div id="d4" style="margin-top:14px"></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { pyDemo, pyShow, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  let s1 = 0, c1 = false; const g1 = () => L.goal(1, s1 + (c1 ? 1 : 0), 2);
+  pyDemo($('d1'), [{ k: 'head', l: 'Первые строки и статусы', id: '6.10-head', say: 'Три статуса, все значения — текст. Номера заказов не по порядку — это нормально для выгрузки.' }], (n) => { s1 = n; g1(); });
+  const O = [{ v: 'rev', l: 'Сумма amount без «Отменён»' }, { v: 'avg', l: 'Выручка / число неотменённых' }, { v: 'share', l: 'Отменённые / все заказы' }, { v: 'cust', l: 'Число разных customer_id' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Это определение другого показателя.'])) as Record<string, string>;
+  const it = (q: string, a: string, ok: string) => ({ q, a, why: W, ok });
+  classify($('cls'), {
+    lessonId: '6.10', exId: 'defs', label: 'Определение', options: O,
+    items: [it('Выручка', 'rev', 'Как во всех уроках курса.'), it('Средний чек', 'avg', 'Знаменатель — неотменённые заказы.'), it('Доля отмен', 'share', 'Знаменатель — все заказы.'), it('Клиентов', 'cust', 'Уникальные номера, а не строки.')],
+    success: 'Определения договорены — теперь каждую цифру можно посчитать однозначно.',
+    onSolved: () => { c1 = true; g1(); },
+  });
+  g1();
+
+  let got = 0; const g2 = () => L.goal(2, ++got, 5);
+  colabTask($('colab'), {
+    lessonId: '6.10', exId: 'rev', title: '1. Выручка без отмен', label: 'Выручка:', unit: '₸', answer: 3068700,
+    starter: `import csv, io, urllib.request\n\nurl = "${SITE}/files/orders_month.csv"\ntext = urllib.request.urlopen(url).read().decode("utf-8")\nrows = list(csv.DictReader(io.StringIO(text)))\n\nfor r in rows:\n    r["amount"] = int(r["amount"])\n\nvalid = ...      # заказы без статуса «Отменён»\nrevenue = ...\nprint(len(rows), len(valid), revenue)`,
+    wrong: [{ v: 3545400, msg: 'Это сумма всех 120 заказов, вместе с отменёнными.' }],
+    fallback: 'valid = [r for r in rows if r["status"] != "Отменён"]; revenue = sum(r["amount"] for r in valid).',
+    success: '3 068 700 ₸ по 106 неотменённым заказам.', onSolved: g2,
+  });
+  numberAnswer($('n2'), { lessonId: '6.10', exId: 'avg', label: 'Средний чек:', unit: '₸', answer: 28950, tol: 1, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 29545, msg: 'Это средний чек всех 120 заказов, вместе с отменёнными.', tol: 1 }, { v: 25572, msg: 'Выручка без отмен поделена на все 120 заказов. Делите на число неотменённых — 106.', tol: 1 }],
+    success: '3 068 700 / 106 ≈ 28 950 ₸.', onSolved: g2 });
+  numberAnswer($('n3'), { lessonId: '6.10', exId: 'share', label: 'Доля:', unit: '%', answer: 11.7, tol: 0.05, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 0.117, msg: 'Это доля дробью. Умножьте на 100 или выведите f"{x:.1%}".', tol: 0.001 }, { v: 13.2, msg: 'Знаменатель — все 120 заказов, а не 106 неотменённых.', tol: 0.05 }],
+    success: '14 из 120 = 11,7%.', onSolved: g2 });
+  numberAnswer($('n4'), { lessonId: '6.10', exId: 'leader', label: 'Выручка:', unit: '₸', answer: 1275900, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 1313300, msg: 'Это Алматы вместе с отменёнными заказами. Лидер тот же, но выручка — без отмен.' }, { v: 1311200, msg: 'Это Астана с отменами. Без отмен лидер — Алматы, и с заметным отрывом.' }],
+    success: 'Алматы — 1 275 900 ₸. С отменами Алматы и Астана шли почти вровень (1 313 300 и 1 311 200) — определение выручки поменяло картину.', onSolved: g2 });
+  numberAnswer($('n5'), { lessonId: '6.10', exId: 'cust', label: 'Клиентов:', answer: 57, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 120, msg: 'Это число строк-заказов. Клиентов меньше: многие покупали несколько раз. Используйте set().' }],
+    success: '57 клиентов на 120 заказов — в среднем больше двух заказов на клиента.', onSolved: g2 });
+  L.goal(2, 0, 5);
+
+  let opened = false;
+  $('showSol').addEventListener('click', () => {
+    const el = $('sol'); el.hidden = !el.hidden;
+    if (!el.innerHTML) el.innerHTML = pyShow('6.10-solution', { label: 'Эталонное решение — вывод получен настоящим запуском' });
+    $('showSol').setAttribute('aria-expanded', String(!el.hidden)); $('showSol').textContent = el.hidden ? 'Показать решение' : 'Скрыть решение';
+    if (!opened) { opened = true; L.goal(3, 1, 1); }
+  });
+  L.goal(3, 0, 1);
+
+  let s4 = 0, c4 = false; const g4 = () => L.goal(4, s4 + (c4 ? 1 : 0), 2);
+  pyDemo($('d4'), [{ k: 'pd', l: 'pandas', id: '6.10-pandas', say: 'Выручка, средний чек и выручка по городам — в пяти строках. Фильтр df[...] — это WHERE, groupby — GROUP BY.' }], (n) => { s4 = n; g4(); });
+  pickMany($('pick'), {
+    lessonId: '6.10', exId: 'why', seed: 2,
+    items: [
+      { q: 'pandas сам распознаёт числа в CSV — int() для каждой строки не нужен', correct: true, why: 'read_csv определяет типы столбцов.' },
+      { q: 'Чистый Python не нужен, если есть pandas', correct: false, why: 'Циклы, функции, условия и словари нужны и внутри работы с pandas.' },
+      { q: 'groupby в pandas делает то же, что словарь итогов в цикле', correct: true, why: 'Это GROUP BY: группы и агрегат по каждой.' },
+      { q: 'Числа в pandas получились другими, чем в чистом Python', correct: false, why: 'Те же 3 068 700 и 28 950 — меняется удобство, а не результат.' },
+    ],
+    success: 'pandas — тот же анализ короче и надёжнее. Раздел 7 — о нём.',
+    onSolved: () => { c4 = true; g4(); },
+  });
+  g4();
+
+  mountQuiz($('quiz'), [
+    { q: 'Что сделать первым делом после чтения CSV?', o: ['Сразу считать', 'Посмотреть строки и набор значений, привести типы', 'Построить график', 'Удалить файл'], a: 1,
+      e: 'Знакомство с данными экономит часы поиска ошибок.' },
+    { q: 'Как посчитать число уникальных клиентов в чистом Python?', o: ['len(rows)', 'len(set(r["customer_id"] for r in rows))', 'sum(rows)', 'max(rows)'], a: 1, code: true,
+      e: 'set оставляет только разные значения — как COUNT(DISTINCT).' },
+    { q: 'С отменами лидеры почти вровень, без отмен — отрыв 368 500 ₸. Что это показывает?', o: ['Ошибку в данных', 'Определение показателя может изменить вывод', 'Что Астана лучше', 'Ничего'], a: 1,
+      e: 'Поэтому определения договаривают до расчёта (урок 1.4).' },
+    { q: 'Зачем переходить к pandas, если чистый Python справился?', o: ['Чистый Python считает неверно', 'Короче, быстрее на больших данных и меньше мест для ошибок', 'pandas обязателен в Colab', 'Ни зачем'], a: 1,
+      e: 'Тот же результат — в разы меньше кода.' },
+  ], {
+    lessonId: '6.10', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Данные</b>Сначала посмотреть, потом считать.</div><div><b>Типы</b>int() сразу после чтения CSV.</div><div><b>Итоги</b>Список valid, словарь по группам, set для уникальных.</div><div><b>Дальше</b>pandas — то же короче.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l610-hc{color:#dfe6ff}
+ .l610-hc .f{margin:0 0 8px;font:600 14px "JetBrains Mono",monospace;color:#fff}
+ .l610-hc ol{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px}
+ .l610-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+</style>

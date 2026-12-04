@@ -1,0 +1,124 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Столбцы и условия', 'Несколько условий', 'loc, iloc, сортировка', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.2" steps={steps} minutes={30}
+  lead="В SQL — SELECT столбцы и WHERE условие. В pandas — квадратные скобки: список столбцов или «маска» из True и False. Сама идея та же, а ловушки свои: and вместо &, забытые скобки, номер строки вместо метки. Этот урок закрывает их все.">
+ <Fragment slot="card">
+  <pre class="l72-q">df[(df[<span class="s">"city"</span>] == <span class="s">"Алматы"</span>)
+   &amp; (df[<span class="s">"status"</span>] != <span class="s">"Отменён"</span>)]</pre>
+  <p class="l72-cap">= WHERE city = 'Алматы' AND status &lt;&gt; 'Отменён'</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Столбцы и условия" title="SELECT и WHERE в pandas" goal="посмотрите три примера" next="несколько условий">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">df[["city", "amount"]]</code> — несколько столбцов: список внутри скобок (двойные скобки).</li>
+    <li><code class="i">df["amount"] &gt;= 100000</code> — <b>маска</b>: столбец True/False для каждой строки.</li>
+    <li><code class="i">df[маска]</code> — только строки, где True. Индекс слева сохраняет исходные номера строк.</li>
+    <li><code class="i">.isin([...])</code> — как IN в SQL.</li>
+   </ul>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Несколько условий" title="&amp;, | и скобки" goal="посмотрите три примера и ответьте на вопрос" next="loc, iloc, сортировка">
+  <div slot="intro" class="prose">
+   <p>Условия на столбцах соединяют знаками <code class="i">&amp;</code> (И), <code class="i">|</code> (ИЛИ), <code class="i">~</code> (НЕ). Слова <code class="i">and</code>/<code class="i">or</code> здесь не работают, а каждое сравнение нужно взять в <b>скобки</b>: знак &amp; выполняется раньше ==. Сумма маски — количество строк, где условие верно (как SUM флага в SQL).</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="loc, iloc, сортировка" title="Строки по условию и по номеру" goal="посмотрите два примера" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">df.loc[маска, ["столбцы"]]</code> — строки по условию и нужные столбцы за один шаг. loc работает с <b>метками</b> индекса и именами столбцов.</li>
+    <li><code class="i">df.iloc[0:2, 0:3]</code> — по <b>номерам позиций</b>: первые две строки, первые три столбца.</li>
+    <li><code class="i">sort_values("amount", ascending=False).head(3)</code> — ORDER BY … DESC LIMIT 3.</li>
+   </ul>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Электроника в двух столицах" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Выручка категории «Электроника» в Алматы и Астане вместе, без отменённых заказов.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'cols', l: 'Столбцы', id: '7.2-cols', say: 'Только три столбца из семи — как SELECT order_id, city, amount.' },
+    { k: 'f', l: 'Условие', id: '7.2-filter', say: '9 заказов от 100 000 ₸ — все из Электроники. Номера слева — исходный индекс.' },
+    { k: 'isin', l: 'isin', id: '7.2-isin', say: 'Строки двух городов — как city IN (…).' },
+  ], (n) => L.goal(1, n, 3));
+  L.goal(1, 0, 3);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 4);
+  pyDemo($('d2'), [
+    { k: 'and', l: '& и скобки', id: '7.2-and', say: 'Маска — столбец True/False. mask.sum() — 39 заказов, выручка Алматы без отмен — 1 275 900, как в 6.10.' },
+    { k: 'word', l: 'and вместо &', id: '7.2-andword', say: 'ValueError: and не умеет сравнивать столбцы поэлементно. Нужен &.' },
+    { k: 'prec', l: 'Без скобок', id: '7.2-prec', say: 'TypeError: без скобок & применился к строке «Алматы» раньше, чем ==. Каждое условие — в свои скобки.' },
+  ], (n) => { s2 = n; g2(); });
+  classify($('cls'), {
+    lessonId: '7.2', exId: 'mask', label: 'Запись', options: [{ v: 'ok', l: 'Верно' }, { v: 'bad', l: 'Ошибка' }],
+    items: [
+      { q: '<code class="i">df[(df["a"] &gt; 5) &amp; (df["b"] == "x")]</code>', a: 'ok', why: { bad: 'Здесь всё правильно: & и скобки.', ok: 'Правильная запись.' }, ok: 'Верно' },
+      { q: '<code class="i">df[df["a"] &gt; 5 and df["b"] == "x"]</code>', a: 'bad', why: { ok: 'and со столбцами не работает — ValueError.', bad: '' }, ok: 'Нужен &.' },
+      { q: '<code class="i">df[~(df["status"] == "Отменён")]</code>', a: 'ok', why: { bad: '~ — это НЕ для маски, запись верная.', ok: 'Все неотменённые заказы.' }, ok: 'Верно' },
+    ],
+    success: '&, |, ~ и скобки вокруг каждого условия.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  g2();
+  pyDemo($('d3'), [
+    { k: 'loc', l: 'loc и iloc', id: '7.2-loc', say: 'loc — по условию и именам, iloc — по позициям.' },
+    { k: 'sort', l: 'sort_values', id: '7.2-sort', say: 'Три самых крупных заказа — ORDER BY amount DESC LIMIT 3.' },
+  ], (n) => L.goal(3, n, 2));
+  L.goal(3, 0, 2);
+
+  colabTask($('colab'), {
+    lessonId: '7.2', exId: 'el', title: 'Задание: выручка Электроники в Алматы и Астане', label: 'Выручка:', unit: '₸', answer: 1646000,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_month.csv")\n\nmask = (...) & (...) & (...)   # города, категория, статус\nprint(mask.sum(), df.loc[mask, "amount"].sum())`,
+    wrong: [{ v: 1933100, msg: 'Включены отменённые заказы. Добавьте третье условие: (df["status"] != "Отменён").' }],
+    fallback: 'df["city"].isin(["Алматы", "Астана"]), df["category"] == "Электроника", df["status"] != "Отменён" — каждое в скобках.',
+    success: '24 заказа на 1 646 000 ₸.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Как выбрать два столбца?', o: ['df["city", "amount"]', 'df[["city", "amount"]]', 'df.city.amount', 'df("city", "amount")'], a: 1, code: true,
+      e: 'Внутри скобок — список столбцов.' },
+    { q: 'Почему <code class="i">df[a &gt; 5 and b == 1]</code> не работает?', o: ['Нужно or', 'and не работает со столбцами; нужен & и скобки', 'Нужно loc', 'Работает'], a: 1,
+      e: 'Поэлементное И для масок — &.' },
+    { q: 'Что вернёт <code class="i">mask.sum()</code>, где mask — столбец True/False?', o: ['Сумму сумм', 'Число строк, где True', 'True', 'Ошибку'], a: 1,
+      e: 'True считается как 1.' },
+    { q: 'Чем iloc отличается от loc?', o: ['Ничем', 'iloc — по номерам позиций, loc — по меткам и условиям', 'iloc быстрее', 'loc только для столбцов'], a: 1,
+      e: 'После фильтра метки индекса не совпадают с позициями — это важно.' },
+  ], {
+    lessonId: '7.2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Столбцы</b>df[["a", "b"]].</div><div><b>Условие</b>df[маска]; isin — как IN.</div><div><b>Логика</b>&, |, ~ и скобки.</div><div><b>loc / iloc</b>Метки и условия / позиции; sort_values.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l72-q{margin:0;font:14px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l72-q .s{color:#7fe3b0}
+ .l72-cap{margin-top:10px;font:13px "JetBrains Mono",monospace;color:#c6d3ff}
+</style>

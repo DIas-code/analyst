@@ -1,0 +1,118 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Списки', 'Словари', 'Список записей', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="6.4" steps={steps} minutes={25}
+  lead="Одно число — переменная. А десять сумм заказов? А заказ с номером, городом и суммой? Для этого в Python есть списки и словари. Список — это столбец таблицы, словарь — одна строка с названиями столбцов, а список словарей — вся таблица. Именно так данные выглядят после чтения JSON или CSV.">
+ <Fragment slot="card">
+  <div class="l64-hc">
+   <div><span>список — столбец</span><code>[48900, 6200, 18500]</code></div>
+   <div><span>словарь — строка</span><code>&#123;"city": "Алматы", "amount": 48900&#125;</code></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Списки" title="Упорядоченный набор значений" goal="посмотрите три примера" next="словари">
+  <div slot="intro" class="prose">
+   <p>Список пишется в квадратных скобках через запятую. Полезное сразу:</p>
+   <ul>
+    <li><code class="i">len</code>, <code class="i">sum</code>, <code class="i">max</code>, <code class="i">min</code> — как COUNT, SUM, MAX, MIN;</li>
+    <li><code class="i">amounts[0]</code> — первый элемент (нумерация с нуля), <code class="i">amounts[-1]</code> — последний;</li>
+    <li><code class="i">append</code> — добавить в конец; <code class="i">sorted(..., reverse=True)</code> — отсортированная копия (ORDER BY … DESC).</li>
+   </ul>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Словари" title="Ключ — значение" goal="посмотрите три примера" next="список записей">
+  <div slot="intro" class="prose">
+   <p>Словарь — пары «ключ: значение» в фигурных скобках. Значение достают по ключу: <code class="i">order["city"]</code>. Обращение к несуществующему ключу — ошибка <code class="i">KeyError</code>; безопасный способ — <code class="i">order.get("ключ", значение_по_умолчанию)</code>, похоже на COALESCE.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Список записей" title="Таблица в Python без pandas" goal="посмотрите два примера и ответьте на вопрос" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p>Список словарей — это таблица: элемент списка — строка, ключи — столбцы. Так выглядит JSON из API и так удобно хранить итоги по группам: словарь «город → выручка».</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Три крупнейших заказа" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Найдите сумму трёх самых крупных заказов из десяти — как ORDER BY amount DESC LIMIT 3 и SUM.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SNIPS } from '../../lib/pycode';
+  import { $, esc } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'list', l: 'Итоги списка', id: '6.4-list', say: 'Пять заказов — одной строкой кода посчитаны количество, сумма, максимум и минимум.' },
+    { k: 'append', l: 'append и sorted', id: '6.4-append', say: 'sorted возвращает новый список; [:2] — первые два, как LIMIT 2.' },
+    { k: 'index', l: 'Нет такого элемента', id: '6.4-index', say: 'IndexError: элементов три, их номера 0, 1, 2. Номера 3 нет.' },
+  ], (n) => L.goal(1, n, 3));
+  L.goal(1, 0, 3);
+  pyDemo($('d2'), [
+    { k: 'dict', l: 'Доступ по ключу', id: '6.4-dict', say: 'Значение можно читать и заменять по ключу.' },
+    { k: 'key', l: 'Нет ключа', id: '6.4-key', say: 'KeyError: такого ключа нет. В данных из внешних систем ключи часто отсутствуют.' },
+    { k: 'get', l: 'get', id: '6.4-get', say: 'get вернул None (пусто, как NULL) или значение по умолчанию. in проверяет, есть ли ключ.' },
+  ], (n) => L.goal(2, n, 3));
+  L.goal(2, 0, 3);
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, s3 + (c3 ? 1 : 0), 3);
+  pyDemo($('d3'), [
+    { k: 'rec', l: 'Список словарей', id: '6.4-records', say: 'orders[1]["city"] — сначала номер строки, потом столбец.' },
+    { k: 'lookup', l: 'Город → выручка', id: '6.4-lookup', say: 'Словарь итогов — то же, что результат GROUP BY city из урока 3.10. Сумма значений — 231 900, выручка без отмен.' },
+  ], (n) => { s3 = n; g3(); });
+  const r = SNIPS['6.4-records'];
+  classify($('cls'), {
+    lessonId: '6.4', exId: 'predict', label: 'Что вывести', options: [{ v: 'a', l: 'orders[0]["amount"]' }, { v: 'b', l: 'orders["amount"][0]' }, { v: 'c', l: 'orders[1]["amount"]' }],
+    items: [{ q: `Как достать сумму первого заказа из списка <code class="i">orders</code>?<pre class="sql py" style="margin-top:8px">${esc(r.code.split('\n').slice(0, 4).join('\n'))}</pre>`, a: 'a', why: { b: 'У списка нет ключа "amount" — сначала номер строки, потом ключ.', c: 'Номер 1 — второй заказ, нумерация с нуля.', ok: 'orders[0] — первый словарь, ["amount"] — его сумма: 48 900.' }, ok: 'Сначала строка, потом столбец.' }],
+    success: 'Порядок как в таблице: строка, затем столбец.',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  colabTask($('colab'), {
+    lessonId: '6.4', exId: 'top3', title: 'Задание: сумма трёх крупнейших заказов', label: 'Сумма:', unit: '₸', answer: 257400,
+    starter: 'amounts = [48900, 6200, 18500, 132000, 24700, 9800, 31400, 12300, 76500, 15900]\n\ntop3 = ...   # три самых больших: sorted(..., reverse=True)[:3]\nprint(top3, sum(top3))',
+    wrong: [{ v: 28300, msg: 'Это три самых маленьких: sorted без reverse=True сортирует по возрастанию.' }, { v: 376200, msg: 'Это сумма всех десяти. Возьмите первые три после сортировки: [:3].' }],
+    fallback: 'top3 = sorted(amounts, reverse=True)[:3]',
+    success: '132 000 + 76 500 + 48 900 = 257 400 ₸ — две трети всех продаж приходятся на три заказа.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что вернёт <code class="i">[10, 20, 30][-1]</code>?', o: ['10', '30', 'Ошибку', '-1'], a: 1,
+      e: 'Отрицательный номер считает с конца: -1 — последний.' },
+    { q: 'Как безопасно взять промокод, если ключа может не быть?', o: ['order["promo"]', 'order.get("promo")', 'order[promo]', 'order.promo'], a: 1, code: true,
+      e: 'get вернёт None или значение по умолчанию вместо KeyError.' },
+    { q: 'На что похож список словарей?', o: ['На одно число', 'На таблицу: элемент — строка, ключи — столбцы', 'На SQL-запрос', 'На график'], a: 1,
+      e: 'Так данные выглядят после чтения JSON.' },
+    { q: 'Что делает <code class="i">sorted(amounts, reverse=True)[:3]</code>?', o: ['Три самые маленькие суммы', 'Три самые большие суммы', 'Удаляет три суммы', 'Ошибку'], a: 1,
+      e: 'Сортировка по убыванию и первые три — как ORDER BY … DESC LIMIT 3.' },
+  ], {
+    lessonId: '6.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Список</b>[…]; len, sum, max, min; [0], [-1]; sorted.</div><div><b>Словарь</b>Ключ → значение; d["k"] или d.get("k", …).</div><div><b>Таблица</b>Список словарей: [строка]["столбец"].</div><div><b>Итоги</b>Словарь «группа → значение».</div>`,
+  });
+</script>
+
+<style is:global>
+ .l64-hc{display:grid;gap:8px}
+ .l64-hc div{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:4px}
+ .l64-hc span{font-size:12px;color:#98a6d6}.l64-hc code{font:600 14px "JetBrains Mono",monospace;color:#fff;background:none}
+</style>

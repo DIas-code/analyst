@@ -1,0 +1,112 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['IQR в pandas', 'Внутри групп', 'Что делать с крупными', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.10" steps={steps} minutes={30}
+  lead="Правило IQR из урока 5.4 в pandas занимает три строки. Важнее другое: на смешанных данных «выбросы по всей таблице» часто оказываются просто другой группой. Все 14 «выбросов» месяца — обычные заказы электроники. А внутри категорий правило находит совсем другие, действительно необычные заказы. В этом уроке — как отличить одно от другого и что делать с крупными значениями, не удаляя их.">
+ <Fragment slot="card">
+  <div class="l710-hc">
+   <div><span>IQR по всей таблице</span><b>14</b><em>все — Электроника</em></div>
+   <div><span>IQR внутри категорий</span><b>2</b><em>Дом и Книги</em></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="IQR в pandas" title="quantile и граница" goal="посмотрите пример" next="внутри групп">
+  <div slot="intro" class="prose">
+   <p><code class="i">df["amount"].quantile([0.25, 0.75])</code> — квартили (как в уроке 5.3), граница — <code class="i">q3 + 1.5 * (q3 - q1)</code>. Отбор — обычная маска.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Внутри групп" title="groupby + transform" goal="посмотрите пример и ответьте на вопрос" next="что делать с крупными">
+  <div slot="intro" class="prose">
+   <p>У электроники и книг разные «нормы». <code class="i">groupby("category")["amount"].transform(...)</code> считает квартиль своей категории и ставит его в <b>каждую строку</b> — таблица не сворачивается (как оконная функция с PARTITION BY в уроке 4.7). Так каждый заказ сравнивается со своей группой.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Что делать с крупными" title="Не удалять, а описывать честно" goal="посмотрите два примера" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <ul>
+    <li>Для <b>выручки</b> крупные заказы — реальные деньги: их не трогают.</li>
+    <li>Для <b>«типичного заказа»</b> — медиана (урок 5.2).</li>
+    <li>Если нужно среднее без влияния редких гигантов — <b>clip</b>: ограничить значения сверху, например 95-м процентилем. Это решение, и его указывают в отчёте.</li>
+    <li>И отдельно стоит сказать, какую долю выручки дают крупнейшие заказы.</li>
+   </ul>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="Сколько выбросов по всей таблице" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Посчитайте, сколько заказов месяца (все статусы) выше границы Q3 + 1,5 × IQR, посчитанной по всей таблице.</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [{ k: 'iqr', l: 'Граница по всей таблице', id: '7.10-iqr', say: 'Граница — 73 487,5 ₸. Выше неё 14 заказов — и все из Электроники.' }], (n) => L.goal(1, n, 1));
+  L.goal(1, 0, 1);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 2);
+  pyDemo($('d2'), [{ k: 'cat', l: 'Внутри категорий', id: '7.10-bycat', say: 'Внутри своих категорий выделяются только заказ «Дом» на 38 800 и «Книги» на 14 100 — их и стоит проверить первыми.' }], (n) => { s2 = n; g2(); });
+  classify($('cls'), {
+    lessonId: '7.10', exId: 'which', label: 'Вывод', options: [{ v: 'group', l: 'Это другая группа, а не выброс' }, { v: 'check', l: 'Необычно для своей группы — проверить' }],
+    items: [
+      { q: 'Электроника на 142 600 ₸ — выше общей границы, но в пределах нормы электроники', a: 'group', why: { check: 'Для электроники такая сумма обычна — «выбросом» её сделала смесь категорий.' }, ok: 'Смешанные группы создают ложные выбросы.' },
+      { q: 'Заказ «Книги» на 14 100 ₸ — ниже общей границы, но выше нормы книг', a: 'check', why: { group: 'Общая граница его не заметила, но для книг это необычно много.' }, ok: 'Проверить: опт, ошибка или подарочный набор.' },
+    ],
+    success: 'Выбросы ищут внутри однородных групп.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  g2();
+  pyDemo($('d3'), [
+    { k: 'clip', l: 'clip', id: '7.10-clip', say: 'Среднее 29 545 → 28 274 после ограничения 95-м процентилем (121 200 ₸). Медиана — 14 000 — не меняется в любом случае.' },
+    { k: 'share', l: 'Доля крупнейших', id: '7.10-share', say: '10 крупнейших заказов — 39,2% выручки. Это вывод для руководителя: выручка зависит от немногих покупок.' },
+  ], (n) => L.goal(3, n, 2));
+  L.goal(3, 0, 2);
+
+  colabTask($('colab'), {
+    lessonId: '7.10', exId: 'count', title: 'Задание: выбросы по всей таблице', label: 'Заказов:', answer: 14,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_month.csv")\nq1, q3 = df["amount"].quantile([0.25, 0.75])\nupper = ...\nprint(upper, (df["amount"] > upper).sum())`,
+    wrong: [{ v: 2, msg: 'Это число выбросов внутри категорий. Здесь граница — одна на всю таблицу.' }],
+    fallback: 'upper = q3 + 1.5 * (q3 - q1).',
+    success: '14 — и все они из Электроники. Число само по себе ничего не значит, пока не посмотрите, кто эти «выбросы».', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Все «выбросы» по всей таблице оказались из одной категории. Вывод?', o: ['Удалить категорию', 'Скорее всего, это другая группа: искать выбросы внутри категорий', 'Ошибка данных', 'Нужен k = 3'], a: 1,
+      e: 'Смешанные группы создают ложные выбросы.' },
+    { q: 'Чем transform отличается от agg в groupby?', o: ['Ничем', 'transform возвращает значение для каждой строки, agg — одну строку на группу', 'transform быстрее', 'agg работает только с суммами'], a: 1,
+      e: 'Как оконная функция против GROUP BY.' },
+    { q: 'Можно ли исключить крупные заказы из выручки, потому что они «выбросы»?', o: ['Да', 'Нет: это реальные деньги; меняется только способ описать «типичный» заказ', 'Только если их меньше 5%', 'Только электронику'], a: 1,
+      e: 'Выручка — сумма всех настоящих заказов.' },
+    { q: 'Что делает <code class="i">clip(upper=cap)</code>?', o: ['Удаляет строки выше cap', 'Заменяет значения выше cap на cap', 'Округляет', 'Сортирует'], a: 1,
+      e: 'Строки остаются, но их влияние на среднее ограничено. Решение указывают в отчёте.' },
+  ], {
+    lessonId: '7.10', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>IQR</b>quantile([.25, .75]); q3 + 1.5·IQR.</div><div><b>Группы</b>groupby(...).transform — норма своей группы.</div><div><b>Крупные</b>В выручке оставить; типичное — медиана; clip — с пометкой.</div><div><b>Вывод</b>Доля выручки крупнейших заказов.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l710-hc{display:grid;gap:8px}
+ .l710-hc div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);color:#dfe6ff}
+ .l710-hc span{font-size:13px;color:#98a6d6}.l710-hc b{grid-row:span 2;font-size:26px;color:#fff;align-self:center}.l710-hc em{font-style:normal;font-size:12px;color:#c6d3ff}
+</style>

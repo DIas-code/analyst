@@ -1,0 +1,124 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Пять частей определения', 'Одно слово — разные числа', 'Карточка метрики', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="9.1" steps={steps} minutes={25}
+  lead="«Сколько у нас активных пользователей?» Ответ может быть 395, 358 или 126 — в зависимости от того, что считать активностью. Метрика — это не слово, а точное определение: формула, объект, период, исключения и источник. Пока определение не записано, два аналитика честно получат разные числа и будут спорить о данных, а не о решениях.">
+ <Fragment slot="card">
+  <div class="l91-hc">
+   <p class="t">Покупатели месяца</p>
+   <dl><div><dt>формула</dt><dd>COUNT(DISTINCT user_id)</dd></div><div><dt>объект</dt><dd>пользователь</dd></div><div><dt>период</dt><dd>календарный месяц</dd></div><div><dt>условие</dt><dd>событие purchase</dd></div><div><dt>источник</dt><dd>таблица events</dd></div></dl>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Пять частей определения" title="Что должно быть в определении" goal="разберите определение по частям" next="одно слово — разные числа">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Формула</b> — что и как считаем: сумма, количество уникальных, доля.</li>
+    <li><b>Объект (гранулярность)</b> — что такое одна единица: пользователь, заказ, сессия.</li>
+    <li><b>Период</b> — день, неделя, календарный месяц или «последние 30 дней».</li>
+    <li><b>Условия и исключения</b> — что входит и что нет: отмены, тестовые аккаунты, сотрудники.</li>
+    <li><b>Источник</b> — из какой таблицы и с какого момента данные надёжны.</li>
+   </ul>
+   <p>В учебной базе появились таблицы <code class="i">users</code> и <code class="i">events</code> — приложение магазина (страница <a href="/data/">«Учебные данные»</a>).</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Одно слово — разные числа" title="«Активные пользователи» в ноябре" goal="посмотрите три определения" next="карточка метрики">
+  <div slot="intro" class="prose"><p>Три запроса — три честных ответа на вопрос «сколько активных в ноябре». Все верны, но для разных определений активности.</p></div>
+  <div id="d2" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Карточка метрики" title="Определение, которое нельзя понять двояко" goal="выберите точные определения" next="практика">
+  <div slot="intro" class="prose"><p>В командах определения записывают в «карточки метрик» или словарь данных. Отличите точные формулировки от расплывчатых.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls2"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Посчитайте по определениям" goal="решите два задания" next="проверка">
+  <p slot="intro" class="intro">Определения — в формулировке задания. Период — календарный ноябрь 2026.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const O = [{ v: 'f', l: 'Формула' }, { v: 'g', l: 'Объект' }, { v: 'p', l: 'Период' }, { v: 'x', l: 'Условия и исключения' }, { v: 's', l: 'Источник' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Это другая часть определения.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '9.1', exId: 'parts', label: 'Часть', options: O,
+    items: [
+      { q: '«…число уникальных пользователей…»', a: 'f', why: W, ok: 'Формула: COUNT(DISTINCT).' },
+      { q: '«…одна единица — пользователь, а не визит…»', a: 'g', why: W, ok: 'Гранулярность.' },
+      { q: '«…за календарный месяц по времени Астаны…»', a: 'p', why: W, ok: 'Период и часовой пояс.' },
+      { q: '«…без тестовых аккаунтов и сотрудников…»', a: 'x', why: W, ok: 'Исключения.' },
+      { q: '«…по таблице events, данные надёжны с 7 сентября 2026»', a: 's', why: W, ok: 'Источник.' },
+    ],
+    success: 'Пять частей — и метрику посчитают одинаково в SQL, pandas и BI.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  demo($('d2'), [
+    { k: 'visit', l: 'Был хоть один визит', q: "SELECT COUNT(DISTINCT user_id) AS active\nFROM events\nWHERE event_date >= '2026-11-01' AND event_date < '2026-12-01';", say: () => '395 — заходили в приложение хотя бы раз.' },
+    { k: 'view', l: 'Смотрел товары', q: "SELECT COUNT(DISTINCT user_id) AS active\nFROM events\nWHERE event = 'view_item'\n  AND event_date >= '2026-11-01' AND event_date < '2026-12-01';", say: () => '358 — открывали карточку товара.' },
+    { k: 'buy', l: 'Покупал', q: "SELECT COUNT(DISTINCT user_id) AS active\nFROM events\nWHERE event = 'purchase'\n  AND event_date >= '2026-11-01' AND event_date < '2026-12-01';", say: () => '126 — совершили покупку. Разница с первым определением — втрое. Поэтому определение пишут до расчёта.' },
+  ], (k) => L.goal(2, k, 3));
+  L.goal(2, 0, 3);
+
+  const O2 = [{ v: 'ok', l: 'Точное' }, { v: 'vague', l: 'Расплывчатое' }];
+  classify($('cls2'), {
+    lessonId: '9.1', exId: 'card', label: 'Оценка', options: O2,
+    items: [
+      { q: '«Активные пользователи — те, кто активно пользуется приложением»', a: 'vague', why: { ok: 'Определение через то же слово — что такое «активно»?' }, ok: 'Тавтология.' },
+      { q: '«Покупатели месяца — число уникальных user_id с событием purchase в календарном месяце»', a: 'ok', why: { vague: 'Здесь есть формула, объект, событие и период.' }, ok: 'Можно посчитать однозначно.' },
+      { q: '«Конверсия — сколько людей купило»', a: 'vague', why: { ok: 'Нет знаменателя и периода (урок 5.5).' }, ok: 'Доля от кого? За какой период?' },
+      { q: '«Конверсия визита в покупку — покупатели месяца / пользователи с визитом в том же месяце»', a: 'ok', why: { vague: 'Числитель, знаменатель и период заданы.' }, ok: 'Точное.' },
+    ],
+    success: 'Хорошее определение можно отдать коллеге — и он получит то же число.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '9.1', [
+    { id: 'buyers', title: 'Покупатели ноября', brief: 'Число уникальных пользователей с событием purchase в ноябре — <code class="i">buyers</code>.', need: 'Ожидается: 1 строка × 1 столбец: buyers', solution: "SELECT COUNT(DISTINCT user_id) AS buyers FROM events WHERE event = 'purchase' AND event_date >= '2026-11-01' AND event_date < '2026-12-01'",
+      hints: ['COUNT(DISTINCT user_id) — пользователь, а не событие.', 'Период — полуинтервал (урок 3.12).'], why: (q, r) => col('buyers')(q, r) ?? (r.rows[0]?.[0] === 145 ? '145 — это покупки, а не покупатели: один пользователь мог купить дважды. Нужен COUNT(DISTINCT user_id).' : null), ok: '126 покупателей — 145 покупок.' },
+    { id: 'rev', title: 'Выручка приложения', brief: 'Сумма покупок в ноябре — <code class="i">revenue</code>.', need: 'Ожидается: 1 строка × 1 столбец: revenue', solution: "SELECT SUM(amount) AS revenue FROM events WHERE event = 'purchase' AND event_date >= '2026-11-01' AND event_date < '2026-12-01'",
+      hints: ['SUM(amount) — у других событий amount пустой (NULL), SUM их пропустит.'], why: (q, r) => col('revenue')(q, r) ?? (r.rows[0]?.[0] === 7249000 ? 'Это выручка за все месяцы. Добавьте условие на период.' : null), ok: '2 439 500 ₸ за ноябрь.' },
+  ], ['SELECT', 'FROM', 'events', 'WHERE', 'AND', 'COUNT', 'DISTINCT', 'SUM', '(', ')', 'AS', '=', '>=', '<', "'…'", ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему «активных пользователей» получилось 395, 358 и 126?', o: ['Ошибка в данных', 'Разные определения активности', 'Разные базы', 'Округление'], a: 1,
+      e: 'Каждое число верно для своего определения.' },
+    { q: 'Что такое гранулярность метрики?', o: ['Точность округления', 'Что считается одной единицей: пользователь, заказ, сессия', 'Период', 'Цвет графика'], a: 1,
+      e: 'COUNT(*) событий и COUNT(DISTINCT user_id) — разные гранулярности.' },
+    { q: '«Последние 30 дней» и «календарный месяц» — одинаковые периоды?', o: ['Да', 'Нет: границы и длина разные, числа будут отличаться', 'Только в ноябре', 'Не важно'], a: 1,
+      e: 'Период — часть определения.' },
+    { q: 'Где хранить определения метрик команды?', o: ['В голове аналитика', 'В общем словаре или карточках метрик', 'В названии дашборда', 'Нигде'], a: 1,
+      e: 'Одно определение для всех инструментов и людей.' },
+  ], {
+    lessonId: '9.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Определение</b>Формула, объект, период, исключения, источник.</div><div><b>Слово ≠ метрика</b>«Активный» — 395 или 126.</div><div><b>Карточка</b>Можно отдать коллеге — получит то же число.</div><div><b>SQL</b>COUNT(DISTINCT), полуинтервал периода.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l91-hc{color:#dfe6ff}.l91-hc .t{margin:0 0 8px;font-size:18px;font-weight:700;color:#fff}
+ .l91-hc dl{margin:0;display:grid;gap:4px}.l91-hc dl div{display:grid;grid-template-columns:90px 1fr;gap:8px;font-size:13px}
+ .l91-hc dt{color:#98a6d6}.l91-hc dd{margin:0;font-family:"JetBrains Mono",monospace;color:#fff}
+</style>

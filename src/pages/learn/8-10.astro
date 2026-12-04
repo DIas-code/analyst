@@ -1,0 +1,124 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Карта инструментов', 'Что переносится', 'Выбор под задачу', 'Попробуйте Looker Studio', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="8.10" steps={steps} minutes={30}
+  lead="Power BI — не единственный BI. В разных компаниях вы встретите Looker Studio, Yandex DataLens, Tableau, Apache Superset. Хорошая новость: идеи у всех одни и те же — источник данных, модель или датасет, меры (вычисляемые поля), визуалы, фильтры. Перейти с одного на другой — вопрос нескольких дней, если понимаешь эти идеи, а не только кнопки.">
+ <Fragment slot="card">
+  <div class="l810-hc"><span>Power BI</span><span>Looker Studio</span><span>DataLens</span><span>Tableau</span><span>Superset</span></div>
+  <p class="l810-cap">Разные кнопки — одни идеи.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Карта инструментов" title="Пять инструментов коротко" goal="изучите таблицу" next="что переносится">
+  <div slot="intro" class="prose">
+   <p>Обзор без цен и версий — они меняются; перед выбором проверяйте актуальные условия на сайте инструмента.</p>
+  </div>
+  <div class="l810-wrap" tabindex="0" role="region" aria-label="Сравнение BI-инструментов">
+   <table class="l810-t">
+    <thead><tr><th>Инструмент</th><th>Где работает</th><th>Сильные стороны</th><th>О чём помнить</th></tr></thead>
+    <tbody>
+     <tr><td>Power BI</td><td>Desktop на Windows + облачный сервис</td><td>Мощная модель данных и DAX, распространён в корпорациях</td><td>Публикация и совместный доступ в облаке требуют лицензий</td></tr>
+     <tr><td>Looker Studio</td><td>Браузер, аккаунт Google</td><td>Бесплатный, быстро подключается к Google Sheets и BigQuery</td><td>Слабее в сложных моделях и расчётах</td></tr>
+     <tr><td>Yandex DataLens</td><td>Браузер (облако), есть открытая версия</td><td>Популярен в компаниях СНГ, хорошо работает с ClickHouse и PostgreSQL</td><td>Свои названия понятий: датасет, чарт, дашборд</td></tr>
+     <tr><td>Tableau</td><td>Desktop и облако</td><td>Сильная визуализация, большое сообщество</td><td>Платный; бесплатный Tableau Public публикует работы открыто — только для открытых данных</td></tr>
+     <tr><td>Apache Superset</td><td>Открытый исходный код, разворачивают сами</td><td>SQL-подход, бесплатен, гибок</td><td>Нужна поддержка своей командой или инженерами</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <div class="actions" style="margin-top:14px"><button class="primary" type="button" id="seen1">Изучил(а)</button></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Что переносится" title="Одни идеи — разные названия" goal="сопоставьте понятия" next="выбор под задачу">
+  <div class="panel" style="margin-top:6px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Выбор под задачу" title="Какой инструмент в этой ситуации" goal="подберите инструмент для четырёх ситуаций" next="попробуйте Looker Studio">
+  <div class="panel" style="margin-top:6px"><div id="cls2"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Попробуйте Looker Studio" title="Та же выручка в другом инструменте" goal="сверьте число" next="проверка">
+  <div slot="intro" class="prose">
+   <ol>
+    <li>Импортируйте <a href="/files/orders_month.csv" download>orders_month.csv</a> в Google Sheets (Файл → Импорт).</li>
+    <li>Откройте <a href="https://lookerstudio.google.com/" target="_blank" rel="noopener">Looker Studio</a>, создайте отчёт, источник — эта таблица.</li>
+    <li>Добавьте <b>вычисляемое поле</b> «Выручка»: <code class="i">SUM(CASE WHEN status != "Отменён" THEN amount ELSE 0 END)</code> и выведите его в «Сводку» (карточку).</li>
+   </ol>
+   <p class="mute">Это необязательное упражнение, если у вас уже есть Power BI. Задача засчитывается по совпавшему числу.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Выручка в Looker Studio, ₸</p><div id="n1"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('seen1').addEventListener('click', () => { L.goal(1, 1, 1); $('seen1').textContent = 'Отмечено'; });
+  L.goal(1, 0, 1);
+  const O = [{ v: 'measure', l: 'Мера / вычисляемое поле' }, { v: 'model', l: 'Модель / датасет' }, { v: 'filter', l: 'Срез / элемент управления' }, { v: 'visual', l: 'Визуал / чарт' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Это другое понятие.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '8.10', exId: 'map', label: 'Понятие', options: O,
+    items: [
+      { q: 'Вычисляемое поле в Looker Studio', a: 'measure', why: W, ok: 'Аналог меры DAX.' },
+      { q: 'Датасет в DataLens', a: 'model', why: W, ok: 'Источник, связи и поля — как модель Power BI.' },
+      { q: 'Элемент управления «Список» в Looker Studio', a: 'filter', why: W, ok: 'Аналог среза.' },
+      { q: 'Чарт в DataLens', a: 'visual', why: W, ok: 'Аналог визуала.' },
+    ],
+    success: 'Понятия из уроков 8.6–8.9 переносятся на любой BI.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+  const O2 = [{ v: 'pbi', l: 'Power BI' }, { v: 'ls', l: 'Looker Studio' }, { v: 'dl', l: 'DataLens' }, { v: 'ss', l: 'Superset' }];
+  const W2 = Object.fromEntries(O2.map((o) => [o.v, 'Здесь удобнее другой инструмент.'])) as Record<string, string>;
+  classify($('cls2'), {
+    lessonId: '8.10', exId: 'choose', label: 'Инструмент', options: O2,
+    items: [
+      { q: 'Небольшой магазин, все данные в Google Sheets, бюджета на лицензии нет', a: 'ls', why: W2, ok: 'Бесплатно и прямо из Google Sheets.' },
+      { q: 'Корпорация на Microsoft 365, сложная модель с десятком таблиц и мер', a: 'pbi', why: W2, ok: 'Сильная модель и DAX, встроен в экосистему Microsoft.' },
+      { q: 'Компания хранит события в ClickHouse, команда привыкла к продуктам Яндекса', a: 'dl', why: W2, ok: 'Хорошая работа с ClickHouse, популярен в СНГ.' },
+      { q: 'Своя команда инженеров, нужен бесплатный BI внутри своей инфраструктуры', a: 'ss', why: W2, ok: 'Open source, разворачивают сами.' },
+    ],
+    success: 'Инструмент выбирают по данным, бюджету и людям, которые будут его поддерживать.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+  numberAnswer($('n1'), { lessonId: '8.10', exId: 'ls', label: 'Выручка:', unit: '₸', answer: 3068700, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 3545400, msg: 'Это сумма с отменами: проверьте условие CASE и текст «Отменён» с буквой ё.' }],
+    success: '3 068 700 ₸ — то же число в пятом инструменте курса: Sheets, SQL, Python, Power BI, Looker Studio.', onSolved: () => L.goal(4, 1, 1) });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что общего у всех BI-инструментов?', o: ['Одинаковые кнопки', 'Идеи: источник, модель, меры, визуалы, фильтры', 'Цена', 'Язык формул'], a: 1,
+      e: 'Понимание идей позволяет быстро переключаться.' },
+    { q: 'Почему Tableau Public не подходит для данных компании?', o: ['Он медленный', 'Работы публикуются открыто — коммерческие данные станут публичными', 'Он не строит графики', 'Он только для Mac'], a: 1,
+      e: 'Как и в уроке 1.8: открытые сервисы — только для открытых данных.' },
+    { q: 'Аналог меры DAX в Looker Studio?', o: ['Фильтр', 'Вычисляемое поле', 'Страница', 'Тема'], a: 1,
+      e: 'Формула показателя на уровне источника.' },
+    { q: 'Как выбрать BI для компании?', o: ['Самый популярный в интернете', 'По данным, бюджету, экосистеме и тому, кто будет поддерживать', 'Самый красивый', 'Любой'], a: 1,
+      e: 'Инструмент живёт годами — важна поддержка.' },
+  ], {
+    lessonId: '8.10', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Инструменты</b>Power BI, Looker Studio, DataLens, Tableau, Superset.</div><div><b>Идеи</b>Источник, модель, меры, визуалы, фильтры.</div><div><b>Выбор</b>Данные, бюджет, экосистема, поддержка.</div><div><b>Приватность</b>Публичные сервисы — только открытые данные.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l810-hc{display:flex;flex-wrap:wrap;gap:6px}
+ .l810-hc span{padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}
+ .l810-cap{margin-top:10px;font-size:14px;color:#c6d3ff}
+ .l810-wrap{margin-top:18px;overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+ .l810-t{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+ .l810-t th,.l810-t td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+ .l810-t thead th{background:var(--zone)}.l810-t td:first-child{font-weight:600;white-space:nowrap}
+</style>

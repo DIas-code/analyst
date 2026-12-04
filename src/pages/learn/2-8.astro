@@ -1,0 +1,204 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Свернуть строки', 'Строки и столбцы', 'Фильтр и доли', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="2.8" steps={steps} minutes={28}
+  lead="Сводная таблица — главный инструмент аналитика в Sheets и Excel: она за секунды сворачивает сотни строк в итоги по городам, категориям и месяцам, без единой формулы. Вы научитесь собирать её из строк, столбцов и значений, фильтровать и не попадаться в ловушку подсчёта строк вместо заказов.">
+ <Fragment slot="card">
+  <div class="l28-hc">
+   <div class="raw"><span>18 строк позиций</span><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="arr">↓ строки: city · значения: SUM(revenue)</div>
+   <div class="pv"><span>Алматы</span><b>85 900</b><span>Астана</span><b>185 500</b><span>Караганда</span><b>9 800</b><span>Шымкент</span><b>95 000</b></div>
+  </div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Свернуть строки" title="Из 18 строк — 4 итога" goal="соберите сводную: выручка по городам" next="строки и столбцы">
+  <div slot="intro" class="prose">
+   <p>Ниже — позиции заказов из урока 1.4 с данными заказа: город, категория, статус, количество и выручка позиции (qty × price). Одна строка — один товар в заказе.</p>
+   <p>Сводная таблица состоит из трёх частей:</p>
+   <ul>
+    <li><b>Строки</b> — по какому полю группировать: каждое уникальное значение станет строкой итога;</li>
+    <li><b>Значения</b> — что считать и какой функцией: SUM, количество, среднее;</li>
+    <li><b>Столбцы</b> — необязательная вторая группировка поперёк.</li>
+   </ul>
+   <p><b>Задание.</b> Сейчас редактор считает количество строк по категориям. Перестройте его так, чтобы получилась <b>сумма выручки по городам</b>.</p>
+  </div>
+  <div class="tw">
+   <div class="tcap"><span class="mono">позиции заказов</span><span class="c">18 строк</span></div>
+   <div class="scroll" id="raw1" style="max-height:300px;overflow:auto"></div>
+  </div>
+  <div id="pv1"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Строки и столбцы" title="Две группировки и разные функции" goal="добавьте столбцы и попробуйте три функции" next="фильтр и доли">
+  <div slot="intro" class="prose">
+   <p>Добавьте в <b>Столбцы</b> категорию — получится таблица «город × категория» с итогами по строкам и столбцам. Затем переключайте функцию:</p>
+   <ul>
+    <li><b>SUM</b> — сумма значений;</li>
+    <li><b>COUNTA</b> — количество <b>строк</b>. Строка здесь — позиция, а не заказ (урок 1.4!);</li>
+    <li><b>COUNTUNIQUE</b> — количество <b>разных</b> значений. Так считают заказы: уникальные order_id;</li>
+    <li><b>AVERAGE</b> — среднее значение по строкам.</li>
+   </ul>
+  </div>
+  <div id="pv2"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Фильтр и доли" title="Без отмен и в процентах" goal="исключите отменённые заказы и покажите доли" next="практика">
+  <div slot="intro" class="prose">
+   <p><b>Фильтр</b> сводной таблицы убирает строки исходных данных до подсчёта — как фильтр в уроке 2.3, но итоги при этом пересчитываются правильно.</p>
+   <p><b>% от общего итога</b> показывает вклад каждой группы. Для руководителя «Астана — 49% выручки» часто понятнее, чем «185 500 ₸».</p>
+   <p><b>Задание.</b> Уберите в фильтре статус «Отменён» и включите показ в процентах. Посмотрите, как поменялась доля Астаны.</p>
+  </div>
+  <div id="pv3"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Ответьте на три вопроса сводной таблицей" goal="решите три задачи" next="проверка">
+  <div slot="intro" class="prose"><p>Пользуйтесь редактором ниже. В каждой задаче сначала решите: что в строках, что в значениях, какая функция и нужен ли фильтр.</p></div>
+  <div id="pv4"></div>
+  <div class="l28-tasks">
+   <div class="panel"><p class="ph">Задача 1</p><p class="ex-brief">Выручка категории «Электроника» <b>без отменённых</b> заказов?</p><div id="ex4a"></div></div>
+   <div class="panel"><p class="ph">Задача 2</p><p class="ex-brief">Сколько <b>штук</b> товаров заказано в Алматы (все статусы)?</p><div id="ex4b"></div></div>
+   <div class="panel"><p class="ph">Задача 3</p><p class="ex-brief">Сколько <b>заказов</b> содержат товары категории «Дом»?</p><div id="ex4c"></div></div>
+  </div>
+  <div class="extool">
+   <h4>По желанию: то же в Google Sheets</h4>
+   <p><button type="button" class="ghost" id="dl">Скачать позиции.csv</button> Импортируйте файл (урок 2.1), выделите данные и выберите <b>Вставка → Сводная таблица</b>. Соберите «выручка Астаны без отменённых заказов» и введите число.</p>
+   <div id="ex4d"></div>
+   <ul style="margin-top:8px">
+    <li><span class="yes">Проверяется:</span> введённое число совпадает с итогом.</li>
+    <li><span class="no">Не проверяется:</span> ваша сводная таблица — сайт её не видит. Это упражнение не влияет на засчитывание урока.</li>
+   </ul>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { numberAnswer } from '../../lib/exercises';
+  import { mountQuiz } from '../../lib/quiz';
+  import { createPivot } from '../../lib/pivot';
+  import { table } from '../../lib/table';
+  import { $, msg, nf } from '../../lib/dom';
+  import { orders, orderItems, products } from '../../data/shop';
+
+  const L = createLesson();
+  const O = new Map(orders.map((o) => [o.order_id, o]));
+  const Pm = new Map(products.map((p) => [p.product_id, p]));
+  const DATA = orderItems.map((i) => { const o = O.get(i.order_id)!; const p = Pm.get(i.product_id)!; return { item_id: i.item_id, order_id: i.order_id, city: o.city, category: p.category, product: p.product, status: o.status, qty: i.qty, revenue: i.qty * i.price }; });
+  const FIELDS = [{ k: 'city', l: 'город (city)' }, { k: 'category', l: 'категория (category)' }, { k: 'status', l: 'статус (status)' }, { k: 'product', l: 'товар (product)' }, { k: 'order_id', l: 'заказ (order_id)' }, { k: 'revenue', l: 'выручка (revenue)', num: true }, { k: 'qty', l: 'количество (qty)', num: true }];
+  $('raw1').innerHTML = table([{ k: 'item_id', t: 'num' }, { k: 'order_id', t: 'num' }, { k: 'city' }, { k: 'category' }, { k: 'product' }, { k: 'status' }, { k: 'qty', t: 'num' }, { k: 'revenue', t: 'num' }], DATA);
+
+  /* ---------- шаг 1 ---------- */
+  let p1: ReturnType<typeof createPivot> | undefined;
+  p1 = createPivot($('pv1'), {
+    id: 'p1', data: DATA, fields: FIELDS, filterFields: [], init: { rows: 'category', val: 'order_id', agg: 'COUNT' },
+    onChange: (s) => {
+      const ok = s.rows === 'city' && s.val === 'revenue' && s.agg === 'SUM' && !s.cols;
+      p1?.say(ok ? '<b>Готово.</b> 18 строк свернулись в 4 итога. Сумма по Астане — 185 500 ₸: это все позиции её заказов, включая отменённый смартфон.' : 'Нужно: строки — город, значения — выручка, функция — SUM, столбцы — нет.');
+      if (ok) L.goal(1, 1, 1);
+    },
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- шаг 2 ---------- */
+  const aggs = new Set<string>(); let colsUsed = false;
+  let p2: ReturnType<typeof createPivot> | undefined;
+  p2 = createPivot($('pv2'), {
+    id: 'p2', data: DATA, fields: FIELDS, filterFields: [], init: { rows: 'city', val: 'revenue', agg: 'SUM' },
+    onChange: (s, res) => {
+      if (s.cols) colsUsed = true;
+      aggs.add(s.agg);
+      const notes: Record<string, string> = {
+        SUM: 'SUM складывает значения выбранного поля.',
+        COUNT: `COUNTA считает строки. По Астане — ${res.rowTotal('Астана') ?? '—'}: это позиции, а не заказы. Заказов у Астаны 4.`,
+        COUNTUNIQUE: s.val === 'order_id' ? `COUNTUNIQUE по order_id — число заказов: по Астане ${res.rowTotal('Астана') ?? '—'}. Так и считают заказы в позиционных данных.` : 'COUNTUNIQUE считает разные значения поля. Чтобы посчитать заказы, выберите в «Значениях» поле order_id.',
+        AVERAGE: 'AVERAGE — среднее по строкам-позициям. Это НЕ средний чек: средний чек считают по заказам, а не по товарам (урок 1.4).',
+      };
+      p2?.say(notes[s.agg]);
+      L.goal(2, (colsUsed ? 1 : 0) + Math.min(aggs.size - 1, 2), 3);
+    },
+  });
+  L.goal(2, 0, 3);
+
+  /* ---------- шаг 3 ---------- */
+  let p3: ReturnType<typeof createPivot> | undefined;
+  p3 = createPivot($('pv3'), {
+    id: 'p3', data: DATA, fields: FIELDS, filterFields: ['status'], init: { rows: 'city', val: 'revenue', agg: 'SUM' },
+    onChange: (s, res) => {
+      const noCancel = !s.filter.status.has('Отменён') && s.filter.status.size === 2;
+      const ok = noCancel && s.pct;
+      const ast = res.rowTotal('Астана'), g = res.grand;
+      p3?.say(ok ? `<b>Без отмен доля Астаны — ${Math.round(((ast ?? 0) / (g ?? 1)) * 100)}%</b>, а с отменами была 49%. Отменённый смартфон на 132 000 ₸ заметно завышал её вклад.` : noCancel ? 'Отмены исключены. Теперь включите «% от общего итога».' : 'Снимите в фильтре статус «Отменён».');
+      if (ok) L.goal(3, 1, 1);
+    },
+  });
+  L.goal(3, 0, 1);
+
+  /* ---------- шаг 4 ---------- */
+  createPivot($('pv4'), { id: 'p4', data: DATA, fields: FIELDS, filterFields: ['status', 'category'], init: { rows: 'city', val: 'revenue', agg: 'SUM' } });
+  const s4 = new Set<string>();
+  const d4 = (k: string) => () => { s4.add(k); L.goal(4, s4.size, 3); };
+  numberAnswer($('ex4a'), {
+    lessonId: '2.8', exId: 'elec', label: 'Выручка:', unit: '₸', answer: 125400,
+    wrong: [{ v: 257400, msg: 'Это вся электроника, включая отменённый заказ 1004. Уберите «Отменён» в фильтре статуса.' }, { v: 376200, msg: 'Это выручка всех категорий. Строки — категория, или фильтр по категории.' }],
+    fallback: 'Строки — категория, значения — SUM(revenue), фильтр: без «Отменён».',
+    success: '39 900 + 9 000 + 76 500 = 125 400 ₸. Без фильтра получилось бы вдвое больше из-за одного отменённого смартфона.', onSolved: d4('a'),
+  });
+  numberAnswer($('ex4b'), {
+    lessonId: '2.8', exId: 'qty', label: 'Штук:', answer: 10,
+    wrong: [{ v: 6, msg: 'Это количество строк-позиций (COUNTA). Штуки — сумма поля qty: SUM(qty).' }, { v: 3, msg: 'Это количество заказов Алматы. Нужны штуки — SUM(qty).' }, { v: 5, msg: 'Похоже, отменённый заказ 1008 исключён. В задаче — все статусы.' }],
+    fallback: 'Строки — город, значения — qty, функция — SUM, все статусы.',
+    success: 'В Алматы 10 штук: 2 в заказе 1001, 3 в заказе 1005 и 5 в отменённом 1008. Штуки — это сумма qty, а не количество строк.', onSolved: d4('b'),
+  });
+  numberAnswer($('ex4c'), {
+    lessonId: '2.8', exId: 'orders', label: 'Заказов:', answer: 3,
+    wrong: [{ v: 6, msg: 'Это количество позиций (строк) категории «Дом». В каждом из этих заказов по две позиции. Заказы — это COUNTUNIQUE(order_id).' }, { v: 10, msg: 'Это штуки (SUM(qty)). Нужно число разных заказов.' }],
+    fallback: 'Строки — категория, значения — order_id, функция — COUNTUNIQUE.',
+    success: 'Три заказа: 1005, 1008 и 1010. COUNTA дал бы 6 — классическая ошибка на собеседовании: «посчитали строки, а не заказы».', onSolved: d4('c'),
+  });
+  L.goal(4, 0, 3);
+  numberAnswer($('ex4d'), {
+    lessonId: '2.8', exId: 'sheets-pivot', label: 'Выручка Астаны без отмен:', unit: '₸', answer: 53500, checkLabel: 'Сверить число', winTitle: 'Число совпало',
+    wrong: [{ v: 185500, msg: 'Это Астана со всеми статусами. Добавьте в сводную фильтр по status и снимите «Отменён».' }],
+    success: 'Число совпало с итогом: 53 500 ₸. Сайт сверил только число — саму сводную в Google Sheets он не видит.',
+  });
+  $('dl').addEventListener('click', () => {
+    const csv = ['item_id;order_id;city;category;product;status;qty;revenue', ...DATA.map((d) => [d.item_id, d.order_id, d.city, d.category, d.product, d.status, d.qty, d.revenue].join(';'))].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'позиции.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что задаёт поле в области «Строки» сводной таблицы?', o: ['Какие значения складывать', 'По какому полю группировать: каждое уникальное значение — отдельная строка итога', 'Какие строки удалить', 'Порядок сортировки исходных данных'], a: 1,
+      e: 'Строки — это группировка. «Город» в строках даёт по одной строке итога на каждый город.' },
+    { q: 'В позициях заказов COUNTA(order_id) по Астане дал 7. Сколько у Астаны заказов?', o: ['7', 'Нельзя узнать', 'Столько, сколько разных order_id, — COUNTUNIQUE', 'Всегда 1'], a: 2,
+      e: 'COUNTA считает строки-позиции. Заказы — это разные order_id: COUNTUNIQUE. У Астаны их 4.' },
+    { q: 'Зачем фильтр «без отменённых» прямо в сводной, а не просто удалить отмены из данных?', o: ['Разницы нет', 'Исходные данные остаются целыми, а фильтр можно снять и сравнить; удалённое легко потерять', 'Фильтр работает быстрее', 'Удалять строки запрещено'], a: 1,
+      e: 'Не меняйте исходные данные, если можно отфильтровать при подсчёте: так результат воспроизводим, а отмены пригодятся для другого вопроса.' },
+    { q: 'AVERAGE(revenue) в сводной по позициям — это средний чек?', o: ['Да', 'Нет: это среднее по позициям-товарам, а средний чек — по заказам', 'Да, если нет отмен', 'Только в Excel'], a: 1,
+      e: 'Средний чек = выручка ÷ число заказов. Среднее по позициям меньше, потому что в одном заказе бывает несколько товаров.' },
+  ], {
+    lessonId: '2.8', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Строки и столбцы</b>Группировки.</div><div><b>Значения</b>Поле + функция: SUM, COUNTA, COUNTUNIQUE, AVERAGE.</div><div><b>Строки ≠ заказы</b>Заказы в позициях — COUNTUNIQUE(order_id).</div><div><b>Фильтр и %</b>Не трогать данные; доли — понятнее для заказчика.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l28-hc{display:grid;gap:10px;color:#dfe6ff;font-size:14px}
+ .l28-hc .raw{display:grid;gap:3px}
+ .l28-hc .raw span{font-size:12px;color:#98a6d6}
+ .l28-hc .raw i{display:block;height:6px;border-radius:3px;background:rgba(143,176,255,.35)}
+ .l28-hc .arr{font:12px "JetBrains Mono",monospace;color:#98a6d6}
+ .l28-hc .pv{display:grid;grid-template-columns:1fr auto;gap:4px 16px;background:rgba(255,255,255,.06);padding:10px 12px;border-radius:10px;margin:0}
+ .l28-hc .pv b{color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+ .l28-tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+ @media(max-width:900px){.l28-tasks{grid-template-columns:minmax(0,1fr)}}
+</style>

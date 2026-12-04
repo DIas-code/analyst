@@ -1,0 +1,161 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['База данных', 'SELECT * FROM', 'Нужные столбцы', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="3.1" steps={steps} minutes={20}
+  lead="Таблицы в Sheets хороши, пока данных тысячи строк и с ними работает один человек. Данные компании живут в базах данных, а спрашивают их на языке SQL. Вы откроете базу учебного магазина, напишете первые запросы и увидите, как SELECT и FROM выбирают, что и откуда показать.">
+ <Fragment slot="card">
+  <pre class="l31-q"><span class="kw">SELECT</span> product, price
+<span class="kw">FROM</span> products;</pre>
+  <p class="l31-cap">«Покажи столбцы product и price из таблицы products» — так звучит запрос по-русски.</p>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="База данных" title="Таблицы, которые лежат в базе" goal="откройте три таблицы базы" next="первый запрос">
+  <div slot="intro" class="prose">
+   <p><b>База данных</b> — это набор связанных таблиц на сервере: те же orders, customers, products и order_items, что в уроке 1.5. В отличие от файла таблицы, база:</p>
+   <ul>
+    <li>хранит миллионы строк и отвечает за секунды;</li>
+    <li>одна на всю компанию — все считают по одним и тем же данным;</li>
+    <li>позволяет записать вопрос текстом, <b>запросом</b>, и повторить его завтра на свежих данных.</li>
+   </ul>
+   <p><b>SQL</b> (Structured Query Language) — язык запросов к базам данных. На нём «разговаривают» PostgreSQL, ClickHouse, MySQL и другие. На этом сайте запросы выполняет настоящая база SQLite прямо в браузере; для запросов этого раздела её синтаксис совпадает с PostgreSQL.</p>
+   <p>Нажмите на таблицу — база выполнит запрос и покажет её первые строки.</p>
+  </div>
+  <div class="chips" role="group" aria-label="Таблица" id="tbl1" style="margin-top:20px"></div>
+  <p class="note" id="db1" aria-live="polite">База загружается…</p>
+  <pre class="sql l31-shown" id="q1"></pre>
+  <div id="r1" aria-live="polite"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="SELECT * FROM" title="Первый запрос" goal="выполните два запроса в песочнице" next="нужные столбцы">
+  <div slot="intro" class="prose">
+   <p>Самый простой запрос состоит из двух частей:</p>
+   <ul>
+    <li><code class="i">SELECT</code> — <b>что</b> показать. Звёздочка <code class="i">*</code> значит «все столбцы»;</li>
+    <li><code class="i">FROM</code> — <b>откуда</b>: имя таблицы.</li>
+   </ul>
+   <p>Точка с запятой в конце отделяет запросы друг от друга; для одного запроса она не обязательна, но привычка полезна. Ключевые слова принято писать заглавными, а каждую часть — с новой строки: базе всё равно, а людям так легче читать.</p>
+   <p>Песочница ниже ничего не проверяет — просто выполняет запросы. Попробуйте <code class="i">SELECT * FROM customers;</code>, потом другую таблицу.</p>
+  </div>
+  <div class="ed l31-sb"><div class="edw"><pre aria-hidden="true" id="sbHl"></pre><textarea id="sb" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Песочница SQL">SELECT *
+FROM customers;</textarea></div></div>
+  <div class="acts"><button class="btn" type="button" id="sbRun">Запустить <kbd>Ctrl ↵</kbd></button></div>
+  <div id="sbOut" aria-live="polite" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Нужные столбцы" title="Показывать только нужное" goal="соберите три разных набора столбцов" next="практика">
+  <div slot="intro" class="prose">
+   <p>Вместо <code class="i">*</code> перечислите нужные столбцы через запятую: <code class="i">SELECT customer, amount FROM orders</code>. Порядок столбцов в результате — тот, в котором вы их написали.</p>
+   <p>Почему не всегда <code class="i">*</code>? В рабочих таблицах бывают сотни столбцов и миллионы строк: лишние столбцы замедляют запрос и мешают читать результат. В отчётах всегда перечисляют столбцы явно.</p>
+   <p>Отмечайте столбцы таблицы orders — запрос и результат обновятся.</p>
+  </div>
+  <div class="panel" style="margin-top:18px"><p class="ph">Столбцы orders</p><div class="chips" role="group" aria-label="Столбцы" id="cols3"></div></div>
+  <pre class="sql l31-shown" id="q3"></pre>
+  <div id="r3" aria-live="polite"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Напишите запросы сами" goal="решите три задания" next="проверка">
+  <p slot="intro" class="intro">Ошибка — это нормально: база ответит, а страница объяснит, что пошло не так. Запросы выполняются по Ctrl + Enter.</p>
+  <div id="tasks"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор. Следующий урок — WHERE.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { runSql, loadDb } from '../../lib/sql';
+  import { sqlTasks, resultTable } from '../../lib/sqleditor';
+  import { $, esc, msg } from '../../lib/dom';
+
+  const L = createLesson();
+  const hl = (s: string) => esc(s).replace(/\b(SELECT|FROM|LIMIT)\b/g, '<span class="kw">$1</span>');
+
+  /* ---------- шаг 1 ---------- */
+  const TABLES = ['orders', 'customers', 'products', 'order_items'];
+  const seen1 = new Set<string>();
+  let t1 = '';
+  loadDb().then(() => { $('db1').textContent = 'База готова: 4 таблицы.'; }).catch(() => { $('db1').textContent = 'Базу загрузить не удалось — обновите страницу.'; });
+  async function draw1() {
+    $('tbl1').innerHTML = TABLES.map((t) => `<button type="button" class="chip mono" data-t="${t}" aria-pressed="${t === t1}">${t}</button>`).join('');
+    if (!t1) return;
+    const q = `SELECT *\nFROM ${t1}\nLIMIT 5;`;
+    $('q1').innerHTML = hl(q);
+    const [r, n] = await Promise.all([runSql(q), runSql(`SELECT COUNT(*) FROM ${t1}`)]);
+    if ('message' in r || 'message' in n) return;
+    $('r1').innerHTML = resultTable(r, `${t1} — первые 5 строк из ${n.rows[0][0]}`) + `<p class="note">LIMIT 5 — «покажи только 5 строк». Подробно — в уроке 3.6.</p>`;
+    L.goal(1, seen1.size, 3);
+  }
+  $('tbl1').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); if (!b) return; t1 = b.dataset.t!; seen1.add(t1); draw1().then(() => $('tbl1').querySelector<HTMLElement>(`[data-t="${t1}"]`)?.focus()); });
+  draw1(); L.goal(1, 0, 3);
+
+  /* ---------- шаг 2: песочница ---------- */
+  const ok2 = new Set<string>();
+  const sb = $('sb') as HTMLTextAreaElement;
+  const paintSb = () => { $('sbHl').innerHTML = hl(sb.value) + '\n '; };
+  sb.addEventListener('input', paintSb); paintSb();
+  async function runSb() {
+    const r = await runSql(sb.value);
+    if ('message' in r) { $('sbOut').innerHTML = msg('bad', 'Ошибка', r.message, r.original ? `<p class="dbmsg">Сообщение базы данных: <code>${esc(r.original)}</code></p>` : ''); return; }
+    ok2.add(sb.value.replace(/\s+/g, ' ').trim().toLowerCase());
+    $('sbOut').innerHTML = resultTable(r);
+    L.goal(2, ok2.size, 2);
+  }
+  sb.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runSb(); } });
+  $('sbRun').addEventListener('click', runSb);
+  L.goal(2, 0, 2);
+
+  /* ---------- шаг 3 ---------- */
+  const COLS = ['order_id', 'customer', 'city', 'category', 'amount', 'status', 'order_date'];
+  let picked: string[] = [];
+  const combos = new Set<string>();
+  async function draw3() {
+    $('cols3').innerHTML = COLS.map((c) => `<button type="button" class="chip mono" data-c="${c}" aria-pressed="${picked.includes(c)}">${picked.includes(c) ? picked.indexOf(c) + 1 + '. ' : ''}${c}</button>`).join('');
+    const q = `SELECT ${picked.length ? picked.join(', ') : '*'}\nFROM orders;`;
+    $('q3').innerHTML = hl(q);
+    const r = await runSql(q);
+    if (!('message' in r)) $('r3').innerHTML = resultTable(r);
+    if (picked.length) combos.add(picked.join(','));
+    L.goal(3, combos.size, 3);
+  }
+  $('cols3').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-c]'); if (!b) return; const c = b.dataset.c!; picked = picked.includes(c) ? picked.filter((x) => x !== c) : [...picked, c]; draw3().then(() => $('cols3').querySelector<HTMLElement>(`[data-c="${c}"]`)?.focus()); });
+  loadDb().then(draw3);
+
+  /* ---------- шаг 4 ---------- */
+  const noComma = (q: string) => (/select\s+\w+\s+\w+\s+(,|from)/i.test(q) ? 'Пропущена запятая между столбцами. Без неё база считает второе слово новым именем первого столбца (псевдонимом) — поэтому столбец один и называется не так. Псевдонимы — тема урока 3.7.' : null);
+  sqlTasks($('tasks'), '3.1', [
+    { id: 'catalog', title: 'Каталог', brief: 'Менеджеру нужен каталог: <b>название товара и цена</b> (<code class="i">product</code>, <code class="i">price</code>) из таблицы <code class="i">products</code>.', need: 'Ожидается: 16 строк × 2 столбца', solution: 'SELECT product, price FROM products', hints: ['Таблица — products, столбцы — product и price.', '<code>SELECT product, price FROM products;</code>'], why: noComma, ok: 'Каталог готов. Порядок столбцов совпадает с порядком в SELECT.' },
+    { id: 'clients', title: 'Клиенты', brief: 'Отделу доставки нужен список клиентов: <b>имя и город</b> из таблицы <code class="i">customers</code>.', need: 'Ожидается: 11 строк × 2 столбца', solution: 'SELECT name, city FROM customers', hints: ['Имя клиента в таблице customers хранится в столбце name.', '<code>SELECT name, city FROM customers;</code>'], why: (q, r) => noComma(q) ?? (r.columns.map((c) => c.toLowerCase()).includes('customer') ? 'В таблице customers имя хранится в столбце <code>name</code>. Столбец customer — в таблице orders.' : null), ok: 'Список клиентов готов — в нём обе «Асель Б.» (урок 1.5): по одному имени их не различить.' },
+    { id: 'recon', title: 'Сверка', brief: 'Бухгалтерии для сверки нужны <b>номер заказа, дата и сумма</b> — именно в таком порядке — для всех заказов.', need: 'Ожидается: 10 строк × 3 столбца: order_id, order_date, amount', solution: 'SELECT order_id, order_date, amount FROM orders', hints: ['Таблица — orders. Порядок столбцов важен.', '<code>SELECT order_id, order_date, amount FROM orders;</code>'], why: noComma, ok: 'Готово. Бухгалтерия получит столбцы ровно в том порядке, в каком просила.' },
+  ], ['SELECT', '*', 'FROM', ',', 'orders', 'customers', 'products', 'product', 'price', 'name', 'city', 'order_id', 'order_date', 'amount', ';'], (n) => L.goal(4, n, 3));
+  L.goal(4, 0, 3);
+
+  /* ---------- шаг 5 ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что делает часть <code class="i">FROM</code>?', o: ['Выбирает столбцы', 'Указывает таблицу, из которой брать данные', 'Сортирует строки', 'Фильтрует строки'], a: 1,
+      e: 'FROM — откуда. SELECT — что показать. Фильтровать строки будет WHERE (следующий урок).' },
+    { q: 'Что вернёт <code class="i">SELECT * FROM products;</code>?', o: ['Только названия товаров', 'Все столбцы и все строки таблицы products', 'Количество товаров', 'Ошибку'], a: 1,
+      e: 'Звёздочка — все столбцы. Ограничений на строки нет — значит, все строки.' },
+    { q: 'В запросе <code class="i">SELECT product price FROM products</code> пропущена запятая. Что произойдёт?', o: ['Ошибка', 'Один столбец с названиями, но с заголовком price', 'Два столбца', 'Пустой результат'], a: 1,
+      e: 'Без запятой второе слово становится псевдонимом первого столбца. Ошибки нет — поэтому такую опечатку легко не заметить.' },
+    { q: 'Почему в отчётах лучше перечислять столбцы, а не писать <code class="i">*</code>?', o: ['Звёздочка не работает в PostgreSQL', 'Запрос быстрее и понятнее, а результат не изменится, если в таблицу добавят новые столбцы', 'Так короче', 'Разницы нет'], a: 1,
+      e: 'Явный список — это и скорость, и стабильность: отчёт не «поедет», когда в таблице появятся новые столбцы.' },
+  ], {
+    lessonId: '3.1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>База данных</b>Набор связанных таблиц, одна правда для всей компании.</div><div><b>SELECT</b>Что показать: * или список через запятую.</div><div><b>FROM</b>Из какой таблицы.</div><div><b>Опечатка-ловушка</b>Без запятой — псевдоним, а не второй столбец.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l31-q{margin:0;font:15px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l31-q .kw{color:#8fb0ff;font-weight:700}
+ .l31-cap{margin-top:14px;font-size:14px;color:#c6d3ff}
+ .l31-shown{margin-top:14px;max-width:760px}
+ .l31-sb{margin-top:18px;max-width:760px}
+</style>

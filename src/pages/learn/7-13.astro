@@ -1,0 +1,123 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['SQL из Python', 'Один ответ — два пути', 'Подключение к рабочей базе', 'Посчитайте в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="7.13" steps={steps} minutes={30}
+  lead="В работе аналитика SQL и pandas — не соперники, а этапы: SQL достаёт и сворачивает данные прямо в базе, где их миллионы строк, а pandas принимает результат и делает то, что в SQL неудобно, — сложные преобразования, графики, статистику. Этот урок соединяет разделы 3–4 и 7: запрос из ноутбука, результат — сразу DataFrame.">
+ <Fragment slot="card">
+  <pre class="l713-q">res = pd.read_sql_query(<span class="s">"""
+  SELECT city, SUM(amount) AS revenue
+  FROM orders WHERE status &lt;&gt; 'Отменён'
+  GROUP BY city"""</span>, con)</pre>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="SQL из Python" title="read_sql_query: запрос → DataFrame" goal="посмотрите два примера" next="один ответ — два пути">
+  <div slot="intro" class="prose">
+   <p>Модуль <code class="i">sqlite3</code> встроен в Python. Чтобы потренироваться без сервера, CSV загружают во временную базу SQLite в памяти (<code class="i">to_sql</code>) и пишут к ней обычный SQL. <code class="i">pd.read_sql_query(запрос, соединение)</code> возвращает DataFrame. Длинный запрос удобно писать в тройных кавычках — переносы строк сохраняются.</p>
+   <div id="note"></div>
+  </div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Один ответ — два пути" title="Где удобнее считать" goal="посмотрите пример и разберите случаи" next="подключение к рабочей базе">
+  <div slot="intro" class="prose">
+   <p>Один и тот же итог можно получить SQL-запросом и groupby — и результаты совпадут до значения. Выбор — по удобству и объёму. Правило большого пальца: <b>фильтровать и сворачивать — в базе</b> (не тащить миллион строк в ноутбук), <b>анализировать и рисовать — в pandas</b>.</p>
+  </div>
+  <div id="d2" style="margin-top:18px"></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Подключение к рабочей базе" title="Параметры и пароли" goal="посмотрите пример и отметьте верное" next="посчитайте в Colab">
+  <div slot="intro" class="prose">
+   <p>Значения в запрос подставляют <b>параметрами</b> (<code class="i">?</code> в SQLite, <code class="i">%(name)s</code> в PostgreSQL), а не склеивают строку: так запрос не сломается на кавычке в названии, и его нельзя подменить (SQL-инъекция).</p>
+   <p>К рабочему PostgreSQL подключаются через библиотеку SQLAlchemy: <code class="i">create_engine("postgresql+psycopg://…")</code>. <b>Логин и пароль никогда не пишут в ноутбук</b> — их берут из переменных окружения или менеджера секретов (в Colab — раздел «Секреты»). Ноутбук отправляют коллегам и в GitHub, а пароль в нём увидят все.</p>
+  </div>
+  <div id="d3" style="margin-top:18px"></div>
+  <div class="pyblk"><p class="pycap">Как выглядит подключение к PostgreSQL (здесь не выполняется — нужен сервер и доступ)</p><div id="pgcode"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Посчитайте в Colab" title="HAVING из ноутбука" goal="получите число в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose"><p>Загрузите заказы в SQLite и одним SQL-запросом найдите, сколько клиентов сделали 4 и более заказов за месяц (все статусы).</p></div>
+  <div id="colab" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, pyCodeBlock, SITE } from '../../lib/pycode';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'to', l: 'to_sql и первый запрос', id: '7.13-tosql', say: '120 заказов на 3 545 400 ₸ — те же числа, что в pandas.' },
+    { k: 'q', l: 'GROUP BY из ноутбука', id: '7.13-query', say: 'Результат запроса — DataFrame: с ним сразу можно работать дальше.' },
+  ], (n) => L.goal(1, n, 2));
+  L.goal(1, 0, 2);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, s2 + (c2 ? 1 : 0), 2);
+  pyDemo($('d2'), [{ k: 'same', l: 'SQL против groupby', id: '7.13-same', say: 'True: обе таблицы совпали полностью — значения, столбцы и порядок.' }], (n) => { s2 = n; g2(); });
+  classify($('cls'), {
+    lessonId: '7.13', exId: 'where', label: 'Где удобнее', options: [{ v: 'sql', l: 'В базе (SQL)' }, { v: 'pd', l: 'В pandas' }],
+    items: [
+      { q: 'Выручка по дням за год из таблицы на 50 млн строк', a: 'sql', why: { pd: 'Тащить 50 млн строк в ноутбук долго и может не хватить памяти.' }, ok: 'Свернуть в базе — в ноутбук придёт 365 строк.' },
+      { q: 'Построить графики и скользящее среднее по этим 365 дням', a: 'pd', why: { sql: 'Возможно, но графики в SQL не строят, а pandas делает это за строку.' }, ok: 'Анализ и визуализация — в pandas.' },
+      { q: 'Отобрать заказы одного города за неделю', a: 'sql', why: { pd: 'Фильтр выгоднее сделать там, где лежат данные.' }, ok: 'WHERE в запросе.' },
+      { q: 'Разбить суммы на интервалы pd.cut и сравнить ящиками', a: 'pd', why: { sql: 'В SQL понадобится громоздкий CASE и никаких ящиков.' }, ok: 'Удобнее в pandas.' },
+    ],
+    success: 'Свернуть в базе, проанализировать в pandas.',
+    onSolved: () => { c2 = true; g2(); },
+  });
+  g2();
+  let s3 = 0, c3 = false; const g3 = () => L.goal(3, s3 + (c3 ? 1 : 0), 2);
+  pyDemo($('d3'), [{ k: 'par', l: 'Параметр ?', id: '7.13-params', say: 'Значение города передано отдельно от текста запроса.' }], (n) => { s3 = n; g3(); });
+  $('pgcode').innerHTML = pyCodeBlock('import os\nimport pandas as pd\nfrom sqlalchemy import create_engine\n\n# пароль — из секретов, а не в коде\nurl = os.environ["DB_URL"]   # postgresql+psycopg://user:***@host:5432/shop\nengine = create_engine(url)\n\ndf = pd.read_sql_query(\n    "SELECT city, SUM(amount) AS revenue FROM orders WHERE order_date >= %(start)s GROUP BY city",\n    engine, params={"start": "2026-11-01"},\n)');
+  pickMany($('pick'), {
+    lessonId: '7.13', exId: 'safe', seed: 3,
+    items: [
+      { q: 'Пароль к базе берут из переменной окружения или раздела «Секреты»', correct: true, why: 'Код и ноутбуки пересылают — пароль в них утечёт.' },
+      { q: 'Можно написать пароль прямо в ячейку, если ноутбук «только для себя»', correct: false, why: 'Ноутбуки быстро оказываются у коллег и в GitHub. Привычка важнее случая.' },
+      { q: 'Значения подставляют параметрами, а не склейкой строк', correct: true, why: 'Это защищает от ошибок с кавычками и от SQL-инъекций.' },
+      { q: 'Для анализа обычно хватает прав только на чтение', correct: true, why: 'Минимальные права — правило безопасности (урок 1.8).' },
+    ],
+    success: 'Безопасная работа с базой — такая же часть профессии, как запросы.',
+    onSolved: () => { c3 = true; g3(); },
+  });
+  g3();
+
+  colabTask($('colab'), {
+    lessonId: '7.13', exId: 'having', title: 'Задание: клиенты с 4+ заказами', label: 'Клиентов:', answer: 6,
+    starter: `import sqlite3\nimport pandas as pd\n\ncon = sqlite3.connect(":memory:")\npd.read_csv("${SITE}/files/orders_month.csv").to_sql("orders", con, index=False)\n\nq = """\nSELECT customer_id, COUNT(*) AS n\nFROM orders\nGROUP BY customer_id\nHAVING ...\n"""\nres = pd.read_sql_query(q, con)\nprint(len(res))\nres`,
+    wrong: [{ v: 57, msg: 'Это все клиенты. Добавьте условие HAVING COUNT(*) >= 4.' }],
+    success: '6 клиентов — как в уроке 7.4 через groupby. SQL и pandas дали один ответ.', onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  mountQuiz($('quiz'), [
+    { q: 'Что возвращает pd.read_sql_query?', o: ['Текст', 'DataFrame', 'Список', 'Ничего'], a: 1,
+      e: 'Результат запроса сразу становится таблицей pandas.' },
+    { q: 'Где лучше свернуть 50 млн строк до итогов по дням?', o: ['В pandas', 'В базе SQL-запросом', 'В Google Sheets', 'Не важно'], a: 1,
+      e: 'В ноутбук должен прийти небольшой результат.' },
+    { q: 'Как передать город в запрос безопасно?', o: ['f"WHERE city = \'{city}\'"', 'Параметром: WHERE city = ? и params=(city,)', 'Через + строк', 'Никак'], a: 1, code: true,
+      e: 'Параметры защищают от кавычек и SQL-инъекций.' },
+    { q: 'Где хранить пароль к рабочей базе?', o: ['В ячейке ноутбука', 'В переменных окружения или секретах', 'В названии файла', 'В комментарии'], a: 1,
+      e: 'Ноутбук пересылают — пароль в нём перестаёт быть секретом.' },
+  ], {
+    lessonId: '7.13', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Запрос</b>pd.read_sql_query(sql, con) → DataFrame.</div><div><b>Разделение</b>Свернуть в базе, анализировать в pandas.</div><div><b>Параметры</b>?, %(name)s — не склейка строк.</div><div><b>Секреты</b>Пароли — не в ноутбуке.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l713-q{margin:0;font:13px/1.7 "JetBrains Mono",monospace;color:#dfe6ff;white-space:pre}
+ .l713-q .s{color:#7fe3b0}
+</style>

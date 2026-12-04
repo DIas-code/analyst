@@ -1,0 +1,118 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Три цифры выручки', 'Карточка метрики', 'Комментарии в запросе', 'Практика', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="11.4" steps={steps} minutes={30}
+  lead="Финансы говорят, что выручка за ноябрь одна, маркетинг — что другая, аналитик — что третья. Все правы: каждый считает по-своему. Чтобы спорили о бизнесе, а не о цифрах, метрики описывают в карточках: что именно считаем, по каким таблицам, с какими фильтрами, кто отвечает. А сами запросы снабжают комментариями, объясняющими «почему», а не «что».">
+ <Fragment slot="card">
+  <dl class="l114-hc"><dt>Метрика</dt><dd>Выручка месяца</dd><dt>Определение</dt><dd>Сумма заказов без отменённых</dd><dt>Владелец</dt><dd>Финансовый отдел</dd></dl>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Три цифры выручки" title="Один вопрос — три ответа" goal="посмотрите три запроса" next="карточка метрики">
+  <div slot="intro" class="prose"><p>Выручка ноября по таблицам orders (1–15 ноября) и orders_late (16–30 ноября). Три аналитика, три фильтра.</p></div>
+  <div id="d1" style="margin-top:18px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Карточка метрики" title="Что записать о метрике" goal="сопоставьте поля карточки" next="комментарии в запросе">
+  <div slot="intro" class="prose"><p>Карточки хранят в одном месте — вики компании, README репозитория или словаре данных BI-системы. Ссылку на карточку дают под каждым графиком дашборда.</p></div>
+  <div class="panel" style="margin-top:18px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Комментарии в запросе" title="Объяснять «почему», а не «что»" goal="отметьте полезные комментарии" next="практика">
+  <pre class="sql" id="q3"></pre>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Практика" title="Посчитайте по карточке" goal="решите два задания" next="проверка">
+  <div slot="intro" class="prose">
+   <dl class="l114-card"><dt>Метрика</dt><dd>Выручка месяца</dd><dt>Определение</dt><dd>Сумма amount всех заказов месяца, кроме отменённых (status = 'Отменён'). «В пути» входит: оплата уже получена.</dd><dt>Источник</dt><dd>orders + orders_late (ноябрь)</dd><dt>Метрика 2</dt><dd>Доля отмен = отменённые заказы / все заказы × 100, по числу заказов</dd></dl>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+  const U = 'SELECT amount, status FROM orders\n  UNION ALL\n  SELECT amount, status FROM orders_late';
+  demo($('d1'), [
+    { k: 'all', l: 'Аналитик 1: все заказы', q: `SELECT SUM(amount) AS revenue\nFROM (\n  ${U}\n) AS nov;`, say: () => 'Все заказы, включая отменённые. Самая большая цифра — и завышенная: за отменённые деньги вернули.' },
+    { k: 'nocancel', l: 'Аналитик 2: без отменённых', q: `SELECT SUM(amount) AS revenue\nFROM (\n  ${U}\n) AS nov\nWHERE status <> 'Отменён';`, say: () => 'Без отменённых — так считают финансы: деньги получены.' },
+    { k: 'deliv', l: 'Аналитик 3: только доставленные', q: `SELECT SUM(amount) AS revenue\nFROM (\n  ${U}\n) AS nov\nWHERE status = 'Доставлен';`, say: () => 'Только доставленные — заказы «в пути» выпали. Такая цифра вырастет задним числом, когда заказы доставят.' },
+  ], (k) => L.goal(1, k, 3));
+  L.goal(1, 0, 3);
+
+  const O = [{ v: 'def', l: 'Определение' }, { v: 'src', l: 'Источник' }, { v: 'filt', l: 'Фильтры и исключения' }, { v: 'owner', l: 'Владелец' }, { v: 'upd', l: 'Обновление' }, { v: 'warn', l: 'Оговорки' }];
+  const W = Object.fromEntries(O.map((o) => [o.v, 'Это другое поле карточки.'])) as Record<string, string>;
+  classify($('cls'), {
+    lessonId: '11.4', exId: 'card', label: 'Поле', options: O,
+    items: [
+      { q: 'Сумма оплаченных заказов месяца, ₸', a: 'def', why: W, ok: 'Словами, без SQL.' },
+      { q: 'Таблицы orders и orders_late', a: 'src', why: W, ok: 'Откуда берём.' },
+      { q: 'Без отменённых; тестовые заказы сотрудников исключены', a: 'filt', why: W, ok: 'Что не входит — главное место расхождений.' },
+      { q: 'Финансовый отдел, вопросы — аналитику продаж', a: 'owner', why: W, ok: 'Кто решает спор об определении.' },
+      { q: 'Ежедневно в 06:00, данные за вчера', a: 'upd', why: W, ok: 'Почему «сегодня» ещё нет в отчёте (урок 11.8).' },
+      { q: 'Возвраты после доставки не вычитаются', a: 'warn', why: W, ok: 'Известные ограничения.' },
+    ],
+    success: 'Карточка отвечает на все вопросы о цифре до того, как их зададут.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  $('q3').textContent = `-- Выручка ноября по карточке «Выручка месяца» (вики: метрики/выручка)\n-- 1–15 и 16–30 ноября лежат в разных таблицах — объединяем\nSELECT SUM(amount) AS revenue        -- считаем сумму\nFROM (\n  ${U}\n) AS nov\n-- «В пути» оставляем: оплата уже получена (решение финансов, 03.11)\nWHERE status <> 'Отменён';            -- WHERE фильтрует строки`;
+  pickMany($('pick'), {
+    lessonId: '11.4', exId: 'comments', seed: 3,
+    items: [
+      { q: 'Ссылка на карточку метрики в первой строке', correct: true, why: 'Связь запроса с определением.' },
+      { q: '«1–15 и 16–30 ноября лежат в разных таблицах»', correct: true, why: 'Объясняет, зачем UNION ALL — это неочевидно.' },
+      { q: '«считаем сумму»', correct: false, why: 'Повторяет код: SUM и так значит сумму.' },
+      { q: '«В пути» оставляем: решение финансов, 03.11', correct: true, why: 'Почему именно так и кто решил.' },
+      { q: '«WHERE фильтрует строки»', correct: false, why: 'Учебник, а не документация.' },
+    ],
+    success: 'Комментарий объясняет почему; что делает код — видно из кода.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), '11.4', [
+    { id: 'rev', title: 'Выручка ноября по карточке', brief: 'Одно число <code class="i">revenue</code> по определению карточки. Добавьте комментарий со ссылкой на определение — сайт его не проверяет, но это привычка.', need: 'Ожидается: 1 строка × 1 столбец: revenue', solution: `SELECT SUM(amount) AS revenue FROM (${U.replace(/\n\s*/g, ' ')}) AS nov WHERE status <> 'Отменён'`,
+      hints: ['UNION ALL двух таблиц в подзапросе (урок 4.8), затем WHERE status <> \'Отменён\'.'], why: col('revenue'), ok: 'Совпало с определением финансов.' },
+    { id: 'cancel', title: 'Доля отмен в ноябре', brief: 'Доля отменённых заказов по числу заказов, % с одним знаком — <code class="i">cancel_pct</code>.', need: 'Ожидается: 1 строка × 1 столбец: cancel_pct', solution: `SELECT ROUND(100.0 * SUM(CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END) / COUNT(*), 1) AS cancel_pct FROM (${U.replace(/\n\s*/g, ' ')}) AS nov`,
+      hints: ['SUM(CASE WHEN … THEN 1 ELSE 0 END) / COUNT(*) — урок 4.1.'], why: col('cancel_pct'), ok: 'Доля по числу заказов, как в карточке.' },
+  ], ['SELECT', 'FROM', 'orders', 'orders_late', 'UNION ALL', 'WHERE', 'SUM', 'COUNT', 'ROUND', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', '100.0', '(', ')', '*', '/', 'AS', '=', '<>', "'Отменён'", '--', ',', ';'], (k) => L.goal(4, k, 2));
+  L.goal(4, 0, 2);
+
+  mountQuiz($('quiz'), [
+    { q: 'Почему у отделов разные цифры выручки?', o: ['Кто-то ошибся', 'Разные определения: с отменами или без, по дате заказа или оплаты', 'Разные базы', 'Так всегда'], a: 1,
+      e: 'Карточка метрики договаривается об одном определении.' },
+    { q: 'Что важнее всего в карточке метрики?', o: ['Красивое название', 'Определение и фильтры: что входит и что нет', 'Цвет на графике', 'Дата создания'], a: 1,
+      e: 'Исключения — главный источник расхождений.' },
+    { q: 'Какой комментарий в SQL полезен?', o: ['«-- выбираем столбцы»', '«-- тестовые заказы сотрудников исключены по просьбе финансов»', '«-- конец запроса»', 'Никакой'], a: 1,
+      e: 'Почему, а не что.' },
+    { q: 'Кто решает спор об определении метрики?', o: ['Аналитик', 'Владелец метрики, указанный в карточке', 'Тот, кто громче', 'Никто'], a: 1,
+      e: 'Аналитик предлагает и документирует.' },
+  ], {
+    lessonId: '11.4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Карточка</b>Определение, источник, фильтры, владелец, обновление, оговорки.</div><div><b>Расхождения</b>Обычно — в фильтрах.</div><div><b>Комментарии</b>Почему, а не что.</div><div><b>Ссылка</b>Под графиком — на карточку.</div>`,
+  });
+</script>
+
+<style is:global>
+ .l114-hc{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;color:#dfe6ff}
+ .l114-hc dt{font-size:12px;color:#98a6d6}.l114-hc dd{margin:0;color:#fff}
+ .l114-card{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:12px 14px;border-radius:12px;background:var(--zone);margin:0}
+ .l114-card dt{font-size:13px;color:var(--mute)}.l114-card dd{margin:0}
+</style>
