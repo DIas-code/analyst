@@ -1,4 +1,123 @@
 {
+ "10.4/w-n": {
+  "out": "group,count\nB,8051\nA,7949",
+  "mistakes": []
+ },
+ "10.4/w-conv": {
+  "out": "group,converted\nA,10.01\nB,11.19",
+  "mistakes": []
+ },
+ "10.4/w-arpu": {
+  "out": "group,revenue\nA,1500.0\nB,1684.0",
+  "mistakes": []
+ },
+ "10.4/w-aov": {
+  "out": "group,revenue\nA,14979.0\nB,15046.0",
+  "mistakes": [
+   {
+    "out": "group,revenue\nA,1500.0\nB,1684.0",
+    "msg": "Это выручка на всех пользователей, с нулями. Средний чек считают только по покупателям."
+   }
+  ]
+ },
+ "10.4/f-pooled": {
+  "out": "0.1061",
+  "mistakes": []
+ },
+ "10.4/f-se": {
+  "out": "0.00487",
+  "mistakes": []
+ },
+ "10.4/f-z": {
+  "out": "2.42",
+  "mistakes": []
+ },
+ "10.4/f-p": {
+  "out": "0.0156",
+  "mistakes": []
+ },
+ "10.4/f-welch": {
+  "out": "2.17",
+  "mistakes": []
+ },
+ "10.4/a-uplift": {
+  "out": "11.8",
+  "mistakes": [
+   {
+    "out": "1.2",
+    "msg": "Это разница в процентных пунктах, а вопрос — про относительный прирост."
+   }
+  ]
+ },
+ "10.4/a-bug-se": {
+  "out": "1.59",
+  "mistakes": []
+ },
+ "10.4/a-daily": {
+  "out": "day,A,B\n1,9.2,9.5\n2,10.6,12.3\n3,10.5,9.3\n4,8.3,10.3\n5,10.5,11.4\n6,7.8,10.8\n7,11.7,12.3\n8,10.8,10.8\n9,9.8,11.6\n10,9.4,11.4\n11,10.0,11.2\n12,10.8,11.7\n13,11.5,11.6\n14,9.4,12.5",
+  "mistakes": []
+ },
+ "10.4/m-decomp": {
+  "out": "group,conv,aov,arpu\nA,10.01,14979.0,1500.0\nB,11.19,15046.0,1684.0",
+  "mistakes": []
+ },
+ "10.4/r-agg": {
+  "out": "group,users,buyers,revenue\nA,7949,796,11923100\nB,8051,901,13556600",
+  "mistakes": []
+ },
+ "10.5/w-diff": {
+  "out": "1.18",
+  "mistakes": []
+ },
+ "10.5/w-se": {
+  "out": "0.00487",
+  "mistakes": []
+ },
+ "10.5/w-low": {
+  "out": "0.22",
+  "mistakes": []
+ },
+ "10.5/w-high": {
+  "out": "2.13",
+  "mistakes": []
+ },
+ "10.5/f-90": {
+  "out": "0.38",
+  "mistakes": []
+ },
+ "10.5/f-rel": {
+  "out": "key,value\nlow,2.2\nhigh,21.3",
+  "mistakes": []
+ },
+ "10.5/f-arpu": {
+  "out": "18",
+  "mistakes": []
+ },
+ "10.5/a-money": {
+  "out": "4023438",
+  "mistakes": [
+   {
+    "out": "402343827",
+    "msg": "Граница в п.п. умножена ещё раз на трафик: результат в 100 раз больше. Для расчёта людей берите долю."
+   }
+  ]
+ },
+ "10.5/a-threshold": {
+  "out": "False",
+  "mistakes": []
+ },
+ "10.5/a-bug-units": {
+  "out": "1.98",
+  "mistakes": []
+ },
+ "10.5/m-weeks": {
+  "out": "week,diff\n1,1.08\n2,1.29",
+  "mistakes": []
+ },
+ "10.5/r-ci-one": {
+  "out": "key,value\nlow,9.35\nhigh,10.67",
+  "mistakes": []
+ },
  "6.1/w-sum": {
   "out": "73600",
   "mistakes": []

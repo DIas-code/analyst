@@ -42,7 +42,14 @@ import { BANK as PY_6_2 } from './py-6-2';
 import { BANK as PY_6_3 } from './py-6-3';
 import { BANK as PY_6_8 } from './py-6-8';
 import { BANK as PY_6_9 } from './py-6-9';
+import { BANK as SQL_9_2 } from './sql-9-2';
+import { BANK as SQL_9_3 } from './sql-9-3';
+import { BANK as SQL_9_4 } from './sql-9-4';
+import { BANK as SQL_9_5 } from './sql-9-5';
+import { BANK as SQL_9_6 } from './sql-9-6';
+import { BANK as PY_10_4 } from './py-10-4';
+import { BANK as PY_10_5 } from './py-10-5';
 
-export const BANKS: (SqlBank | PyBank)[] = [SQL_3_1, SQL_3_3, SQL_3_4, SQL_3_5, SQL_3_6, SQL_3_7, SQL_3_8, SQL_3_9, SQL_3_10, SQL_3_11, SQL_3_12, SQL_4_1, SQL_4_2, SQL_4_3, SQL_4_4, SQL_4_5, SQL_4_6, SQL_4_7, SQL_4_8, SQL_4_9, PY_6_1, PY_6_2, PY_6_3, PY_6_4, PY_6_5, PY_6_6, PY_6_7, PY_6_8, PY_6_9, PY_7_1, PY_7_2, PY_7_3, PY_7_4, PY_7_5, PY_7_6, PY_7_7, PY_7_8, PY_7_9, PY_7_10, PY_7_11, PY_7_12, PY_7_13];
+export const BANKS: (SqlBank | PyBank)[] = [SQL_3_1, SQL_3_3, SQL_3_4, SQL_3_5, SQL_3_6, SQL_3_7, SQL_3_8, SQL_3_9, SQL_3_10, SQL_3_11, SQL_3_12, SQL_4_1, SQL_4_2, SQL_4_3, SQL_4_4, SQL_4_5, SQL_4_6, SQL_4_7, SQL_4_8, SQL_4_9, SQL_9_2, SQL_9_3, SQL_9_4, SQL_9_5, SQL_9_6, PY_6_1, PY_6_2, PY_6_3, PY_6_4, PY_6_5, PY_6_6, PY_6_7, PY_6_8, PY_6_9, PY_7_1, PY_7_2, PY_7_3, PY_7_4, PY_7_5, PY_7_6, PY_7_7, PY_7_8, PY_7_9, PY_7_10, PY_7_11, PY_7_12, PY_7_13, PY_10_4, PY_10_5];
 export const bankByLesson = new Map(BANKS.map((b) => [b.lesson, b]));
 export const practiceHref = (lesson: string) => `/practice/${lesson.replace('.', '-')}/`;
