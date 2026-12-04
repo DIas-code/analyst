@@ -1050,3 +1050,396 @@ OK   Tab /learn/2-3/: достижимы 16/16
 ошибок на страницах нет
 ## tools/e2e.mjs
 {"fin":"Урок пройден","pct":"5 из 5 шагов","badge":"✓ пройден","next":"Чем занимается аналитик данных","sec":"пройдено 1 из 8","errs":[]}
+## tools/test-414.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/4-14/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/4-14/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-414.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/4-14/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-51.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-1/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-1/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-51.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-1/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-510.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-10/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-10/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-510.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-10/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-511.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-11/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-11/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-511.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-11/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-12/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-12/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-512.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-12/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-513.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-13/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-13/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-513.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-13/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-52.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-2/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-2/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-52.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-2/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-53.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-3/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-3/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-53.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-3/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-54.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-4/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-4/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-54.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-4/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-55.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-5/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-5/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-55.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-5/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-56.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-6/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-6/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-56.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-6/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-57.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-7/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-7/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-57.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-7/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-58.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-8/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-8/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-58.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-8/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/test-59.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/5-9/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/5-9/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\test-59.mjs:10:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/5-9/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-210.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-10/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-10/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-210.mjs:12:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-10/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-211.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-11/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-11/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-211.mjs:14:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-11/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-24.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-4/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-4/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-24.mjs:16:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-4/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-25.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-5/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-5/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-25.mjs:14:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-5/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-26.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-6/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-6/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-26.mjs:14:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-6/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-27.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-7/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-7/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-27.mjs:17:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-7/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-28.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-8/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-8/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-28.mjs:21:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-8/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-29.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-9/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-9/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-29.mjs:16:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-9/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/kbd-sheets.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4399/learn/2-1/
+Call log:
+[2m  - navigating to "http://127.0.0.1:4399/learn/2-1/", waiting until "load"[22m
+
+    at C:\Users\Dias\Desktop\Data Analysis course\tools\kbd-sheets.mjs:42:9 {
+  log: [
+    '  - navigating to "http://127.0.0.1:4399/learn/2-1/", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.15.0
+## tools/e2e.mjs
+{"fin":"Урок пройден","pct":"5 из 5 шагов","badge":"✓ пройден","next":"Чем занимается аналитик данных","sec":"пройдено 1 из 8","errs":[]}

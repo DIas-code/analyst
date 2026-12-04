@@ -17,3 +17,6 @@ Thumbs.db
 
 # кэш Python
 __pycache__/
+
+# рабочий файл скрипта проверки практики
+tools/.practice-jobs.json

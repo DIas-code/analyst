@@ -75,7 +75,9 @@ export function setEx(lessonId: string, exId: string, patch: Partial<ExState>) {
 }
 
 export function exportJSON(): string {
-  return JSON.stringify({ ...load(), exportedAt: new Date().toISOString() }, null, 2);
+  let practice: unknown = undefined;   // черновики и статусы практики (da-practice-v1) — отдельный ключ, едут в том же файле
+  try { const raw = localStorage.getItem('da-practice-v1'); practice = raw ? JSON.parse(raw) : undefined; } catch { /* нет доступа */ }
+  return JSON.stringify({ ...load(), practice, exportedAt: new Date().toISOString() }, null, 2);
 }
 
 export function importJSON(text: string): { ok: true; lessons: number } | { ok: false; error: string } {
@@ -86,6 +88,7 @@ export function importJSON(text: string): { ok: true; lessons: number } | { ok: 
   }
   cache = { v: 1, lessons: s.lessons, ex: s.ex, last: s.last };
   save();
+  if (s.practice && s.practice.v === 1 && typeof s.practice.t === 'object') { try { localStorage.setItem('da-practice-v1', JSON.stringify(s.practice)); } catch { /* нет доступа */ } }
   return { ok: true, lessons: Object.values(cache.lessons).filter((l) => l.passed).length };
 }
 

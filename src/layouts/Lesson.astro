@@ -2,6 +2,7 @@
 import Site from './Site.astro';
 import { byId, nextLesson, sectionById, sectionHref } from '../data/curriculum';
 import { plural } from '../lib/dom';
+import { bankByLesson, practiceHref } from '../data/practice/index';
 
 interface Props {
   id: string;          // номер урока из curriculum.md, например «1.3»
@@ -14,6 +15,7 @@ const l = byId.get(id);
 if (!l) throw new Error(`Урок ${id} не найден в curriculum.md`);
 const s = sectionById.get(l.sectionId)!;
 const nx = nextLesson(id);
+const bank = bankByLesson.get(id);
 const prereqs = l.prereqs.map((p) => byId.get(p)!).map((p) => ({ id: p.id, t: p.title, h: p.href }));
 ---
 <Site title={`${l.id} ${l.title} — Аналитика данных с нуля`} compact>
@@ -26,6 +28,7 @@ const prereqs = l.prereqs.map((p) => byId.get(p)!).map((p) => ({ id: p.id, t: p.
    <p class="lead" set:html={lead} />
    <div class="meta"><span>{steps.length} {plural(steps.length, 'шаг', 'шага', 'шагов')}</span><span>около {minutes} {plural(minutes, 'минуты', 'минут', 'минут')}</span><span>ошибаться можно — страница подскажет</span></div>
    <button class="start" type="button" data-go="s1">Начать урок →</button>
+   {bank && <p class="prlink"><a href={practiceHref(id)}>Практика: {bank.tasks.length} {plural(bank.tasks.length, 'задача', 'задачи', 'задач')} на самостоятельное написание кода →</a></p>}
    <p class="prevnote" id="prevNote" hidden></p>
    <p class="prevnote" id="preNote" hidden></p>
   </div>
@@ -48,6 +51,7 @@ const prereqs = l.prereqs.map((p) => byId.get(p)!).map((p) => ({ id: p.id, t: p.
     <h3 id="finishHead">Чтобы закрыть урок</h3>
     <p style="margin-top:10px" id="finishBody"></p>
     <div class="acts" id="finishActs"></div>
+    {bank && <p class="prlink" style="margin-top:14px"><a class="ghost" href={practiceHref(id)}>Закрепить навык: {bank.tasks.length} {plural(bank.tasks.length, 'задача', 'задачи', 'задач')} в практике →</a></p>}
    </div>
   </div>
  </section>
