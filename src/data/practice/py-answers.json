@@ -599,6 +599,68 @@
   "out": "category,amount\nДом,12767.0\nКниги,6164.0\nОдежда,15160.0\nЭлектроника,69044.0",
   "mistakes": []
  },
+ "7.8/w-count": {
+  "out": "2",
+  "mistakes": []
+ },
+ "7.8/w-cols": {
+  "out": "0\n0\n0\n0\n7023",
+  "mistakes": []
+ },
+ "7.8/w-dropna": {
+  "out": "123",
+  "mistakes": []
+ },
+ "7.8/w-fill": {
+  "out": "status,count\nДоставлен,102\nОтменён,14\nВ пути,7\nне указан,2",
+  "mistakes": []
+ },
+ "7.8/f-mean": {
+  "out": "16626",
+  "mistakes": [
+   {
+    "out": "972",
+    "msg": "Нули вместо пропусков превратили каждое событие в «покупку на 0» — средняя упала в 17 раз."
+   }
+  ]
+ },
+ "7.8/f-count": {
+  "out": "436",
+  "mistakes": []
+ },
+ "7.8/f-byevent": {
+  "out": "event,amount\nadd_to_cart,100.0\npurchase,0.0\nview_item,100.0\nvisit,100.0",
+  "mistakes": []
+ },
+ "7.8/f-rating": {
+  "out": "4.25",
+  "mistakes": [
+   {
+    "out": "2.12",
+    "msg": "Ноль вместо пропуска — это «худшая оценка», а не «нет оценки». Средняя занижена вдвое."
+   }
+  ]
+ },
+ "7.8/a-rated-share": {
+  "out": "city,rating\nАлматы,66.7\nАстана,0.0\nКараганда,100.0\nШымкент,50.0",
+  "mistakes": []
+ },
+ "7.8/a-revenue": {
+  "out": "33500",
+  "mistakes": []
+ },
+ "7.8/a-bug-dropna": {
+  "out": "519",
+  "mistakes": []
+ },
+ "7.8/m-fill-gb": {
+  "out": "status,amount\nВ пути,386400\nДоставлен,3059500\nОтменён,476700\nне указан,33500",
+  "mistakes": []
+ },
+ "7.8/r-merge": {
+  "out": "36",
+  "mistakes": []
+ },
  "7.9/w-dups": {
   "out": "4",
   "mistakes": []
