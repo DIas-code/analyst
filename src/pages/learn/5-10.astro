@@ -93,12 +93,13 @@ const T = steps.length;
     }
     return out;
   };
-  const OBS = 1.5;
+  const OBS = 1.5; let runs = 0; const pLog: string[] = [];
   $('shuffle').addEventListener('click', () => {
-    const d = perm(1000, 115, 2000, 4242);
+    runs++; const d = perm(1000, 115, 2000, 4242 + runs * 7919);   // каждый запуск — новые перемешивания
     const p = d.filter((x) => Math.abs(x) >= OBS - 1e-9).length / d.length;
     $('h2').innerHTML = histSVG({ values: d, width: 0.2, from: -3.2, xmax: 3.2, unit: 'разница конверсий при перемешивании, п.п.', fmt: (v) => nf(Math.round(v * 10) / 10), highlight: (b) => b.to > OBS + 1e-9 || b.from < -OBS + 1e-9, marks: [{ x: OBS, label: 'наша +1,5', color: 'var(--bad)' }, { x: -OBS, label: '−1,5', color: 'var(--bad)', dash: true }] });
-    $('pOut').innerHTML = `<div><span>перемешиваний</span><b>2 000</b></div><div><span>разница ≥ 1,5 п.п. по модулю</span><b>${nf(Math.round(p * 2000))}</b></div><div><span>p-value</span><b>${nf(Math.round(p * 1000) / 1000)}</b></div><div><span>вывод при α = 0,05</span><b>${p < 0.05 ? 'значимо' : 'не значимо'}</b></div>`;
+    $('pOut').innerHTML = `<div><span>перемешиваний</span><b>2 000</b></div><div><span>разница ≥ 1,5 п.п. по модулю</span><b>${nf(Math.round(p * 2000))}</b></div><div><span>p-value</span><b>${nf(Math.round(p * 1000) / 1000)}</b></div><div><span>вывод при α = 0,05</span><b>${p < 0.05 ? 'значимо' : 'не значимо'}</b></div>`
+      + `<p class="mute" style="grid-column:1/-1;margin:0">Запуск ${runs}. p-value по запускам: ${(pLog.push(nf(Math.round(p * 1000) / 1000)), pLog.join(' · '))}. Новые 2 000 перемешиваний дают немного другое число — это тоже случайность, но вывод не меняется.</p>`;
     L.goal(2, 1, 1);
   });
   L.goal(2, 0, 1);
@@ -112,7 +113,7 @@ const T = steps.length;
     if (ni < 0) return;
     const r = ztest(NS[ni]); const f1 = (v: number) => nf(Math.round(v * 10) / 10).replace('-', '−');
     $('nOut').innerHTML = `<div><span>p-value</span><b>${r.p < 0.001 ? '&lt; 0,001' : nf(Math.round(r.p * 1000) / 1000)}</b></div><div><span>95%-й интервал разницы</span><b>${f1(r.ci[0])} … +${f1(r.ci[1])} п.п.</b></div><div><span>при α = 0,05</span><b>${r.p < 0.05 ? 'значимо' : 'не значимо'}</b></div>`;
-    $('say3').textContent = ni === 0 ? 'Интервал разницы включает 0: данных недостаточно, чтобы отличить эффект от случайности. Это не значит, что эффекта нет. (Перемешивание в шаге 2 дало около 0,19, формула — 0,15: способы немного различаются, вывод один.)' : 'Интервал разницы целиком выше 0, p-value мал. Тот же эффект стал различим, потому что данных в 5 раз больше.';
+    $('say3').textContent = ni === 0 ? 'Интервал разницы включает 0: данных недостаточно, чтобы отличить эффект от случайности. Это не значит, что эффекта нет. (Перемешивание в шаге 2 дало около 0,18–0,19, формула — 0,15. Причины: перемешивание считает по точному дискретному числу покупок и включает разницы, равные наблюдаемой; z-тест приближает это распределение гладкой нормальной кривой. При таких малых числах покупок приближение грубее — но вывод при α = 0,05 одинаковый.)' : 'Интервал разницы целиком выше 0, p-value мал. Тот же эффект стал различим, потому что данных в 5 раз больше.';
     if (f) $('nc').querySelector<HTMLElement>(`[data-i="${ni}"]`)!.focus();
   };
   const pickN = (i: number, f = false) => { ni = i; seenN.add(i); drawN(f); L.goal(3, seenN.size, 2); };

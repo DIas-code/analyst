@@ -6,8 +6,8 @@ const T = steps.length;
 import { mean, sd, rng } from '../../lib/stats';
 import { DEC_AMOUNTS } from '../../data/stats';
 // та же выборка, что в карточке урока: lead и карточка показывают одни и те же числа
-const r0 = rng(77); const idx = new Set<number>(); while (idx.size < 100) idx.add(Math.floor(r0() * DEC_AMOUNTS.length));
-const S0 = [...idx].map((i) => DEC_AMOUNTS[i]); const M0 = mean(S0), E0 = 1.96 * sd(S0) / 10;
+const r0 = rng(77);
+const S0 = Array.from({ length: 100 }, () => DEC_AMOUNTS[Math.floor(r0() * DEC_AMOUNTS.length)]); const M0 = mean(S0), E0 = 1.96 * sd(S0) / 10;
 const r100 = (v: number) => (Math.round(v / 100) * 100).toLocaleString('ru-RU');
 ---
 <Lesson id="5.9" steps={steps} minutes={25}
@@ -34,7 +34,7 @@ const r100 = (v: number) => (Math.round(v / 100) * 100).toLocaleString('ru-RU');
 
  <Step n={2} total={T} kicker="100 интервалов" title="Что значит «95%»" goal="постройте 100 интервалов дважды" next="интервал для доли">
   <div slot="intro" class="prose">
-   <p>Построим 100 интервалов по 100 разным выборкам. Зелёная линия — истинное среднее всех 500 заказов (в жизни оно неизвестно). Интервалы, которые его не накрывают, — красные. «95%» — это про <b>метод</b>: из многих интервалов, построенных так, около 95% накрывают истину. Про один конкретный интервал мы не знаем, повезло ли.</p>
+   <p>Построим 100 интервалов по 100 разным выборкам. Зелёная линия — истинное среднее всех 500 заказов (в жизни оно неизвестно). Заказы выбираются <b>с возвращением</b> — как будто совокупность бесконечно большая, а 500 заказов задают её распределение. Если брать 100 <b>разных</b> заказов из 500 (20% совокупности), разброс средних меньше, и в формулу добавляют поправку на конечную совокупность √((N − n)/(N − 1)). В обычной работе выборка — малая доля совокупности, и поправку не нужно. Интервалы, которые его не накрывают, — красные. «95%» — это про <b>метод</b>: из многих интервалов, построенных так, около 95% накрывают истину. Про один конкретный интервал мы не знаем, повезло ли.</p>
   </div>
   <div class="panel" style="margin-top:18px">
    <div class="acts"><button class="btn" type="button" id="hundred">Построить 100 интервалов</button></div>
@@ -45,7 +45,7 @@ const r100 = (v: number) => (Math.round(v / 100) * 100).toLocaleString('ru-RU');
 
  <Step n={3} total={T} kicker="Интервал для доли" title="Конверсия, доля отмен, доля повторных" goal="подвигайте размер выборки" next="посчитайте сами">
   <div slot="intro" class="prose">
-   <p>Для доли p по n наблюдениям стандартная ошибка — √(p × (1 − p) / n), интервал — p ± 1,96 × SE. Доля отмен 10%: по 50 заказам и по 5 000 заказам это очень разные по надёжности 10%.</p>
+   <p>Для доли p по n наблюдениям стандартная ошибка — √(p × (1 − p) / n), интервал — p ± 1,96 × SE. Это <b>приближение</b> (интервал Вальда): оно хорошо работает, когда и успехов, и неуспехов хотя бы по 10. При малом n или доле близко к 0 или 1 используют точнее методы — например, интервал Уилсона (<code class="i">proportion_confint(method="wilson")</code> в statsmodels). Доля отмен 10%: по 50 заказам и по 5 000 заказам это очень разные по надёжности 10%.</p>
   </div>
   <div class="panel" style="margin-top:18px">
    <label for="nR" class="l59-lbl">Заказов в выборке: <b id="nV"></b> (доля отмен в выборке — 10%)</label>
@@ -78,7 +78,8 @@ const r100 = (v: number) => (Math.round(v / 100) * 100).toLocaleString('ru-RU');
 
   const L = createLesson();
   const POP = DEC_AMOUNTS, MU = mean(POP);
-  const draw = (r: () => number, n: number) => { const idx = new Set<number>(); while (idx.size < n) idx.add(Math.floor(r() * POP.length)); return [...idx].map((i) => POP[i]); };
+  // Выборка с возвращением: так формула SD / √n точна. Без возвращения 100 из 500 нужна поправка на конечную совокупность.
+  const draw = (r: () => number, n: number) => Array.from({ length: n }, () => POP[Math.floor(r() * POP.length)]);
   const ci = (s: number[]) => { const m = mean(s), se = sd(s) / Math.sqrt(s.length); return { m, lo: m - 1.96 * se, hi: m + 1.96 * se, se }; };
   const t = (v: number) => nf(Math.round(v / 100) * 100);
 

@@ -15,7 +15,7 @@ const T = steps.length;
    <ul>
     <li><b>CAC</b> (customer acquisition cost) = затраты на привлечение / число привлечённых.</li>
     <li><b>ARPU</b> (average revenue per user) = выручка / число пользователей за период.</li>
-    <li><b>LTV</b> (lifetime value) = прибыль, которую пользователь принесёт за всё время. Упрощённо: выручка на пользователя за срок × маржа. Считают <b>прибыль, а не выручку</b>: из выручки нужно ещё оплатить товар и доставку.</li>
+    <li><b>LTV</b> (lifetime value) = прибыль, которую пользователь принесёт за всё время. Полный LTV в данных не виден: пользователи ещё живут. Поэтому на практике считают <b>LTV за N дней</b> — накопленную маржу за первые N дней после регистрации, одинаковые для всех. Считают <b>прибыль, а не выручку</b>: из выручки нужно ещё оплатить товар и доставку.</li>
    </ul>
    <p>Маржа здесь — условные 30% (урок 9.2). Данные: <code class="i">users</code>, <code class="i">events</code> и новая таблица <code class="i">marketing</code> — затраты по каналам за сентябрь и октябрь.</p>
   </div>
@@ -27,11 +27,13 @@ const T = steps.length;
   <div id="d2" style="margin-top:18px"></div>
  </Step>
 
- <Step n={3} total={T} kicker="Окупается ли клиент" title="LTV против CAC при разной марже" goal="подвигайте маржу" next="практика">
+ <Step n={3} total={T} kicker="Окупается ли клиент" title="LTV за 30 и 60 дней против CAC" goal="сравните два горизонта и подвигайте маржу" next="практика">
   <div slot="intro" class="prose">
-   <p>Выручка на пользователя здесь — за весь наблюдаемый срок (до 29 ноября, 1–3 месяца жизни пользователя). Это нижняя оценка LTV: пользователи ещё будут покупать. Двигайте маржу и смотрите, какие каналы окупаются.</p>
+   <p>Пользователи пришли в разное время: одни живут в данных три месяца, другие — несколько дней. Сравнивать их накопленную выручку нельзя — у старых просто было больше времени покупать. Поэтому каналы сравнивают на <b>одинаковом горизонте</b>: выручка за первые 30 (или 60) дней после регистрации, и только по пользователям, у которых этот срок уже прошёл («зрелые»).</p>
+   <p>Вывод формулируют осторожно: «за 30 дней привлечение <b>пока не окупилось</b> по учтённой марже», а не «канал убыточен». Что будет дальше, зависит от будущих покупок, возвратов и расходов — это уже прогноз полного LTV.</p>
   </div>
   <div class="panel" style="margin-top:18px">
+   <div class="acts" id="hz" role="group" aria-label="Горизонт"><button type="button" class="btn ghost" data-h="30" aria-pressed="true">30 дней</button><button type="button" class="btn ghost" data-h="60" aria-pressed="false">60 дней</button></div>
    <label for="mR" class="l96-lbl">Маржа: <b id="mV"></b></label>
    <input type="range" id="mR" min="10" max="50" step="5" value="30" aria-describedby="mOut">
    <div id="mOut" aria-live="polite"></div>
@@ -59,15 +61,15 @@ const T = steps.length;
 
   const L = createLesson();
   const O = [{ v: 'cac', l: 'CAC' }, { v: 'arpu', l: 'ARPU' }, { v: 'ltv', l: 'LTV' }];
-  const W = { cac: 'CAC — затраты на привлечение одного пользователя.', arpu: 'ARPU — выручка на пользователя.', ltv: 'LTV — прибыль за всё время.' };
+  const W = { cac: 'CAC — затраты на привлечение одного пользователя.', arpu: 'ARPU — выручка на пользователя.', ltv: 'LTV — прибыль на пользователя; на практике — за первые N дней.' };
   classify($('cls'), {
     lessonId: '9.6', exId: 'def', label: 'Метрика', options: O,
     items: [
       { q: '1 580 000 ₸ затрат / 186 пользователей', a: 'cac', why: W, ok: 'CAC Instagram ≈ 8 495 ₸.' },
       { q: '7 249 000 ₸ выручки / 519 пользователей', a: 'arpu', why: W, ok: 'ARPU ≈ 13 967 ₸ за наблюдаемый срок.' },
-      { q: 'Выручка на пользователя за весь срок × маржа', a: 'ltv', why: W, ok: 'LTV — прибыль, а не выручка.' },
+      { q: 'Выручка на пользователя за первые 30 дней × маржа', a: 'ltv', why: W, ok: 'LTV за 30 дней — прибыль, а не выручка, и на одинаковом горизонте.' },
     ],
-    success: 'Сравнивают LTV и CAC: если LTV / CAC > 1, клиент окупается.',
+    success: 'Сравнивают LTV за одинаковый срок и CAC: если LTV / CAC > 1, привлечение окупилось за этот срок.',
     onSolved: () => L.goal(1, 1, 1),
   });
   L.goal(1, 0, 1);
@@ -79,15 +81,24 @@ const T = steps.length;
   ], (k) => L.goal(2, k, 2));
   L.goal(2, 0, 2);
 
-  const rev = new Map<string, number>(); for (const e of EVENTS) if (e.amount) rev.set(e.user_id, (rev.get(e.user_id) ?? 0) + e.amount);
-  const CH = ['instagram', 'google', 'referral', 'organic'].map((ch) => { const us = USERS.filter((u) => u.channel === ch); return { ch, cac: SPEND.filter((s) => s.channel === ch).reduce((a, s) => a + s.spend, 0) / us.length, rpu: us.reduce((a, u) => a + (rev.get(u.user_id) ?? 0), 0) / us.length }; });
-  const tried = new Set<number>();
+  const DAY = 864e5, END = Date.parse('2026-11-29');
+  const su = new Map(USERS.map((u) => [u.user_id, Date.parse(u.signup_date)]));
+  const horizon = (H: number) => ['instagram', 'google', 'referral', 'organic'].map((ch) => {
+    const all = USERS.filter((u) => u.channel === ch), cac = SPEND.filter((s) => s.channel === ch).reduce((a, s) => a + s.spend, 0) / all.length;
+    const mature = all.filter((u) => (END - su.get(u.user_id)!) / DAY >= H - 1), ids = new Set(mature.map((u) => u.user_id));
+    const rev = EVENTS.filter((e) => e.amount && ids.has(e.user_id) && (Date.parse(e.event_date) - su.get(e.user_id)!) / DAY < H).reduce((a, e) => a + e.amount!, 0);
+    return { ch, cac, n: mature.length, rpu: rev / mature.length };
+  });
+  const HZ: Record<number, ReturnType<typeof horizon>> = { 30: horizon(30), 60: horizon(60) };
+  let H = 30; const tried = new Set<string>();
   const sim = () => {
     const m = +($('mR') as HTMLInputElement).value / 100; $('mV').textContent = `${Math.round(m * 100)}%`;
-    const max = Math.max(...CH.map((c) => Math.max(c.cac, c.rpu * 0.5)));
-    $('mOut').innerHTML = CH.map((c) => { const ltv = c.rpu * m, ok = c.cac === 0 || ltv >= c.cac; return `<div class="l96-row"><span class="n">${c.ch}</span><div class="bars"><i class="ltv" style="width:${(ltv / max) * 100}%"></i><i class="cac" style="width:${(c.cac / max) * 100}%"></i></div><span class="v">LTV ${nf(Math.round(ltv))} / CAC ${nf(Math.round(c.cac))} ₸ — <b class="${ok ? 'ok' : 'bad'}">${c.cac === 0 ? 'без затрат' : ok ? 'окупается' : 'не окупается'}</b></span></div>`; }).join('') + '<p class="mute">Зелёная полоса — LTV, серая — CAC.</p>';
-    tried.add(m); L.goal(3, Math.min(tried.size - 1, 2), 2);
+    const CH = HZ[H], max = Math.max(...CH.map((c) => Math.max(c.cac, c.rpu * 0.5)));
+    $('mOut').innerHTML = CH.map((c) => { const ltv = c.rpu * m, ok = c.cac === 0 || ltv >= c.cac; return `<div class="l96-row"><span class="n">${c.ch}</span><div class="bars"><i class="ltv" style="width:${(ltv / max) * 100}%"></i><i class="cac" style="width:${(c.cac / max) * 100}%"></i></div><span class="v">LTV за ${H} дн. ${nf(Math.round(ltv))} / CAC ${nf(Math.round(c.cac))} ₸ · ${c.n} польз. — <b class="${ok ? 'ok' : 'bad'}">${c.cac === 0 ? 'без затрат' : ok ? 'окупилось' : 'пока не окупилось'}</b></span></div>`; }).join('')
+      + `<p class="mute">Зелёная полоса — LTV за ${H} дней (маржа), серая — CAC. ${H === 60 ? 'Горизонт 60 дней прошли только 237 пользователей из 519: групп меньше, оценка шумнее.' : 'Горизонт 30 дней прошли 514 пользователей из 519.'}</p>`;
+    tried.add(`${H}:${m}`); L.goal(3, Math.min(tried.size - 1, 2), 2);
   };
+  $('hz').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-h]'); if (!b) return; H = +b.dataset.h!; $('hz').querySelectorAll('[data-h]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); sim(); });
   $('mR').addEventListener('input', sim); sim(); L.goal(3, 0, 2);
 
   const col = (want: string) => (q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
@@ -95,7 +106,7 @@ const T = steps.length;
     { id: 'cac', title: 'Общий CAC', brief: 'Все затраты на маркетинг / все пользователи, до тенге — <code class="i">cac</code>.', need: 'Ожидается: 1 строка × 1 столбец: cac', solution: 'SELECT ROUND(1.0 * (SELECT SUM(spend) FROM marketing) / (SELECT COUNT(*) FROM users)) AS cac',
       hints: ['Два подзапроса-числа (урок 4.5): сумма затрат и число пользователей.'], why: col('cac'), ok: '5 992 ₸ на пользователя в среднем — но средний CAC прячет разницу каналов в разы.' },
     { id: 'arpu', title: 'ARPU', brief: 'Вся выручка покупок / все пользователи, до тенге — <code class="i">arpu</code>.', need: 'Ожидается: 1 строка × 1 столбец: arpu', solution: "SELECT ROUND(1.0 * (SELECT SUM(amount) FROM events WHERE event = 'purchase') / (SELECT COUNT(*) FROM users)) AS arpu",
-      hints: ['Знаменатель — все пользователи, не только покупатели.'], why: (q, r) => col('arpu')(q, r) ?? (r.rows[0]?.[0] === 25346 ? 'Это выручка на покупателя (ARPPU). ARPU делят на всех пользователей.' : null), ok: '13 967 ₸ на пользователя. При марже 30% — около 4 190 ₸ прибыли против CAC 5 992: в среднем пока не окупается.' },
+      hints: ['Знаменатель — все пользователи, не только покупатели.'], why: (q, r) => col('arpu')(q, r) ?? (r.rows[0]?.[0] === 25346 ? 'Это выручка на покупателя (ARPPU). ARPU делят на всех пользователей.' : null), ok: '13 967 ₸ на пользователя за весь наблюдаемый срок. Для окупаемости это число не годится: у пользователей разный «возраст». Сравнивайте с CAC выручку за одинаковый горизонт (шаг 3).' },
   ], ['SELECT', 'FROM', 'marketing', 'users', 'events', 'WHERE', 'SUM', 'COUNT', 'ROUND', '1.0', '(', ')', '*', '/', 'AS', '=', "'…'", ';'], (k) => L.goal(4, k, 2));
   L.goal(4, 0, 2);
 
@@ -106,11 +117,11 @@ const T = steps.length;
       e: 'Масштабировать такой канал — увеличивать убыток.' },
     { q: 'Чем ARPU отличается от ARPPU?', o: ['Ничем', 'ARPU — на всех пользователей, ARPPU — только на платящих', 'ARPPU больше всегда на 10%', 'ARPU — в долларах'], a: 1,
       e: 'Знаменатель решает (урок 5.5).' },
-    { q: 'Почему LTV по данным за 2 месяца — нижняя оценка?', o: ['Данные неточные', 'Пользователи продолжат покупать после конца наблюдения', 'Маржа растёт', 'Так считают всегда'], a: 1,
-      e: 'Полный LTV оценивают через удержание (урок 9.5) или ждут.' },
+    { q: 'Почему каналы сравнивают по LTV за одинаковые 30 дней, а не по всей накопленной выручке?', o: ['Так короче', 'У пользователей разный «возраст»: старые успели купить больше, и сравнение было бы нечестным', '30 — стандарт закона', 'Разницы нет'], a: 1,
+      e: 'Одинаковый горизонт и только «зрелые» пользователи. Полный LTV — отдельный прогноз.' },
   ], {
     lessonId: '9.6', onProgress: (a, t) => L.goal(5, a, t),
-    learn: `<div><b>CAC</b>Затраты / привлечённые.</div><div><b>ARPU</b>Выручка / все пользователи.</div><div><b>LTV</b>Выручка на пользователя × маржа.</div><div><b>Правило</b>LTV > CAC — по каналам, а не в среднем.</div>`,
+    learn: `<div><b>CAC</b>Затраты / привлечённые.</div><div><b>ARPU</b>Выручка / все пользователи.</div><div><b>LTV за N дней</b>Выручка за первые N дней × маржа, зрелые пользователи.</div><div><b>Правило</b>LTV > CAC — по каналам, а не в среднем.</div>`,
   });
 </script>
 

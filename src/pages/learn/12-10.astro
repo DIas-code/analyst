@@ -24,7 +24,7 @@ const T = steps.length;
 
  <Step n={2} total={T} kicker="Что требуют" title="Типичные требования в вакансиях" goal="отметьте, что встречается чаще всего" next="зарплаты">
   <div slot="intro" class="prose">
-   <p>По вакансиям аналитиков данных в Казахстане, просмотренным при подготовке урока (hh.kz, сайты работодателей, декабрь 2026): SQL указан почти везде; часто — Python, BI-системы, A/B-тесты и продуктовые метрики; в банках — знание предметной области и регулирования. Аналитиков нанимают финтех и банки, e-commerce и маркетплейсы, телеком, авиация, IT-компании. Удалённые вакансии встречаются, но в крупных компаниях Алматы и Астаны чаще работа в офисе или гибрид.</p>
+   <p>По вакансиям аналитиков данных в Казахстане, просмотренным при подготовке урока (hh.kz, сайты работодателей, декабрь 2026): SQL встречался чаще всего; нередко — Python, BI-системы, A/B-тесты и продуктовые метрики; в банках — знание предметной области и регулирования. Аналитиков нанимают финтех и банки, e-commerce и маркетплейсы, телеком, авиация, IT-компании. Это наблюдение по примерам, а не статистическая выборка: частоты для своего города посчитайте сами в шаге 4. Удалённые вакансии встречаются, но в крупных компаниях Алматы и Астаны чаще работа в офисе или гибрид.</p>
   </div>
   <div class="panel" style="margin-top:18px"><div id="pick"></div></div>
  </Step>
@@ -32,12 +32,12 @@ const T = steps.length;
  <Step n={3} total={T} kicker="Зарплаты" title="Оценки расходятся — и это нормально" goal="посчитайте медиану учебной выборки" next="свой обзор рынка">
   <div slot="intro" class="prose">
    <p>Оценки зарплаты аналитика данных в Казахстане на 2026 год из открытых обзоров:</p>
-   <div style="overflow-x:auto"><table><thead><tr><th>Источник</th><th>Junior / старт</th><th>Как получено</th></tr></thead><tbody>
-    <tr><td><a href="https://taylor.kz/blog/analitik-dannyx-v-kazaxstane-2026-roadmap-zarplaty-i-cem-data-analyst-otlicaetsia-ot-engineer-i-scientist-2" target="_blank" rel="noopener">taylor.kz</a></td><td>275–450 тыс. ₸</td><td>36 вакансий с открытой зарплатой за 90 дней; медиана всех — 687 500 ₸</td></tr>
-    <tr><td><a href="https://academica.kz/professiya/analitik-dannyh" target="_blank" rel="noopener">academica.kz</a></td><td>400–600 тыс. ₸ на руки</td><td>собственный опрос, первый год работы</td></tr>
-    <tr><td><a href="https://zasqlpython.ru/blog/zarplata-analitika-dannyh-kazahstan-2026" target="_blank" rel="noopener">zasqlpython.ru</a></td><td>от 350 тыс. ₸</td><td>обзор; Middle — 0,8–1,1 млн ₸</td></tr>
+   <div style="overflow-x:auto"><table><thead><tr><th>Источник</th><th>Junior / старт</th><th>Как получено</th><th>До налогов / на руки</th><th>Снимок</th></tr></thead><tbody>
+    <tr><td><a href="https://taylor.kz/blog/analitik-dannyx-v-kazaxstane-2026-roadmap-zarplaty-i-cem-data-analyst-otlicaetsia-ot-engineer-i-scientist-2" target="_blank" rel="noopener">taylor.kz</a></td><td>275–450 тыс. ₸</td><td>36 вакансий с открытой зарплатой за 90 дней, все грейды, Казахстан; медиана всех — 687 500 ₸</td><td>не указано</td><td>4.12.2026; показатель обновляется</td></tr>
+    <tr><td><a href="https://academica.kz/professiya/analitik-dannyh" target="_blank" rel="noopener">academica.kz</a></td><td>400–600 тыс. ₸ на руки</td><td>собственный опрос, первый год работы; размер выборки не указан</td><td>на руки</td><td>4.12.2026</td></tr>
+    <tr><td><a href="https://zasqlpython.ru/blog/zarplata-analitika-dannyh-kazahstan-2026" target="_blank" rel="noopener">zasqlpython.ru</a></td><td>от 350 тыс. ₸</td><td>обзор; методика не описана; Middle — 0,8–1,1 млн ₸</td><td>не указано</td><td>4.12.2026</td></tr>
    </tbody></table></div>
-   <p>Почему расходятся: маленькие выборки, у части вакансий зарплата скрыта, одни считают «до вычета налогов», другие — «на руки», в одну корзину попадают разные роли. Выводы: смотрите <b>медиану</b>, а не среднее; уточняйте, «на руки» ли сумма; в Алматы и в банках обычно выше.</p>
+   <p>Это <b>снимок на дату</b>: обзоры обновляются, и цифры на сайтах источников уже могут отличаться. Почему расходятся: маленькие выборки, у части вакансий зарплата скрыта, одни считают «до вычета налогов», другие — «на руки», в одну корзину попадают разные роли. Выводы: смотрите <b>медиану</b>, а не среднее; уточняйте, «на руки» ли сумма; в Алматы и в банках обычно выше.</p>
   </div>
   <div class="panel" style="margin-top:14px"><p class="ph">Учебная выборка: 7 вакансий Junior, тыс. ₸ — 300, 350, 400, 450, 500, 550, 1 200. Медиана?</p><div id="n1"></div></div>
  </Step>
@@ -86,13 +86,13 @@ const T = steps.length;
   pickMany($('pick'), {
     lessonId: '12.10', exId: 'req', seed: 5,
     items: [
-      { q: 'SQL', correct: true, why: 'Требование почти каждой вакансии.' },
+      { q: 'SQL', correct: true, why: 'Самое частое требование в просмотренных вакансиях.' },
       { q: 'Python (pandas)', correct: true, why: 'Часто, особенно в продуктовой аналитике.' },
       { q: 'BI-система: Power BI, Tableau, Looker Studio, Superset', correct: true, why: 'Дашборды — частая задача.' },
       { q: 'A/B-тесты и продуктовые метрики', correct: true, why: 'В финтехе и e-commerce.' },
       { q: 'Диплом именно по специальности «анализ данных»', correct: false, why: 'Обычно просят навыки и опыт, специальность — реже.' },
     ],
-    success: 'SQL — обязательно; Python, BI и A/B — сильные плюсы.',
+    success: 'SQL — основа; Python, BI и A/B — частые требования. Проверьте частоты на своей выборке вакансий.',
     onSolved: () => L.goal(2, 1, 1),
   });
   L.goal(2, 0, 1);
@@ -122,7 +122,7 @@ const T = steps.length;
       e: 'Масштаб и самостоятельность.' },
   ], {
     lessonId: '12.10', onProgress: (a, t) => L.goal(5, a, t),
-    learn: `<div><b>Грейды</b>Самостоятельность и масштаб.</div><div><b>Требования</b>SQL почти везде; Python, BI, A/B — плюсы.</div><div><b>Зарплаты</b>Медиана, «на руки» или нет, дата.</div><div><b>Обзор</b>20 вакансий — свой анализ рынка.</div>`,
+    learn: `<div><b>Грейды</b>Самостоятельность и масштаб.</div><div><b>Требования</b>SQL — чаще всего; Python, BI, A/B — частые плюсы.</div><div><b>Зарплаты</b>Медиана, «на руки» или нет, дата.</div><div><b>Обзор</b>20 вакансий — свой анализ рынка.</div>`,
   });
 </script>
 

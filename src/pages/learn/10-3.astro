@@ -26,7 +26,12 @@ const T = steps.length;
   <div slot="intro" class="prose">
    <p>Формула для двух долей при α = 5% и мощности 80%:</p>
    <p class="l103-f">n на группу = (1,96 + 0,84)² × (p₁(1−p₁) + p₂(1−p₂)) / (p₂ − p₁)²</p>
-   <p>Онлайн-калькуляторы и <code class="i">statsmodels</code> считают так же. Двигайте ползунки.</p>
+   <p>Это <b>приближённая</b> оценка: две равные группы, двусторонняя проверка, α = 0,05, мощность 0,8, нормальное приближение. Калькуляторы и библиотеки могут использовать другие методы и давать немного другие числа. Например, в <code class="i">statsmodels</code> чаще считают через «размер эффекта h Коэна»:</p>
+   <pre class="sql py">from statsmodels.stats.power import NormalIndPower
+from statsmodels.stats.proportion import proportion_effectsize
+h = proportion_effectsize(0.12, 0.10)
+NormalIndPower().solve_power(effect_size=h, alpha=0.05, power=0.8, ratio=1)</pre>
+   <p>По формуле этого метода, посчитанной вручную, для 10% → 12% выходит ≈ 3 835 на группу, по формуле урока — ≈ 3 839. Разница — доли процента. Код выше на этой странице не запускался; запустите его в Colab и сверьте. В отчёте всегда указывайте, каким методом считали. Двигайте ползунки.</p>
   </div>
   <div class="panel" style="margin-top:18px">
    <div class="l103-sl">
