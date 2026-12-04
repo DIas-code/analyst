@@ -1,0 +1,42 @@
+import type { PyBank } from './types';
+
+const DIRTY = { name: 'orders_dirty.csv', var: 'raw', cols: 'выгрузка заказов «как есть», разделитель «;»: order_id, order_date (ДД.ММ.ГГГГ), customer_id, city (с разными написаниями), category, amount (текст, местами «32800 ₸»), status — 125 строк' };
+const SETUP_NOTE = 'Файл с разделителем «;» — заготовка его не знает. Загрузите сами: <code>raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")</code>.';
+
+export const BANK: PyBank = {
+  lesson: '7.9',
+  kind: 'py',
+  topic: 'Дубли, типы и текст: чистим выгрузку',
+  intro: 'Реальная выгрузка: полные дубли строк, конфликт по номеру заказа, суммы текстом с «₸», один город в пяти написаниях. Каждый шаг очистки проверяйте числом: сколько строк было и стало, сколько разных значений. ' + SETUP_NOTE,
+  tasks: [
+    { id: 'w-dups', tier: 'warm', answer: 'number', title: 'Сколько полных дублей', brief: 'Сколько строк полностью повторяют предыдущие? <code>duplicated()</code>.', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      hints: ['raw.duplicated().sum().'], solution: 'result = int(raw.duplicated().sum())', explain: 'duplicated отмечает повтор строки целиком, кроме первого вхождения.', skills: ['dups'] },
+    { id: 'w-drop', tier: 'warm', answer: 'number', title: 'Строк после удаления дублей', brief: 'Удалите полные дубли и посчитайте строки.', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      hints: ['drop_duplicates() и len.'], solution: 'result = len(raw.drop_duplicates())', explain: '125 − 4 = 121. Проверка: было − дублей = стало.', skills: ['dups'] },
+    { id: 'w-strip', tier: 'warm', answer: 'number', title: 'Сколько городов после чистки текста', brief: 'Уберите пробелы по краям и приведите регистр (str.strip().str.title()). Сколько разных значений city осталось?', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      hints: ['raw["city"].str.strip().str.title().nunique().'], solution: 'result = raw["city"].str.strip().str.title().nunique()', explain: 'Было 11 написаний, стало 5: Нур-Султан — это старое название Астаны, его заменим отдельно.', skills: ['str'] },
+    { id: 'w-amount', tier: 'warm', answer: 'number', title: 'Сумма как число', brief: 'Превратите amount в число: уберите « ₸» и приведите к int. Выведите сумму по всем строкам (до удаления дублей).', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      hints: ['.str.replace(" ₸", "") и .astype(int).'], solution: 'amount = raw["amount"].str.replace(" ₸", "").astype(int)\nresult = int(amount.sum())', explain: 'Пока amount — текст, sum склеил бы строки. Тип проверяют первым делом (урок 7.1: dtypes).', alt: { code: 'result = int(pd.to_numeric(raw["amount"].str.replace(r"\\D", "", regex=True)).sum())', note: 'Регулярное выражение: удалить всё, кроме цифр.' }, skills: ['types'] },
+    { id: 'f-nur', tier: 'fix', answer: 'table', title: 'Заказы по городам после чистки', brief: 'Почистите city (пробелы, регистр, «Нур-Султан» → «Астана») и посчитайте строки по городам. Дубли пока не удаляйте.', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Таблица: city и число строк; 4 строки.',
+      hints: ['strip, title, затем replace({"Нур-Султан": "Астана"}).'], solution: 'city = raw["city"].str.strip().str.title().replace({"Нур-Султан": "Астана"})\nresult = city.value_counts()', explain: 'Контроль: сумма по городам — все 125 строк.', skills: ['str'] },
+    { id: 'f-conflict', tier: 'fix', answer: 'number', title: 'Конфликт по номеру заказа', brief: 'После удаления полных дублей сколько номеров заказов всё ещё встречаются больше одного раза?', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      hints: ['drop_duplicates(), затем order_id.duplicated().sum().'], solution: 'clean = raw.drop_duplicates()\nresult = int(clean["order_id"].duplicated().sum())', explain: 'Остался заказ 2094 с суммами 311 000 и 31 100 — не полный дубль, а конфликт. Его решают отдельно и записывают в журнал очистки.', skills: ['dups'] },
+    { id: 'f-status', tier: 'fix', answer: 'table', title: 'Статусы, включая пропуски', brief: 'Сколько строк в каждом статусе, включая пустой статус?', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Таблица: статус и число; 4 строки.',
+      hints: ['value_counts(dropna=False).'], solution: 'result = raw["status"].value_counts(dropna=False)', explain: 'По умолчанию value_counts пропуски не показывает — и про них легко забыть.', skills: ['na'] },
+    { id: 'a-revenue', tier: 'apply', answer: 'number', title: 'Выручка по чистым данным', brief: 'Финансы: «Посчитай выручку ноября без отмен по этой выгрузке». Удалите полные дубли; в конфликте по заказу 2094 верная сумма — 31 100 (в другой строке лишний ноль); строки без статуса не считайте выручкой.', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      hints: ['drop_duplicates; amount → число; уберите строку 2094 с 311000.', 'Выручка — статусы «Доставлен» и «В пути».'],
+      solution: 'd = raw.drop_duplicates().copy()\nd["amount"] = d["amount"].str.replace(" ₸", "").astype(int)\nd = d[~((d["order_id"] == 2094) & (d["amount"] == 311000))]\nresult = int(d.loc[d["status"].isin(["Доставлен", "В пути"]), "amount"].sum())',
+      explain: '3 035 200 ₸ — та же цифра, что в уроках 2.11 и 7.9. Каждое решение (дубли, конфликт, пустой статус) — строка журнала очистки.', skills: ['dups', 'types'] },
+    { id: 'a-bug-title', tier: 'apply', answer: 'number', title: 'Найдите ошибку: в Алматы мало заказов', brief: 'Коллега почистил города и посчитал строки Алматы, но часть написаний не учлась. Исправьте (ответ — число строк Алматы после чистки, с дублями).', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      start: 'city = raw["city"].str.strip().replace({"Нур-Султан": "Астана"})\nresult = int((city == "Алматы").sum())', hints: ['Посмотрите value_counts: какие написания остались?'],
+      solution: 'city = raw["city"].str.strip().str.title().replace({"Нур-Султан": "Астана"})\nresult = int((city == "Алматы").sum())', explain: '«алматы» и «АСТАНА» отличаются регистром — strip их не трогает. После каждого шага чистки смотрите value_counts.', skills: ['str', 'debug'] },
+    { id: 'a-bug-sum', tier: 'apply', answer: 'number', title: 'Найдите ошибку: средняя сумма не считается', brief: 'Коллега хотел среднюю сумму строки выгрузки (как есть, с дублями, до тенге), но astype(int) падает с ошибкой. Исправьте.', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      start: 'result = round(raw["amount"].astype(int).mean())', hints: ['Почему astype(int) не справляется? Найдите строки с нецифровыми символами.'],
+      solution: 'result = round(raw["amount"].str.replace(" ₸", "").astype(int).mean())', explain: 'astype(int) падает на «32800 ₸». Сначала очистить текст, потом менять тип.', skills: ['types', 'debug'] },
+    { id: 'm-cityrev', tier: 'mix', answer: 'table', title: 'Выручка по чистым городам', brief: 'Полная очистка (дубли, конфликт 2094 → 31 100, суммы, города) и выручка «Доставлен» + «В пути» по городам.', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Таблица: city и выручка; 4 строки.',
+      hints: ['Те же шаги, что в задаче про выручку, плюс чистка city, затем groupby.'], solution: 'd = raw.drop_duplicates().copy()\nd["amount"] = d["amount"].str.replace(" ₸", "").astype(int)\nd = d[~((d["order_id"] == 2094) & (d["amount"] == 311000))]\nd["city"] = d["city"].str.strip().str.title().replace({"Нур-Султан": "Астана"})\npaid = d[d["status"].isin(["Доставлен", "В пути"])]\nresult = paid.groupby("city")["amount"].sum()',
+      explain: 'Контроль: сумма по городам — 3 035 200, как в задаче выше.', skills: ['str', 'gb'] },
+    { id: 'r-gb', tier: 'review', answer: 'number', title: 'Заказы со статусом «В пути» — по чистым данным', brief: 'Повторение урока 7.2: сколько заказов «В пути» после удаления полных дублей?', data: [], given: 'raw = pd.read_csv(BASE + "orders_dirty.csv", sep=";")', need: 'Число.',
+      hints: ['drop_duplicates, затем маска статуса.'], solution: 'clean = raw.drop_duplicates()\nresult = int((clean["status"] == "В пути").sum())', explain: 'Сначала очистка, потом подсчёт — иначе дубли попадут в цифры.', skills: ['mask'] },
+  ],
+};
