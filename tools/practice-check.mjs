@@ -27,7 +27,8 @@ for (const b of banks.filter((x) => x.kind === 'sql')) {
     try { const p = await runPg(t.solution); log(same(want, p, t.ordered), `${tag} эталон: PostgreSQL = SQLite`); } catch (e) { log(false, `${tag} эталон в PostgreSQL: ${e.message.split('\n')[0]}`); }
     if (t.alt) { try { log(same(want, runLite(t.alt.code), t.ordered), `${tag} альтернатива совпадает с эталоном`); } catch (e) { log(false, `${tag} альтернатива: ${e.message}`); } }
     for (const m of [...(t.mistakes ?? []), ...(t.start ? [{ code: t.start, msg: 'стартовый код с ошибкой' }] : [])]) {
-      try { log(!same(want, runLite(m.code), t.ordered), `${tag} ошибка отличается от эталона: ${m.msg.slice(0, 50)}`); } catch { log(true, `${tag} ошибка падает в SQLite: ${m.msg.slice(0, 50)}`); }
+      let pgFails = false; try { await runPg(m.code); } catch { pgFails = true; }
+      try { log(!same(want, runLite(m.code), t.ordered) || pgFails, `${tag} ошибка отличается от эталона${pgFails ? ' (ошибка в PostgreSQL — сайт показывает её проверкой диалекта)' : ''}: ${m.msg.slice(0, 50)}`); } catch { log(true, `${tag} ошибка падает в SQLite: ${m.msg.slice(0, 50)}`); }
     }
     const lim = t.solution.match(/LIMIT\s+(\d+)/i);
     if (lim && t.ordered) {
