@@ -68,6 +68,62 @@
   "out": "42.9",
   "mistakes": []
  },
+ "6.5/w-size": {
+  "out": "малый",
+  "mistakes": []
+ },
+ "6.5/w-tier": {
+  "out": "средний",
+  "mistakes": []
+ },
+ "6.5/w-bool": {
+  "out": "True",
+  "mistakes": []
+ },
+ "6.5/w-and": {
+  "out": "False",
+  "mistakes": []
+ },
+ "6.5/f-delivery": {
+  "out": "17400",
+  "mistakes": []
+ },
+ "6.5/f-promo": {
+  "out": "58900",
+  "mistakes": []
+ },
+ "6.5/f-rating": {
+  "out": "хорошо",
+  "mistakes": []
+ },
+ "6.5/f-day": {
+  "out": "выходной",
+  "mistakes": []
+ },
+ "6.5/a-client": {
+  "out": "Едет к вам",
+  "mistakes": []
+ },
+ "6.5/a-free": {
+  "out": "4100",
+  "mistakes": []
+ },
+ "6.5/a-bug-order": {
+  "out": "крупный",
+  "mistakes": []
+ },
+ "6.5/a-bug-none": {
+  "out": "нет оценки",
+  "mistakes": []
+ },
+ "6.5/m-bonus": {
+  "out": "1570",
+  "mistakes": []
+ },
+ "6.5/r-dict": {
+  "out": "0",
+  "mistakes": []
+ },
  "6.6/w-sum": {
   "out": "423000",
   "mistakes": []
@@ -135,6 +191,58 @@
  },
  "6.6/r-list": {
   "out": "30214",
+  "mistakes": []
+ },
+ "6.7/w-markup": {
+  "out": "43890",
+  "mistakes": []
+ },
+ "6.7/w-two": {
+  "out": "52700",
+  "mistakes": []
+ },
+ "6.7/w-default": {
+  "out": "44010",
+  "mistakes": []
+ },
+ "6.7/w-bool": {
+  "out": "True",
+  "mistakes": []
+ },
+ "6.7/f-size": {
+  "out": "value\nкрупный\nмалый\nсредний\nкрупный\nсредний\nмалый\nкрупный\nсредний\nкрупный\nсредний\nмалый\nсредний\nмалый\nмалый",
+  "mistakes": []
+ },
+ "6.7/f-revenue": {
+  "out": "278700",
+  "mistakes": []
+ },
+ "6.7/f-countby": {
+  "out": "key,value\nЭлектроника,4\nКниги,3\nОдежда,3\nДом,4",
+  "mistakes": []
+ },
+ "6.7/f-avg": {
+  "out": "9800",
+  "mistakes": []
+ },
+ "6.7/a-city": {
+  "out": "key,value\norders,5\nrevenue,73300\navg_check,18325",
+  "mistakes": []
+ },
+ "6.7/a-bug-print": {
+  "out": "100600",
+  "mistakes": []
+ },
+ "6.7/m-top": {
+  "out": "value\n1009\n1001\n1007",
+  "mistakes": []
+ },
+ "6.7/m-share": {
+  "out": "48.2",
+  "mistakes": []
+ },
+ "6.7/r-loop": {
+  "out": "key,value\nЭлектроника,134400\nКниги,24500\nОдежда,59400\nДом,60400",
   "mistakes": []
  },
  "7.4/w-city": {
