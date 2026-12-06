@@ -1,0 +1,214 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Что такое гипотеза', 'ICE', 'RICE', 'Ловушки оценок', 'Ваша гипотеза', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="A1" steps={steps} minutes={40}
+  lead="Идей улучшить продукт всегда больше, чем рук. Продуктовый аналитик помогает выбрать, что проверять первым: превращает идеи в проверяемые гипотезы и оценивает их по понятной формуле — ICE или RICE. Формула не принимает решение за команду, но делает оценки явными: видно, кто во что верит и почему. В уроке — пять идей для учебного приложения из раздела 9 и охват каждой по настоящим данным ноября.">
+ <Fragment slot="card">
+  <div class="la1-hc"><b>RICE = Reach × Impact × Confidence / Effort</b><span>охват · влияние · уверенность · трудозатраты</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Что такое гипотеза" title="Идея, факт или гипотеза" goal="разберите шесть формулировок" next="ICE">
+  <div slot="intro" class="prose">
+   <p>Гипотеза — проверяемое предположение: <b>если</b> мы сделаем изменение, <b>то</b> метрика изменится в ожидаемую сторону, <b>потому что</b> есть причина в поведении пользователей. Без метрики её нельзя проверить, без причины — нельзя понять, почему не сработало.</p>
+   <p class="note">Шаблон: «Если [изменение] для [кого], то [метрика] вырастет / снизится на [сколько], потому что [причина]».</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="ICE" title="Три оценки от 1 до 10" goal="посчитайте ICE и найдите лидера" next="RICE">
+  <div slot="intro" class="prose">
+   <p><b>ICE</b> = Impact × Confidence × Ease. Каждую часть команда оценивает от 1 до 10: насколько сильно изменение повлияет на метрику, насколько мы уверены (есть ли данные), насколько легко сделать. Чем больше произведение, тем раньше проверяем.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="scroll" id="ice"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">ICE гипотезы «Напоминание о брошенной корзине»</p><div id="n1"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Какая гипотеза первая по ICE?</p><div id="lead1"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="RICE" title="Добавляем охват из данных" goal="посчитайте RICE формулой в таблице" next="ловушки оценок">
+  <div slot="intro" class="prose">
+   <p><b>RICE</b> = Reach × Impact × Confidence / Effort. Отличие от ICE — охват берут <b>из данных</b>, а не «на глаз»: сколько людей в месяц изменение затронет. Охват ниже — по событиям учебного приложения за ноябрь (урок 9.3): 395 активных, 228 дошли до корзины, 126 купили, 102 добавили в корзину и не купили, 130 смотрели товары и ничего не добавили.</p>
+   <ul>
+    <li><b>Impact</b> — шкала: 3 — огромное, 2 — большое, 1 — среднее, 0,5 — малое, 0,25 — минимальное.</li>
+    <li><b>Confidence</b> — 100% есть результат теста, 80% есть данные, 50% — только интуиция.</li>
+    <li><b>Effort</b> — человеко-недели работы всей команды.</li>
+   </ul>
+  </div>
+  <div id="gnote" style="margin-top:12px"></div>
+  <div id="grid" style="margin-top:12px"></div>
+  <div id="ex3" style="margin-top:12px"></div>
+  <div id="rank" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ловушки оценок" title="Что формула не видит" goal="отметьте верные утверждения" next="ваша гипотеза">
+  <div slot="intro" class="prose"><p>Первое место по RICE заняла новая страница оплаты — у неё уже есть результат A/B-теста (уроки 10.4–10.5). Второе — бесплатная доставка. Прежде чем нести список руководителю, проверьте, чего формула не учитывает.</p></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Ваша гипотеза" title="Сформулируйте гипотезу" goal="напишите гипотезу, пройдите проверку и сравните с эталоном" next="проверка">
+  <div slot="intro" class="prose"><p>Возьмите идею «показывать похожие товары в карточке товара» (130 человек в ноябре смотрели товары и ничего не добавили в корзину). Сформулируйте гипотезу по шаблону: изменение, для кого, метрика и ожидаемое изменение с числом, причина.</p></div>
+  <div class="panel" style="margin-top:14px">
+   <label for="txt" class="ph">Ваша гипотеза</label>
+   <textarea id="txt" class="la1-ta" rows="5" spellcheck="true"></textarea>
+   <ul class="la1-chk" id="chk" aria-live="polite"></ul>
+   <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> формальные признаки — части «если / то / потому что», названа метрика, есть число.</li><li><span class="no">Не проверяется:</span> разумность причины и ожидаемого эффекта. Сравните с эталоном сами.</li></ul></div>
+   <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать эталон</button></div>
+   <div id="example" hidden><p class="la1-ex">Если в карточке товара показывать 4 похожих товара той же категории тем, кто смотрит товары, то доля пользователей, которые добавили что-то в корзину после просмотра, вырастет с 64% до 67%, потому что часть людей уходит, не найдя подходящий вариант, а сейчас для этого нужно вернуться в каталог. Проверим A/B-тестом; защитная метрика — средний чек.</p></div>
+  </div>
+ </Step>
+
+ <Step n={6} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, gridTask, pickMany, wrongRows } from '../../lib/exercises';
+  import { createGrid, GRID_NOTE } from '../../lib/grid';
+  import { isErr } from '../../lib/formula';
+  import { table } from '../../lib/table';
+  import { $, msg, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Гипотеза ---------- */
+  const O1 = [{ v: 'hyp', l: 'Гипотеза' }, { v: 'idea', l: 'Идея без метрики' }, { v: 'fact', l: 'Факт из данных' }];
+  classify($('cls'), {
+    lessonId: 'A1', exId: 'hyp', label: 'Что это', options: O1,
+    items: [
+      { q: '«Сделать приложение удобнее»', a: 'idea', why: { hyp: 'Нет ни изменения, ни метрики: что именно сделать и как понять, что стало удобнее?', fact: 'Это пожелание, а не наблюдение.' }, ok: 'Пожелание без метрики проверить нельзя.' },
+      { q: '«В ноябре 102 человека добавили товар в корзину и не купили»', a: 'fact', why: { hyp: 'Здесь нет изменения и ожидания — это наблюдение.', idea: 'Это не идея, а число из данных.' }, ok: 'Факт — материал для гипотезы, но не она сама.' },
+      { q: '«Если через час после брошенной корзины присылать напоминание, то конверсия корзины в покупку вырастет на 3 п. п., потому что часть людей просто отвлеклась»', a: 'hyp', why: { idea: 'Здесь есть и метрика, и число, и причина.', fact: 'Это предположение о будущем изменении.' }, ok: 'Изменение, метрика с числом, причина.' },
+      { q: '«Добавить тёмную тему, потому что она модная»', a: 'idea', why: { hyp: 'Нет метрики: что изменится и насколько?', fact: 'Это не наблюдение.' }, ok: 'Причина есть, метрики нет.' },
+      { q: '«Если сделать доставку бесплатной от 20 000 ₸, то средний чек вырастет на 5%, потому что покупатели будут добирать товары до порога»', a: 'hyp', why: { idea: 'Метрика и ожидаемое изменение названы.', fact: 'Это предположение, его ещё нужно проверить.' }, ok: 'Классическая гипотеза о пороге.' },
+      { q: '«Конверсия у пользователей из referral — 74%, выше всех каналов»', a: 'fact', why: { hyp: 'Изменения нет — это результат урока 9.3.', idea: 'Это число из данных.' }, ok: 'Наблюдение. Гипотеза из него: «если …, то …».' },
+    ],
+    success: 'Гипотеза = изменение + метрика с ожидаемым числом + причина.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. ICE ---------- */
+  const H = [
+    { k: 'cart', t: 'Напоминание о брошенной корзине', i: 7, c: 8, e: 9, r: 102, ri: 1, rc: 0.8, re: 1 },
+    { k: 'pay', t: 'Новая страница оплаты', i: 7, c: 10, e: 7, r: 228, ri: 1, rc: 1, re: 2 },
+    { k: 'rec', t: 'Похожие товары в карточке', i: 8, c: 5, e: 4, r: 130, ri: 2, rc: 0.5, re: 4 },
+    { k: 'ship', t: 'Бесплатная доставка от 20 000 ₸', i: 6, c: 8, e: 9, r: 126, ri: 0.5, rc: 0.8, re: 0.5 },
+    { k: 'dark', t: 'Тёмная тема', i: 5, c: 6, e: 7, r: 395, ri: 0.25, rc: 0.5, re: 3 },
+  ];
+  $('ice').innerHTML = table([{ k: 'hypothesis', ru: 'гипотеза', t: 'text' }, { k: 'impact', ru: 'влияние', t: 'num' }, { k: 'confidence', ru: 'уверенность', t: 'num' }, { k: 'ease', ru: 'лёгкость', t: 'num' }],
+    H.map((h) => ({ hypothesis: h.t, impact: h.i, confidence: h.c, ease: h.e })), { caption: 'Оценки команды по шкале от 1 до 10' });
+  let s2 = 0; const g2 = () => L.goal(2, s2, 2);
+  numberAnswer($('n1'), { lessonId: 'A1', exId: 'ice', label: 'ICE:', answer: 504, onSolved: () => { s2++; g2(); },
+    wrong: [{ v: 24, msg: 'Это сумма. ICE — произведение: 7 × 8 × 9.' }, { v: 8, msg: 'Это среднее. ICE — произведение трёх оценок.' }],
+    fallback: '7 × 8 × 9.', success: '504 — пока лучший результат в таблице.' });
+  classify($('lead1'), {
+    lessonId: 'A1', exId: 'icelead', label: 'Место', options: [{ v: '1', l: 'Первая' }, { v: 'n', l: 'Не первая' }],
+    items: H.map((h) => ({ q: `${h.t}: ${h.i} × ${h.c} × ${h.e} = ${h.i * h.c * h.e}`, a: h.k === 'cart' ? '1' : 'n', why: 'Сравните произведения: наибольшее — 504.', ok: h.k === 'cart' ? 'Лидер ICE: высокая лёгкость и уверенность.' : `${h.i * h.c * h.e} меньше 504.` })),
+    success: 'По ICE первой идёт корзина. Но ICE не знает, скольких людей касается изменение — это добавляет RICE.',
+    onSolved: () => { s2++; g2(); },
+  });
+  g2();
+
+  /* ---------- 3. RICE ---------- */
+  $('gnote').innerHTML = msg('hint', 'Учебная таблица', `${GRID_NOTE} Аргументы функций разделяются точкой с запятой, как в русском Excel.`);
+  const g = createGrid($('grid'), {
+    rows: 6, cols: 6, header: true, label: 'Гипотезы: расчёт RICE',
+    data: [['гипотеза', 'reach', 'impact', 'confidence', 'effort', 'RICE'], ...H.map((h) => [h.t, h.r, h.ri, h.rc, h.re, ''])],
+    fmt: { 'D2:D6': 'pct' }, colWidths: [250, 70, 70, 100, 70, 90],
+    locked: (r, c) => !(c === 5 && r >= 1),
+  });
+  g.select(1, 5, 1, 5, false);
+  const want = (r: number) => H[r - 1].r * H[r - 1].ri * H[r - 1].rc / H[r - 1].re;
+  const R = [1, 2, 3, 4, 5];
+  let rankShown = false;
+  const showRank = () => {
+    if (rankShown) return; rankShown = true;
+    const s = H.map((h) => ({ ...h, rice: h.r * h.ri * h.rc / h.re, ice: h.i * h.c * h.e })).sort((a, b) => b.rice - a.rice);
+    $('rank').innerHTML = `<div class="panel"><p class="ph">Порядок по RICE и по ICE</p><div class="scroll">${table([{ k: 'rice_place', ru: 'место по RICE', t: 'num' }, { k: 'hypothesis', ru: 'гипотеза', t: 'text' }, { k: 'rice', ru: 'RICE', t: 'num', fmt: (v: number) => nf(Math.round(v * 10) / 10) }, { k: 'ice_place', ru: 'место по ICE', t: 'num' }],
+      s.map((h, i) => ({ rice_place: i + 1, hypothesis: h.t, rice: h.rice, ice_place: [...H].sort((a, b) => b.i * b.c * b.e - a.i * a.c * a.e).findIndex((x) => x.k === h.k) + 1 })))}</div><p class="note">Страница оплаты обогнала корзину: её охват вдвое больше, а уверенность — 100%, потому что есть результат теста. Тёмная тема последняя в обоих списках.</p></div>`;
+  };
+  gridTask($('ex3'), {
+    lessonId: 'A1', exId: 'rice',
+    hints: ['В F2 — формула с адресами ячеек, а не числа: <code>=B2*C2*D2/E2</code>.', 'Протяните формулу из F2 до F6.'],
+    check: () => {
+      const f = g.raw(1, 5);
+      if (!f) return { ok: false, title: 'F2 пустая', body: 'Начните с формулы в F2.' };
+      if (!f.startsWith('=')) return { ok: false, title: 'Это не формула', body: 'Число не пересчитается, если команда поменяет оценку. Нужна формула со ссылками.' };
+      if (isErr(g.value(1, 5))) return { ok: false, title: 'Ошибка в формуле', body: 'Проверьте адреса: B — reach, C — impact, D — confidence, E — effort.', kind: 'bad' };
+      const bad = wrongRows(R, (r) => g.value(r, 5), want, (a, b) => typeof a === 'number' && Math.abs(a - b) < 0.01);
+      if (!bad.length) return { ok: true };
+      const v = g.value(1, 5);
+      if (typeof v === 'number' && Math.abs(v - 81.6) < 0.01 && f.includes('/') && !bad.includes(1)) return { ok: false, title: 'F2 верна, остальные — нет', body: `Протяните формулу из F2 до F6. Неверные строки: ${bad.map((r) => r + 1).join(', ')}.` };
+      if (H.some((h, i) => typeof g.value(i + 1, 5) === 'number' && Math.abs((g.value(i + 1, 5) as number) - h.r * h.ri * h.rc * h.re) < 0.01 && h.re !== 1)) return { ok: false, title: 'Effort умножен, а не поделён', body: 'Чем больше трудозатраты, тем ниже приоритет: на effort делят.' };
+      if (typeof v === 'number' && Math.abs(v - 102 * 1 * 0.8 * 1) < 0.01 && !bad.includes(1)) return { ok: false, title: 'Проверьте остальные строки', body: 'F2 верна. Протяните формулу до F6.' };
+      if (typeof v === 'number' && Math.abs(v - (102 + 1 + 0.8 + 1)) < 0.01) return { ok: false, title: 'Получилась сумма', body: 'RICE — произведение трёх частей, делённое на трудозатраты.' };
+      if (typeof v === 'number' && Math.abs(v - 102 * 1 * 0.8 * 1) < 0.01) return { ok: false, title: 'F2 верна, остальные — нет', body: `Протяните формулу из F2 до F6. Неверные строки: ${bad.map((r) => r + 1).join(', ')}.` };
+      return { ok: false, title: `Неверно в ${bad.length} строках`, body: `Проверьте строки ${bad.map((r) => r + 1).join(', ')}: включите показ формул и сравните с F2.` };
+    },
+    solve: () => { R.forEach((r) => g.setRaw(r, 5, `=B${r + 1}*C${r + 1}*D${r + 1}/E${r + 1}`)); g.render(); },
+    success: 'RICE посчитан. Ниже — порядок гипотез по RICE рядом с порядком по ICE.',
+    onSolved: () => { showRank(); L.goal(3, 1, 1); },
+  });
+  L.goal(3, 0, 1);
+
+  /* ---------- 4. Ловушки ---------- */
+  pickMany($('pick'), {
+    lessonId: 'A1', exId: 'traps', seed: 5,
+    items: [
+      { q: 'RICE не учитывает, что бесплатная доставка стоит денег: рост заказов может съесть маржа', correct: true, why: 'Стоимость изменения для бизнеса — не трудозатраты. Её считают отдельно (юнит-экономика, урок 9.6).' },
+      { q: 'Высокий RICE означает, что гипотеза верна и тест можно не делать', correct: false, why: 'RICE — порядок проверки, а не результат. Проверяют тестом (раздел 10).' },
+      { q: 'Если оценки Impact ставит один человек, список отражает его вкус, а не данные', correct: true, why: 'Поэтому Confidence привязывают к данным: тест — 100%, данные — 80%, интуиция — 50%.' },
+      { q: 'Охват можно брать за разные периоды у разных гипотез — неделя у одной, месяц у другой', correct: false, why: 'Охват сравним, только если период одинаковый. Здесь все — за ноябрь.' },
+      { q: 'Похожие товары получили высокий Impact, но низкую уверенность — значит, стоит быстро собрать данные (например, дешёвый тест), а не отбрасывать идею', correct: true, why: 'Низкий Confidence — сигнал «узнать больше», а не «плохая идея».' },
+    ],
+    success: 'Формула упорядочивает идеи, но решение принимают с учётом денег, рисков и качества оценок.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Своя гипотеза ---------- */
+  let opened = false;
+  const check = () => {
+    const t = ($('txt') as HTMLTextAreaElement).value.trim().toLowerCase();
+    const C = [
+      { ok: /(^|\s)если\s/.test(t) && /(^|[\s,])то\s/.test(t), l: 'Есть «если … то …»' },
+      { ok: /потому что|так как|поскольку/.test(t), l: 'Есть причина («потому что»)' },
+      { ok: /(конверси|доля|корзин|средн|выручк|retention|удержан|покуп)/.test(t), l: 'Названа метрика' },
+      { ok: /\d/.test(t), l: 'Есть ожидаемое число' },
+    ];
+    $('chk').innerHTML = C.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${c.l}</li>`).join('');
+    L.goal(5, (C.every((c) => c.ok) ? 1 : 0) + (opened ? 1 : 0), 2);
+  };
+  $('txt').addEventListener('input', check);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); check(); });
+  check();
+
+  /* ---------- 6. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Чем RICE отличается от ICE?', o: ['Ничем', 'Добавляет охват из данных и делит на трудозатраты', 'Не использует уверенность', 'Считается только для маркетинга'], a: 1,
+      e: 'Reach — сколько людей затронет изменение за период; Effort — в знаменателе.' },
+    { q: 'Какая уверенность у гипотезы, уже подтверждённой A/B-тестом?', o: ['50%', '80%', '100%', 'Её нельзя оценить'], a: 2,
+      e: 'Тест — самый сильный довод (раздел 10).' },
+    { q: '«Улучшить онбординг». Чего не хватает до гипотезы?', o: ['Ничего', 'Конкретного изменения, метрики с ожидаемым числом и причины', 'Только числа', 'Только причины'], a: 1,
+      e: 'Шаблон: если … то метрика … на … потому что …' },
+    { q: 'Гипотеза первая по RICE. Что дальше?', o: ['Сразу внедрить на всех', 'Спланировать проверку: метрики, тест, срок', 'Отправить в архив', 'Пересчитать ICE'], a: 1,
+      e: 'Приоритет — это порядок проверки; дальше — дизайн теста (урок 10.2).' },
+  ], {
+    lessonId: 'A1', onProgress: (a, t) => L.goal(6, a, t),
+    learn: `<div><b>Гипотеза</b>Если … то метрика … потому что …</div><div><b>ICE</b>Impact × Confidence × Ease.</div><div><b>RICE</b>Reach × Impact × Confidence / Effort.</div><div><b>Ограничения</b>Цена изменения и качество оценок — отдельно.</div>`,
+  });
+</script>
+
+<style is:global>
+ .la1-hc{display:grid;gap:8px;justify-items:center;text-align:center;color:#dfe6ff;font-size:13px}
+ .la1-hc b{padding:10px 16px;border-radius:10px;background:#fff;color:#1240e0;font-size:14px}
+ .la1-ta{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-top:6px}
+ .la1-chk{list-style:none;padding:0;margin:10px 0;display:grid;gap:4px;color:var(--mute)}.la1-chk li.ok{color:var(--ok)}
+ .la1-ex{padding:12px 14px;border-radius:12px;background:var(--zone);margin:12px 0 0}
+</style>
