@@ -1082,3 +1082,47 @@ def ttest(col):
 print("обычный тест:", ttest("revenue"))
 print("CUPED:       ", ttest("revenue_cuped"))
 print("дисперсия ниже на", round((1 - ab["revenue_cuped"].var() / y.var()) * 100), "%")
+### id: a6-rfm
+import pandas as pd
+
+ev = pd.read_csv("events.csv", parse_dates=["event_date"])
+buys = ev[ev["event"] == "purchase"]
+today = pd.Timestamp("2026-12-01")          # день расчёта — после конца данных
+
+rfm = buys.groupby("user_id").agg(
+    last_buy=("event_date", "max"),
+    frequency=("amount", "size"),
+    monetary=("amount", "sum"),
+)
+rfm["recency"] = (today - rfm["last_buy"]).dt.days
+rfm = rfm.drop(columns="last_buy")
+print(len(rfm), "покупателей")
+print(rfm.head())
+print(rfm["frequency"].value_counts().sort_index())
+### id: a6-qcut-f
+import pandas as pd
+
+ev = pd.read_csv("events.csv")
+freq = ev[ev["event"] == "purchase"].groupby("user_id").size()
+pd.qcut(freq, 3, labels=[1, 2, 3])     # трети по частоте?
+### id: a6-seg
+import pandas as pd
+
+ev = pd.read_csv("events.csv", parse_dates=["event_date"])
+buys = ev[ev["event"] == "purchase"]
+rfm = buys.groupby("user_id").agg(last_buy=("event_date", "max"), frequency=("amount", "size"), monetary=("amount", "sum"))
+rfm["recency"] = (pd.Timestamp("2026-12-01") - rfm["last_buy"]).dt.days
+
+# Баллы: R и F — по понятным порогам, M — по третям
+rfm["R"] = pd.cut(rfm["recency"], bins=[0, 30, 60, 999], labels=[3, 2, 1]).astype(int)
+rfm["F"] = rfm["frequency"].clip(upper=3)
+rfm["M"] = pd.qcut(rfm["monetary"], 3, labels=[1, 2, 3]).astype(int)
+
+def segment(row):
+    if row["R"] == 3:
+        return "лучшие" if row["F"] >= 2 else "новые разовые"
+    return "под угрозой" if row["F"] >= 2 else "спящие разовые"
+
+rfm["segment"] = rfm.apply(segment, axis=1)
+summary = rfm.groupby("segment").agg(users=("R", "size"), avg_monetary=("monetary", "mean"), high_m=("M", lambda m: (m == 3).mean()))
+print(summary.round(2).sort_values("users", ascending=False))

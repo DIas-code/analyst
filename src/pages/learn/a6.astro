@@ -1,0 +1,182 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Три вопроса о покупателе', 'RFM-таблица', 'Сегменты', 'Что делать с сегментами', 'Практика в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="A6" steps={steps} minutes={45}
+  lead="«Средний покупатель» — фикция: один купил вчера пять раз, другой один раз три месяца назад. Им нужны разные письма, скидки и разные метрики успеха. RFM — самый простой и понятный способ разделить покупателей на группы: по давности последней покупки (Recency), числу покупок (Frequency) и сумме (Monetary). Его легко объяснить маркетингу и легко посчитать в pandas. В уроке — RFM для 286 покупателей учебного приложения из раздела 9.">
+ <Fragment slot="card">
+  <div class="la6-hc"><div><b>R</b><span>как давно</span></div><div><b>F</b><span>как часто</span></div><div><b>M</b><span>на сколько</span></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Три вопроса о покупателе" title="R, F или M" goal="распределите пять наблюдений" next="RFM-таблица">
+  <div slot="intro" class="prose">
+   <p><b>Recency</b> — сколько дней прошло с последней покупки (меньше — лучше). <b>Frequency</b> — сколько раз человек купил за период. <b>Monetary</b> — сколько потратил. Считают только по покупкам и на одну дату расчёта — здесь 1 декабря 2026, на следующий день после конца данных.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="RFM-таблица" title="Одна строка — один покупатель" goal="посмотрите оба примера" next="сегменты">
+  <div id="noteRun"></div>
+  <div class="panel" style="margin-top:12px"><div id="d1"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Сегменты" title="От баллов к понятным группам" goal="посмотрите расчёт и определите сегменты шести покупателей" next="что делать">
+  <div slot="intro" class="prose">
+   <p>Баллы: <b>R</b> — 3, если покупал за последние 30 дней, 2 — 31–60 дней, 1 — дольше. <b>F</b> — число покупок, но не больше 3. <b>M</b> — трети по сумме. Дальше — четыре сегмента по двум вопросам: покупал недавно (R = 3)? покупал больше одного раза (F ≥ 2)?</p>
+   <div class="scroll"><table class="la6-grid"><caption class="sr">Правило сегментов</caption><thead><tr><th></th><th scope="col">F = 1</th><th scope="col">F ≥ 2</th></tr></thead><tbody><tr><th scope="row">R = 3 (до 30 дней)</th><td>новые разовые</td><td>лучшие</td></tr><tr><th scope="row">R ≤ 2 (больше 30 дней)</th><td>спящие разовые</td><td>под угрозой</td></tr></tbody></table></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="d2"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Определите сегмент — данные настоящие, посчитаны в браузере из таблицы events</p><div id="seg"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Что делать с сегментами" title="Каждому сегменту — своё действие" goal="сопоставьте действия и посчитайте долю выручки" next="практика в Colab">
+  <div class="panel"><div class="scroll" id="sum"></div><p class="note">Посчитано в браузере из таблицы events — те же 286 покупателей, что в Python.</p></div>
+  <div class="panel" style="margin-top:14px"><div id="act"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Какую долю всей выручки приносят «лучшие»?</p><div id="n4"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Практика в Colab" title="Сдвиньте порог давности" goal="сверьте число из Colab" next="проверка">
+  <p slot="intro" class="intro">Маркетинг считает «недавними» тех, кто покупал за 45 дней, а не за 30. Сколько покупателей тогда окажется «под угрозой»?</p>
+  <div id="colab"></div>
+ </Step>
+
+ <Step n={6} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { table } from '../../lib/table';
+  import { EVENTS } from '../../data/events';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- RFM в браузере: те же правила, что в Python ---------- */
+  const TODAY = Date.UTC(2026, 11, 1);
+  const by = new Map<string, { last: string; f: number; m: number }>();
+  for (const e of EVENTS) {
+    if (e.event !== 'purchase') continue;
+    const u = by.get(e.user_id) ?? { last: '', f: 0, m: 0 };
+    u.f++; u.m += e.amount ?? 0; if (e.event_date > u.last) u.last = e.event_date;
+    by.set(e.user_id, u);
+  }
+  const days = (d: string) => Math.round((TODAY - Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))) / 864e5);
+  const SEG = { best: 'лучшие', fresh: 'новые разовые', risk: 'под угрозой', sleep: 'спящие разовые' } as const;
+  type Seg = keyof typeof SEG;
+  const RFM = [...by].map(([user_id, u]) => {
+    const recency = days(u.last), R = recency <= 30 ? 3 : recency <= 60 ? 2 : 1;
+    const seg: Seg = R === 3 ? (u.f >= 2 ? 'best' : 'fresh') : (u.f >= 2 ? 'risk' : 'sleep');
+    return { user_id, recency, frequency: u.f, monetary: u.m, seg };
+  });
+  const total = RFM.reduce((s, x) => s + x.monetary, 0);
+
+  /* ---------- 1. R, F, M ---------- */
+  const O = [{ v: 'R', l: 'Recency' }, { v: 'F', l: 'Frequency' }, { v: 'M', l: 'Monetary' }];
+  classify($('cls'), {
+    lessonId: 'A6', exId: 'rfm', label: 'Буква', options: O,
+    items: [
+      { q: 'Последний раз покупал 18 дней назад', a: 'R', why: 'Это давность.', ok: 'Давность — в днях.' },
+      { q: 'За сентябрь — ноябрь сделал 3 покупки', a: 'F', why: 'Это число покупок.', ok: 'Частота.' },
+      { q: 'Потратил за всё время 34 700 ₸', a: 'M', why: 'Это сумма.', ok: 'Деньги.' },
+      { q: 'Средний чек 11 600 ₸', a: 'M', why: 'Это про деньги: M / F. Иногда M так и считают — средним чеком.', ok: 'Денежная мера, M / F.' },
+      { q: 'Не заходил в приложение 40 дней', a: 'R', why: 'Давность, хотя и по визитам. В классическом RFM берут покупки — визиты используют в вариантах для приложений.', ok: 'Давность (по визитам — вариант RFM).' },
+    ],
+    success: 'R — как давно, F — как часто, M — на сколько.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Таблица ---------- */
+  $('noteRun').innerHTML = noteNotRun();
+  pyDemo($('d1'), [
+    { k: 'rfm', l: 'RFM-таблица', id: 'a6-rfm', say: '286 покупателей. 177 из них купили один раз — у частоты почти нет разброса: 62% — единицы.' },
+    { k: 'qcut', l: 'Трети по частоте — ошибка', id: 'a6-qcut-f', say: 'Делить частоту на трети нельзя: больше трети значений — единицы, и границы «трети» совпадают (1, 1, 2, 5). Поэтому F задают понятными порогами (1, 2, 3+), а qcut оставляют для суммы.' },
+  ], (n) => L.goal(2, n, 2));
+  L.goal(2, 0, 2);
+
+  /* ---------- 3. Сегменты ---------- */
+  let s3 = 0; const g3 = () => L.goal(3, s3, 2);
+  pyDemo($('d2'), [{ k: 'seg', l: 'Сегменты', id: 'a6-seg', say: 'Больше всего «спящих разовых» — 119. «Лучших» 68, и 72% из них — в верхней трети по сумме. «Под угрозой» — 41 человек, тратили почти как лучшие, но давно не покупали.' }], (n) => { s3 = Math.max(s3, n); g3(); });
+  const PICK = ['U0001', 'U0002', 'U0003', 'U0004', 'U0005', 'U0409'].map((id) => RFM.find((x) => x.user_id === id)!);
+  const SO = (Object.keys(SEG) as Seg[]).map((v) => ({ v, l: SEG[v] }));
+  classify($('seg'), {
+    lessonId: 'A6', exId: 'seg', label: 'Сегмент', options: SO,
+    items: PICK.map((u) => ({
+      q: `${u.user_id}: последняя покупка ${u.recency} дн. назад, покупок ${u.frequency}, сумма ${nf(u.monetary)} ₸`,
+      a: u.seg,
+      why: `${u.recency <= 30 ? 'Покупал за последние 30 дней (R = 3)' : 'Последняя покупка больше 30 дней назад (R ≤ 2)'}, ${u.frequency >= 2 ? 'покупок больше одной (F ≥ 2)' : 'покупка одна (F = 1)'}. Сумма в правило сегмента не входит.`,
+      ok: `${SEG[u.seg]}.`,
+    })),
+    success: 'Два вопроса — давно ли и сколько раз — и сегмент ясен.',
+    onSolved: () => { s3 = 2; g3(); },
+  });
+  g3();
+
+  /* ---------- 4. Действия и доля выручки ---------- */
+  const rows = (Object.keys(SEG) as Seg[]).map((s) => {
+    const g = RFM.filter((x) => x.seg === s), m = g.reduce((a, x) => a + x.monetary, 0);
+    return { segment: SEG[s], users: g.length, revenue: m, avg: Math.round(m / g.length) };
+  }).sort((a, b) => b.revenue - a.revenue);
+  $('sum').innerHTML = table([{ k: 'segment', ru: 'сегмент' }, { k: 'users', ru: 'покупателей', t: 'num' }, { k: 'revenue', ru: 'выручка, ₸', t: 'num' }, { k: 'avg', ru: 'на покупателя, ₸', t: 'num' }], rows, { caption: 'Сегменты: покупатели и выручка' })
+    + `<p class="note">Всего: ${RFM.length} покупателей, ${nf(total)} ₸.</p>`;
+  let s4 = 0; const g4 = () => L.goal(4, s4, 2);
+  classify($('act'), {
+    lessonId: 'A6', exId: 'act', label: 'Кому', options: SO,
+    items: [
+      { q: 'Ранний доступ к новинкам и персональная подборка — без скидки', a: 'best', why: 'Им скидка не нужна, они и так покупают; важно не потерять.', ok: 'Удерживать без лишних скидок.' },
+      { q: 'Письмо «давно не виделись» с подборкой по прошлым покупкам и ограниченным сроком', a: 'risk', why: 'Ценные покупатели, которые перестали покупать, — их возвращают первыми.', ok: 'Вернуть ценных, пока не ушли.' },
+      { q: 'Скидка на следующий заказ в течение 14 дней', a: 'fresh', why: 'Главная задача — вторая покупка, пока человек помнит приложение.', ok: 'Довести до второй покупки.' },
+      { q: 'Редкая недорогая рассылка; дорогие скидки на них не тратить', a: 'sleep', why: 'Купили один раз и давно — отклик низкий, тратить на них бюджет невыгодно.', ok: 'Дёшево и редко.' },
+    ],
+    success: 'Сегмент полезен, только если с ним связано действие и метрика успеха.',
+    onSolved: () => { s4++; g4(); },
+  });
+  const best = rows.find((x) => x.segment === SEG.best)!, share = Math.round((best.revenue / total) * 1000) / 10;
+  numberAnswer($('n4'), { lessonId: 'A6', exId: 'share', label: 'Доля:', unit: '%', answer: share, tol: 0.15, onSolved: () => { s4++; g4(); },
+    wrong: [{ v: Math.round((best.users / RFM.length) * 1000) / 10, msg: 'Это доля покупателей. Нужна доля выручки: выручка «лучших» / вся выручка.', tol: 0.15 }],
+    fallback: `${nf(best.revenue)} / ${nf(total)} × 100.`,
+    success: `${nf(share)}% выручки от ${nf(Math.round((best.users / RFM.length) * 100))}% покупателей.` });
+  g4();
+
+  /* ---------- 5. Colab ---------- */
+  colabTask($('colab'), {
+    lessonId: 'A6', exId: 'colab', title: 'Покупателей «под угрозой» при пороге 45 дней', label: 'Покупателей:', answer: 19, tol: 0,
+    starter: `import pandas as pd\n\nev = pd.read_csv("${SITE}/files/events.csv", parse_dates=["event_date"])\nbuys = ev[ev["event"] == "purchase"]\nrfm = buys.groupby("user_id").agg(last_buy=("event_date", "max"), frequency=("amount", "size"))\nrfm["recency"] = (pd.Timestamp("2026-12-01") - rfm["last_buy"]).dt.days\n\nrecent = ...   # купил за последние 45 дней\nrepeat = ...   # купил больше одного раза\nprint((~recent & repeat).sum())`,
+    wrong: [{ v: 41, msg: 'Это при пороге 30 дней. Поменяйте порог на 45.' }, { v: 90, msg: 'Это «лучшие»: недавние и повторные. Нужны повторные, но НЕ недавние.' }],
+    success: '19 — совпало. Порог — решение бизнеса: при 45 днях «под угрозой» вдвое меньше людей, чем при 30.',
+    onSolved: () => L.goal(5, 1, 1),
+  });
+  L.goal(5, 0, 1);
+
+  /* ---------- 6. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Почему F не делят на трети через qcut?', o: ['qcut медленный', 'Большинство купили один раз — границы третей совпадают', 'F — текст', 'Можно делить'], a: 1,
+      e: 'Для частоты берут понятные пороги: 1, 2, 3+.' },
+    { q: 'Покупатель «под угрозой» — это…', o: ['Купил один раз давно', 'Покупал несколько раз, но давно не покупает', 'Недавно купил впервые', 'Много тратит'], a: 1,
+      e: 'Ценный, но остывающий — его возвращают в первую очередь.' },
+    { q: 'Зачем фиксировать дату расчёта RFM?', o: ['Для красоты', 'Давность зависит от даты: завтра у всех она станет на день больше', 'Так требует pandas', 'Не нужно'], a: 1,
+      e: 'Сравнивать сегменты можно только на одну дату.' },
+    { q: 'Сегментацию сделали. Как понять, что она полезна?', o: ['Если сегментов много', 'Если для сегментов есть разные действия и видно, как меняются метрики (например, доля перешедших из «новых» в «лучшие»)', 'Если красиво на графике', 'Если совпала с прошлым годом'], a: 1,
+      e: 'Сегмент без действия — просто таблица.' },
+  ], {
+    lessonId: 'A6', onProgress: (a, t) => L.goal(6, a, t),
+    learn: `<div><b>RFM</b>Давность, частота, сумма — на одну дату.</div><div><b>Баллы</b>Пороги для R и F, трети для M.</div><div><b>Сегменты</b>Недавно? Повторно? — четыре группы.</div><div><b>Польза</b>Действие и метрика на каждый сегмент.</div>`,
+  });
+</script>
+
+<style is:global>
+ .la6-hc{display:grid;grid-template-columns:repeat(3,auto);gap:10px;justify-content:center;color:#dfe6ff;font-size:13px}
+ .la6-hc div{display:grid;justify-items:center;gap:4px}
+ .la6-hc b{width:52px;height:52px;display:grid;place-items:center;border-radius:12px;background:#fff;color:#1240e0;font-size:24px}
+ .la6-grid{border-collapse:collapse;margin-top:8px}
+ .la6-grid th,.la6-grid td{border:1px solid var(--line);padding:8px 12px;text-align:left}
+ .la6-grid td{font-weight:600}
+</style>
