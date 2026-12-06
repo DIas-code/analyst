@@ -1,0 +1,214 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['До и после — мало', 'Контрольная группа', 'Разность разностей', 'Параллельные тренды', 'Вывод для руководителя', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="A5" steps={steps} minutes={45}
+  lead="A/B-тест возможен не всегда: акцию включили сразу во всём городе, цену поменяли для всех, закон вступил в силу в один день. Сравнение «до и после» тогда врёт: за это время менялись сезон, реклама, погода. Разность разностей (difference-in-differences, DiD) берёт похожую группу без изменения и вычитает её динамику. Это квазиэксперимент: вывод слабее, чем у A/B-теста, и держится на одном допущении, которое нужно проверять.">
+ <Fragment slot="card">
+  <div class="la5-hc"><b>DiD = (Т<sub>после</sub> − Т<sub>до</sub>) − (К<sub>после</sub> − К<sub>до</sub>)</b><span>Т — где было изменение · К — похожая группа без него</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="До и после — мало" title="Бесплатная доставка в Астане" goal="посчитайте «до и после» и найдите, что не так" next="контрольная группа">
+  <div slot="intro" class="prose">
+   <p>С 9-й недели в Астане включили бесплатную доставку от 10 000 ₸. Ниже — заказы в неделю за 8 недель до и 8 недель после. Данные вымышленные и генерируются на странице; в них заложен настоящий эффект, который мы попробуем найти.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="ch1"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Насколько выросли заказы в неделю: среднее «после» минус среднее «до»</p><div id="n1"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="why1"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Контрольная группа" title="Что было бы без акции" goal="выберите контрольный город" next="разность разностей">
+  <div slot="intro" class="prose">
+   <p>Нужен город, где акции не было, а остальное менялось так же: сезон, реклама, праздники. Его динамика покажет, что было бы с Астаной без доставки.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="ctl"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Разность разностей" title="Вычитаем общую динамику" goal="посчитайте эффект" next="параллельные тренды">
+  <div slot="intro" class="prose"><p>Средние заказы в неделю по периодам. Алматы — контрольный город.</p></div>
+  <div class="panel" style="margin-top:14px"><div class="scroll" id="tbl"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Эффект доставки по DiD, заказов в неделю</p><div id="n3"></div></div>
+  <div id="ch3" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Параллельные тренды" title="Допущение, на котором всё держится" goal="сломайте допущение и проверьте его плацебо-тестом" next="вывод">
+  <div slot="intro" class="prose">
+   <p>DiD верен, если <b>без изменения</b> обе группы росли бы одинаково — «параллельные тренды». Проверить это напрямую нельзя, но можно посмотреть на период до изменения: линии должны идти параллельно.</p>
+   <p><b>Симулятор:</b> ниже — те же данные, но вы задаёте, насколько быстрее Астана росла бы сама по себе. Настоящий заложенный эффект — 40 заказов в неделю.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <label class="la5-sl">Свой рост Астаны сверх Алматы: <b id="vG"></b><input type="range" id="sG" min="0" max="6" step="1" value="0"></label>
+   <div id="ch4"></div>
+   <div id="sim" class="la5-kpi" aria-live="polite"></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Плацебо-тест</p><p class="prose">Притворимся, что акция началась на 5-й неделе, и посчитаем DiD только по неделям 1–8, когда акции ещё не было. Что должно получиться, если тренды параллельны?</p><div id="plc"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Вывод для руководителя" title="Напишите вывод" goal="напишите вывод и сравните с эталоном" next="проверка">
+  <div slot="intro" class="prose"><p>Руководитель спрашивает: «Доставка сработала? Включаем во всех городах?» Напишите 3–5 предложений: оценка эффекта с числом, как она получена, на каком допущении держится и что сделать перед раскаткой.</p></div>
+  <div class="panel" style="margin-top:14px">
+   <label for="txt" class="ph">Ваш вывод</label>
+   <textarea id="txt" class="la5-ta" rows="6"></textarea>
+   <ul class="la5-chk" id="chk" aria-live="polite"></ul>
+   <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> формальные признаки — есть число эффекта, упомянута контрольная группа, допущение, ограничение или следующий шаг.</li><li><span class="no">Не проверяется:</span> верность и ясность рассуждения. Сравните с эталоном сами.</li></ul></div>
+   <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать эталон</button></div>
+   <div id="example" hidden><p class="la5-ex" id="exText"></p></div>
+  </div>
+ </Step>
+
+ <Step n={6} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { rng, normal, mean } from '../../lib/stats';
+  import { $, nf, esc } from '../../lib/dom';
+
+  const L = createLesson();
+  const W = Array.from({ length: 16 }, (_, i) => i + 1), START = 9, EFFECT = 40;
+  const r = rng(506), SD = 4;   // недельный шум ±4 заказа
+  const season = (w: number) => 12 * Math.sin((w - 3) / 2.6);     // общий для всех городов сезон и реклама
+  const ALM = W.map((w) => Math.round(420 + 9 * w + season(w) + normal(r, 0, SD)));
+  const noiseAst = W.map(() => normal(r, 0, SD));
+  const astana = (extra: number) => W.map((w, i) => Math.round(300 + (9 + extra) * w + season(w) + (w >= START ? EFFECT : 0) + noiseAst[i]));
+  const AST = astana(0);
+  const KAR = W.map((w) => Math.round(180 + 2 * w + normal(r, 0, 9)));   // Караганда: свой, медленный тренд
+  const pre = (a: number[]) => mean(a.slice(0, START - 1)), post = (a: number[]) => mean(a.slice(START - 1));
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+
+  /* ---------- маленький график из нескольких линий ---------- */
+  type Line = { name: string; v: number[]; color: string; dash?: boolean };
+  const lines = (ls: Line[], cap: string) => {
+    const w = 640, h = 260, l = 48, rr = 120, t = 14, b = 30, pw = w - l - rr, ph = h - t - b;
+    const all = ls.flatMap((x) => x.v), y0 = Math.floor(Math.min(...all) / 50) * 50, y1 = Math.ceil(Math.max(...all) / 50) * 50;
+    const sx = (i: number) => l + (i / 15) * pw, sy = (v: number) => t + ph - ((v - y0) / (y1 - y0)) * ph;
+    const grid = Array.from({ length: (y1 - y0) / 50 + 1 }, (_, k) => y0 + k * 50).map((v) => `<line x1="${l}" x2="${l + pw}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${l - 6}" y="${sy(v) + 4}" font-size="11" text-anchor="end" fill="var(--mute)">${v}</text>`).join('');
+    const xs = W.filter((x) => x % 2 === 1 || x === 16).map((x) => `<text x="${sx(x - 1)}" y="${h - 10}" font-size="11" text-anchor="middle" fill="var(--mute)">${x}</text>`).join('');
+    const mark = `<line x1="${sx(START - 1.5)}" x2="${sx(START - 1.5)}" y1="${t}" y2="${t + ph}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${sx(START - 1.5) + 4}" y="${t + 12}" font-size="11" fill="var(--ink)">старт акции</text>`;
+    const paths = ls.map((x) => `<polyline fill="none" stroke="${x.color}" stroke-width="2.5" ${x.dash ? 'stroke-dasharray="6 5"' : ''} points="${x.v.map((v, i) => `${sx(i)},${sy(v)}`).join(' ')}"/><text x="${sx(15) + 6}" y="${sy(x.v[15]) + 4}" font-size="12" fill="${x.color}">${esc(x.name)}</text>`).join('');
+    return `<figure class="la5-fig"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(cap)}" style="width:100%;height:auto;display:block">${grid}${xs}${mark}${paths}</svg><figcaption class="note">${esc(cap)} По оси X — неделя.</figcaption></figure>`;
+  };
+  const C1 = '#1240e0', C2 = '#d98a00', C3 = '#7b8794';
+
+  /* ---------- 1. До и после ---------- */
+  // ответы — из тех же округлённых средних, что видит ученик
+  const naive = r1(r1(post(AST)) - r1(pre(AST)));
+  $('ch1').innerHTML = lines([{ name: 'Астана', v: AST, color: C1 }], `Заказы в неделю в Астане: в среднем ${nf(r1(pre(AST)))} до акции и ${nf(r1(post(AST)))} после.`);
+  let s1 = 0; const g1 = () => L.goal(1, s1, 2);
+  numberAnswer($('n1'), { lessonId: 'A5', exId: 'naive', label: 'Рост:', unit: 'заказов', answer: naive, tol: 0.11, onSolved: () => { s1++; g1(); },
+    fallback: `${nf(r1(post(AST)))} − ${nf(r1(pre(AST)))}.`, success: `+${nf(naive)} заказов в неделю. Но вся ли это заслуга доставки?` });
+  classify($('why1'), {
+    lessonId: 'A5', exId: 'why', label: 'Ответ', options: [{ v: 'all', l: 'Да, всё — эффект доставки' }, { v: 'mix', l: 'Нет, туда попал и общий рост' }],
+    items: [{ q: `Заказы в Астане росли и до акции — примерно на 9 в неделю. Рост на ${nf(naive)} — целиком эффект доставки?`, a: 'mix', why: 'За 8 недель тренд сам по себе добавил бы около 72 заказов в неделю — это не заслуга доставки.', ok: 'В «до и после» смешаны эффект, тренд и сезон.' }],
+    success: 'Нужна оценка того, что было бы без акции.',
+    onSolved: () => { s1++; g1(); },
+  });
+  g1();
+
+  /* ---------- 2. Контроль ---------- */
+  classify($('ctl'), {
+    lessonId: 'A5', exId: 'ctl', label: 'Подходит ли', options: [{ v: 'good', l: 'Хороший контроль' }, { v: 'bad', l: 'Плохой контроль' }],
+    items: [
+      { q: 'Алматы: акции не было, до 9-й недели заказы росли так же, как в Астане', a: 'good', why: 'Параллельная динамика до изменения — главный признак.', ok: 'Похожая динамика до акции.' },
+      { q: 'Караганда: акции не было, но заказы почти не росли, пока Астана росла на 9 в неделю', a: 'bad', why: 'Динамика другая — разница трендов попадёт в «эффект».', ok: 'Тренды не параллельны.' },
+      { q: 'Астана, но заказы до 10 000 ₸ — на них акция не действует', a: 'bad', why: 'Доставка от 10 000 ₸ меняет поведение и для мелких заказов: люди добирают корзину до порога. Контроль «заражён».', ok: 'Изменение затрагивает и контроль.' },
+      { q: 'Шымкент: акции не было, но в эти же недели там открыли новый склад', a: 'bad', why: 'У контроля своё изменение — вычтем его вместе с трендом.', ok: 'Своё событие у контроля.' },
+    ],
+    success: 'Контроль: без изменения, со своей похожей динамикой до него и без собственных событий.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. DiD ---------- */
+  const did = r1((r1(post(AST)) - r1(pre(AST))) - (r1(post(ALM)) - r1(pre(ALM))));
+  $('tbl').innerHTML = table([{ k: 'city', ru: 'город' }, { k: 'before', ru: 'до, недели 1–8', t: 'num' }, { k: 'after', ru: 'после, недели 9–16', t: 'num' }],
+    [{ city: 'Астана (акция)', before: r1(pre(AST)), after: r1(post(AST)) }, { city: 'Алматы (контроль)', before: r1(pre(ALM)), after: r1(post(ALM)) }], { caption: 'Средние заказы в неделю' });
+  numberAnswer($('n3'), { lessonId: 'A5', exId: 'did', label: 'Эффект:', unit: 'заказов', answer: did, tol: 0.21,
+    wrong: [{ v: naive, msg: 'Это «до и после» только по Астане. Вычтите рост Алматы.', tol: 0.15 }, { v: r1(post(AST) - post(ALM)), msg: 'Это разница городов после акции: в ней сидит и исходная разница размеров городов.', tol: 0.15 }],
+    fallback: '(Астана после − Астана до) − (Алматы после − Алматы до).',
+    success: `+${nf(did)} заказа в неделю — близко к заложенным 40.`,
+    onSolved: () => {
+      const cf = AST.map((v, i) => (W[i] >= START ? Math.round(pre(AST) + (ALM[i] - pre(ALM))) : v));
+      $('ch3').innerHTML = `<div class="panel">${lines([{ name: 'Астана', v: AST, color: C1 }, { name: 'без акции', v: cf, color: C1, dash: true }, { name: 'Алматы', v: ALM, color: C2 }], 'Пунктир — Астана без акции: её уровень до акции плюс изменения Алматы. Разрыв между линиями после старта и есть эффект.')}</div>`;
+      L.goal(3, 1, 1);
+    } });
+  L.goal(3, 0, 1);
+
+  /* ---------- 4. Параллельные тренды ---------- */
+  let moved = false, plcOk = false; const g4 = () => L.goal(4, (moved ? 1 : 0) + (plcOk ? 1 : 0), 2);
+  const sim = () => {
+    const extra = +($('sG') as HTMLInputElement).value, A = astana(extra);
+    const d = r1((post(A) - pre(A)) - (post(ALM) - pre(ALM)));
+    $('vG').textContent = `+${extra} в неделю`;
+    $('ch4').innerHTML = lines([{ name: 'Астана', v: A, color: C1 }, { name: 'Алматы', v: ALM, color: C2 }], `Астана растёт на ${extra} заказов в неделю быстрее Алматы даже без акции.`);
+    $('sim').innerHTML = `<div><span>DiD показывает</span><b>+${nf(d)}</b></div><div><span>Настоящий эффект</span><b>+40</b></div><div><span>Ошибка</span><b class="${Math.abs(d - 40) > 15 ? 'la5-bad' : ''}">${d - 40 >= 0 ? '+' : ''}${nf(r1(d - 40))}</b></div>`;
+  };
+  $('sG').addEventListener('input', () => { sim(); if (!moved && +($('sG') as HTMLInputElement).value >= 3) { moved = true; g4(); } });
+  sim();
+  const fake = (a: number[]) => mean(a.slice(4, 8)) - mean(a.slice(0, 4));
+  const placebo = r1(fake(AST) - fake(ALM)), placeboKar = r1(fake(AST) - fake(KAR));
+  classify($('plc'), {
+    lessonId: 'A5', exId: 'plc', label: 'Ожидание', options: [{ v: 'zero', l: 'Около нуля' }, { v: 'forty', l: 'Около 40' }, { v: 'any', l: 'Что угодно' }],
+    items: [
+      { q: `Плацебо-DiD Астана − Алматы, недели 1–4 против 5–8. Получилось ${nf(placebo)}.`, a: 'zero', why: 'Акции ещё не было — эффекта быть не должно. Ноль говорит, что тренды до акции параллельны.', ok: `${nf(placebo)}. Недельный шум в этих данных — около ±${SD} заказов, поэтому плацебо по 4 неделям колеблется вокруг нуля примерно в пределах ±${2 * SD}. ${Math.abs(placebo) <= 2 * SD ? 'Результат внутри этой полосы — проверка пройдена.' : 'Результат за пределами полосы — к контролю есть вопросы.'}` },
+      { q: `То же с Карагандой вместо Алматы. Получилось ${nf(placeboKar)}. Чего мы ждали бы при хорошем контроле?`, a: 'zero', why: 'При хорошем контроле — ноль. Здесь «эффект» есть без всякой акции: Караганда не годится.', ok: `${nf(placeboKar)} без акции — далеко за пределами шума ±${2 * SD}: Караганда как контроль дала бы ложный эффект.` },
+    ],
+    success: 'Плацебо-тест: «эффект» там, где его не может быть, должен быть около нуля.',
+    onSolved: () => { plcOk = true; g4(); },
+  });
+  g4();
+
+  /* ---------- 5. Вывод ---------- */
+  $('exText').textContent = `Доставка от 10 000 ₸ в Астане увеличила число заказов примерно на ${nf(Math.round(did))} в неделю (около ${nf(Math.round(did / pre(AST) * 100))}% к уровню до акции). Оценка — разность разностей с Алматы как контрольным городом: «до и после» дало бы +${nf(Math.round(naive))}, но большая часть этого — общий рост, который был и в Алматы. Вывод держится на допущении, что без акции города росли бы одинаково; до акции линии шли параллельно, плацебо-тест дал около нуля. Это не A/B-тест: перед раскаткой проверить маржу с учётом стоимости доставки и, если возможно, включить акцию в части городов по очереди, чтобы повторить оценку.`;
+  let opened = false;
+  const check = () => {
+    const t = ($('txt') as HTMLTextAreaElement).value.toLowerCase();
+    const C = [
+      { ok: /\d/.test(t), l: 'Есть число эффекта' },
+      { ok: /алмат|контрол|сравни/.test(t), l: 'Названа контрольная группа' },
+      { ok: /паралл|допущ|одинаков|предполаг/.test(t), l: 'Названо допущение' },
+      { ok: /марж|стоимост|затрат|провер|огранич|не a\/b|не а\/б|по очереди|риск/.test(t), l: 'Есть ограничение или следующий шаг' },
+    ];
+    $('chk').innerHTML = C.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${c.l}</li>`).join('');
+    L.goal(5, (C.every((c) => c.ok) ? 1 : 0) + (opened ? 1 : 0), 2);
+  };
+  $('txt').addEventListener('input', check);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); check(); });
+  check();
+
+  /* ---------- 6. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Почему «до и после» без контроля обычно врёт?', o: ['Мало данных', 'В разницу попадают тренд, сезон и другие события того же периода', 'Из-за выбросов', 'Не врёт'], a: 1,
+      e: 'Контроль нужен, чтобы вычесть всё, что случилось бы и так.' },
+    { q: 'Главное допущение DiD?', o: ['Группы одинакового размера', 'Без изменения группы менялись бы одинаково — параллельные тренды', 'Нормальное распределение', 'Эффект положительный'], a: 1,
+      e: 'Уровни могут различаться, тренды — нет.' },
+    { q: 'Плацебо-тест на периоде до акции дал заметный «эффект». Что это значит?', o: ['Акция сработала заранее', 'Тренды не параллельны — контроль не годится или нужна другая модель', 'Всё хорошо', 'Нужно больше недель после'], a: 1,
+      e: 'Эффекта до изменения быть не может.' },
+    { q: 'Когда DiD лучше A/B-теста?', o: ['Всегда', 'Никогда — но он полезен, когда A/B-тест невозможен', 'Когда мало данных', 'Когда эффект большой'], a: 1,
+      e: 'Случайное деление надёжнее любого квазиэксперимента.' },
+  ], {
+    lessonId: 'A5', onProgress: (a, t) => L.goal(6, a, t),
+    learn: `<div><b>DiD</b>Изменение у группы с акцией минус изменение у контроля.</div><div><b>Контроль</b>Без изменения, с похожей динамикой.</div><div><b>Допущение</b>Параллельные тренды.</div><div><b>Проверка</b>Графики до старта и плацебо-тест.</div>`,
+  });
+</script>
+
+<style is:global>
+ .la5-hc{display:grid;gap:8px;justify-items:center;text-align:center;color:#dfe6ff;font-size:13px}
+ .la5-hc b{padding:10px 16px;border-radius:10px;background:#fff;color:#1240e0;font-size:14px}
+ .la5-fig{margin:0}
+ .la5-sl{display:grid;gap:6px;margin-bottom:10px}
+ .la5-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+ .la5-kpi>div{background:var(--zone);border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+ .la5-kpi b{font-size:22px}.la5-kpi span{color:var(--mute);font-size:13px}.la5-bad{color:var(--bad)}
+ .la5-ta{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-top:6px}
+ .la5-chk{list-style:none;padding:0;margin:10px 0;display:grid;gap:4px;color:var(--mute)}.la5-chk li.ok{color:var(--ok)}
+ .la5-ex{padding:12px 14px;border-radius:12px;background:var(--zone);margin:12px 0 0}
+</style>
