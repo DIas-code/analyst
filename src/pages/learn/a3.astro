@@ -1,0 +1,235 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Метрики-отношения', 'Где ломается обычная формула', 'Дельта-метод', 'Бутстреп', 'Практика в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="A3" steps={steps} minutes={50}
+  lead="В разделе 10 мы сравнивали конверсию и выручку на пользователя: одна строка — один пользователь, и обычная формула ошибки среднего работает. Но средний чек, CTR, число товаров в заказе — это отношения: в числителе и знаменателе — суммы по пользователям, а пользователей в тесте делили случайно. Если у одного человека несколько заказов, они похожи друг на друга, и формула «как будто каждый заказ независим» начинает врать. В уроке — две честные замены: дельта-метод и бутстреп.">
+ <Fragment slot="card">
+  <div class="la3-hc"><b>средний чек = Σ выручка / Σ заказов</b><span>случайно делили пользователей — значит, и ошибку считают по пользователям</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Метрики-отношения" title="Простая метрика или отношение" goal="разберите шесть метрик" next="где ломается формула">
+  <div slot="intro" class="prose">
+   <p>Проверочный вопрос: <b>что стоит в знаменателе?</b> Если число пользователей, которых делили на группы, — это обычное среднее по пользователям. Если что-то другое — заказы, показы, сессии, — это метрика-отношение: знаменатель сам случайный, и одна «единица» метрики не равна одному пользователю.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Где ломается обычная формула" title="A/A-тесты на заказах" goal="запустите симуляцию с одним и с несколькими заказами" next="дельта-метод">
+  <div slot="intro" class="prose">
+   <p><b>Симуляция:</b> данные генерируются в вашем браузере. 300 A/A-тестов, в каждой группе 200 пользователей, разницы между группами <b>нет</b>. В честном тесте ложная тревога (p&nbsp;&lt;&nbsp;0,05) должна случаться примерно в 5% тестов (урок 10.7).</p>
+   <p>Сравниваются два способа посчитать ошибку среднего чека: <b>обычный</b> — каждый заказ как отдельное наблюдение, и <b>дельта-метод</b> — по пользователям (следующий шаг).</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <div class="la3-opts">
+    <div><p class="ph" id="lk">Заказов у пользователя в среднем</p><div class="chips" role="radiogroup" aria-labelledby="lk" id="optK"></div></div>
+    <div><p class="ph" id="ls">Насколько похожи заказы одного человека</p><div class="chips" role="radiogroup" aria-labelledby="ls" id="optS"></div></div>
+   </div>
+   <div class="acts"><button type="button" class="btn" id="runAA">Запустить 300 A/A-тестов</button></div>
+   <div id="aaOut" aria-live="polite"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Дельта-метод" title="Ошибка отношения по пользователям" goal="отметьте верные выводы" next="бутстреп">
+  <div slot="intro" class="prose">
+   <p>Дельта-метод считает дисперсию отношения <i>R</i> = Σx / Σy через средние, дисперсии и ковариацию сумм <b>по пользователям</b>: x — выручка пользователя, y — его число заказов.</p>
+   <p class="la3-f">Var(R) ≈ ( Var(x)/ȳ² − 2·x̄·Cov(x,y)/ȳ³ + x̄²·Var(y)/ȳ⁴ ) / n</p>
+   <p>Ниже — средний чек в настоящем A/B-тесте нового экрана оплаты (уроки 10.4–10.5).</p>
+  </div>
+  <div id="noteRun" style="margin-top:12px"></div>
+  <div class="panel" style="margin-top:12px"><div id="d1"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Бутстреп" title="Интервал без формулы" goal="запустите бутстреп и расставьте шаги" next="практика в Colab">
+  <div slot="intro" class="prose">
+   <p>Бутстреп обходится без формулы: много раз собираем «новую» выборку из тех же пользователей с возвращением, считаем метрику и смотрим разброс. Главное правило — <b>выбирать с возвращением тех, кого делили случайно</b>, то есть пользователей целиком со всеми их заказами.</p>
+   <p>Кнопка ниже по-настоящему делает 1000 повторов на 16 000 пользователях A/B-теста — прямо в браузере.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <div class="acts"><button type="button" class="btn" id="runBoot">Запустить бутстреп: 1000 повторов</button></div>
+   <div id="bootOut" aria-live="polite"></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Шаги бутстрепа</p><div id="order"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Практика в Colab" title="Дельта-метод своими руками" goal="сверьте число из Colab" next="проверка">
+  <p slot="intro" class="intro">Средний чек группы B за первую неделю теста (day ≤ 7) и его стандартная ошибка по дельта-методу. Функцию из шага 3 можно скопировать.</p>
+  <div id="colab"></div>
+ </Step>
+
+ <Step n={6} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, orderItems } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { rng, normal, histSVG, quantile } from '../../lib/stats';
+  import { AB } from '../../data/ab';
+  import { $, msg, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const r1 = (v: number) => nf(Math.round(v * 10) / 10);
+
+  /* ---------- 1. Простая или отношение ---------- */
+  const O = [{ v: 'mean', l: 'Среднее по пользователям' }, { v: 'ratio', l: 'Метрика-отношение' }];
+  classify($('cls'), {
+    lessonId: 'A3', exId: 'kind', label: 'Тип метрики', options: O,
+    items: [
+      { q: 'Конверсия в покупку: доля пользователей, купивших хоть раз', a: 'mean', why: 'Знаменатель — пользователи, которых делили. Это среднее нулей и единиц по пользователям.', ok: 'Каждый пользователь — 0 или 1.' },
+      { q: 'Выручка на пользователя', a: 'mean', why: 'Делим на всех пользователей группы — обычное среднее.', ok: 'Знаменатель — пользователи.' },
+      { q: 'Средний чек: выручка / число заказов', a: 'ratio', why: 'Знаменатель — заказы. У одних пользователей их ноль, у других пять.', ok: 'Знаменатель — заказы, а не пользователи.' },
+      { q: 'CTR блока: клики / показы', a: 'ratio', why: 'Один пользователь может увидеть блок десять раз.', ok: 'Показы — не пользователи.' },
+      { q: 'Товаров в заказе', a: 'ratio', why: 'Знаменатель — заказы.', ok: 'Отношение сумм.' },
+      { q: 'Доля пользователей, вернувшихся на 7-й день', a: 'mean', why: 'Знаменатель — пользователи группы.', ok: 'Среднее по пользователям.' },
+    ],
+    success: 'Если знаменатель — не те единицы, которые делили случайно, это отношение.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Симуляция A/A ---------- */
+  const KS = [{ l: '1 заказ', lam: 0 }, { l: '3 заказа', lam: 2 }, { l: '5 заказов', lam: 4 }];
+  const SS = [{ l: 'почти не похожи', sb: 0.1 }, { l: 'умеренно', sb: 0.5 }, { l: 'очень похожи', sb: 0.8 }];
+  let kI = 0, sI = 2;
+  const chips = (host: string, arr: { l: string }[], get: () => number, set: (i: number) => void) => {
+    const draw = () => { $(host).innerHTML = arr.map((a, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === get()}" tabindex="${i === get() ? 0 : -1}" data-i="${i}">${a.l}</button>`).join(''); };
+    $(host).addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (b) { set(+b.dataset.i!); draw(); } });
+    $(host).addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!d) return; e.preventDefault(); set((get() + d + arr.length) % arr.length); draw(); $(host).querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    });
+    draw();
+  };
+  chips('optK', KS, () => kI, (i) => (kI = i));
+  chips('optS', SS, () => sI, (i) => (sI = i));
+  const poisson = (r: () => number, lam: number) => { if (!lam) return 0; let k = 0, p = 1; const L0 = Math.exp(-lam); do { k++; p *= r(); } while (p > L0); return k - 1; };
+  const group = (r: () => number, n: number, lam: number, sb: number) => {
+    const k: number[] = [], s: number[] = [], orders: number[] = [];
+    const within = 0.6 * (1 - sb) + 0.1;
+    for (let i = 0; i < n; i++) {
+      const ki = 1 + poisson(r, lam), mu = Math.exp(normal(r, Math.log(13000), sb));
+      let si = 0; for (let j = 0; j < ki; j++) { const a = mu * Math.exp(normal(r, 0, within)); si += a; orders.push(a); }
+      k.push(ki); s.push(si);
+    }
+    return { k, s, orders };
+  };
+  const varOf = (a: number[]) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1); };
+  const delta = (k: number[], s: number[]) => {
+    const n = k.length, mx = s.reduce((a, b) => a + b, 0) / n, my = k.reduce((a, b) => a + b, 0) / n;
+    let cov = 0; for (let i = 0; i < n; i++) cov += (s[i] - mx) * (k[i] - my); cov /= n - 1;
+    return { R: mx / my, v: (varOf(s) / my ** 2 - 2 * mx * cov / my ** 3 + mx ** 2 * varOf(k) / my ** 4) / n };
+  };
+  const seenAA = new Set<string>();
+  const goal2 = () => L.goal(2, (seenAA.has('one') ? 1 : 0) + (seenAA.has('many') ? 1 : 0), 2);
+  $('runAA').addEventListener('click', () => {
+    const { lam } = KS[kI], { sb } = SS[sI];
+    const r = rng(1000 + kI * 10 + sI), T = 300;
+    let fn = 0, fd = 0;
+    for (let t = 0; t < T; t++) {
+      const A = group(r, 200, lam, sb), B = group(r, 200, lam, sb);
+      const mA = A.orders.reduce((a, b) => a + b, 0) / A.orders.length, mB = B.orders.reduce((a, b) => a + b, 0) / B.orders.length;
+      const zn = (mB - mA) / Math.sqrt(varOf(A.orders) / A.orders.length + varOf(B.orders) / B.orders.length);
+      const dA = delta(A.k, A.s), dB = delta(B.k, B.s);
+      const zd = (dB.R - dA.R) / Math.sqrt(dA.v + dB.v);
+      if (Math.abs(zn) > 1.96) fn++; if (Math.abs(zd) > 1.96) fd++;
+    }
+    const pn = (fn / T) * 100, pd = (fd / T) * 100;
+    const bar = (p: number, cls: string) => `<span class="la3-bar"><span class="${cls}" style="width:${Math.min(p, 50) * 2}%"></span></span>`;
+    const say = lam === 0 ? 'У каждого пользователя один заказ — заказ и есть пользователь. Оба способа дают одно и то же, около 5%.'
+      : pn > 10 ? `Обычная формула поднимает ложную тревогу в ${r1(pn)}% тестов вместо 5%: заказы одного человека похожи, и «независимых» наблюдений на самом деле меньше, чем заказов. Дельта-метод держит около 5%.`
+      : 'Заказы одного человека почти не похожи друг на друга, поэтому обычная формула ошибается мало. Попробуйте «очень похожи».';
+    $('aaOut').innerHTML = `<div class="la3-res"><div><span>Обычная формула (по заказам)</span>${bar(pn, 'bad')}<b>${r1(pn)}%</b></div><div><span>Дельта-метод (по пользователям)</span>${bar(pd, 'ok')}<b>${r1(pd)}%</b></div><p class="note">Ложных тревог из ${T} A/A-тестов; честный уровень — около 5%. ${say}</p></div>`;
+    if (lam === 0) seenAA.add('one'); else if (pn > 10) seenAA.add('many');
+    goal2();
+  });
+  goal2();
+
+  /* ---------- 3. Дельта-метод на настоящих данных ---------- */
+  $('noteRun').innerHTML = noteNotRun();
+  let s3 = 0; const g3 = () => L.goal(3, s3, 2);
+  pyDemo($('d1'), [{ k: 'delta', l: 'Средний чек A и B: дельта-метод', id: 'a3-delta', say: 'Средний чек почти не изменился: +67 ₸, интервал от −727 до +862 ₸ включает ноль. Обычная ошибка по купившим (последние строки) совпала с дельта-методом: в этом тесте у каждого пользователя не больше одной покупки.' }], (n) => { s3 = Math.max(s3, n); g3(); });
+  pickMany($('pick'), {
+    lessonId: 'A3', exId: 'concl', seed: 3,
+    items: [
+      { q: 'Новый экран оплаты заметно не изменил средний чек: интервал разницы включает 0', correct: true, why: '[−726,8; 861,6] — и рост, и падение правдоподобны.' },
+      { q: 'Средний чек вырос на 67 ₸ — это значимый результат', correct: false, why: 'z = 0,17: такая разница легко получается случайно.' },
+      { q: 'Здесь дельта-метод и обычная формула совпали, потому что у каждого пользователя не больше одной покупки', correct: true, why: 'Покупка и пользователь — одно и то же, отношение сводится к среднему по купившим.' },
+      { q: 'Раз совпали, дельта-метод не нужен никогда', correct: false, why: 'В симуляции с несколькими похожими заказами обычная формула ошибалась в разы чаще.' },
+      { q: 'Рост выручки в тесте пришёл от конверсии, а не от чека', correct: true, why: 'Конверсия выросла на 1,2 п. п. (урок 10.5), чек — на уровне шума.' },
+    ],
+    success: 'Отношение считают по пользователям; вывод — по интервалу, а не по разнице.',
+    onSolved: () => { s3 = 2; g3(); },
+  });
+  g3();
+
+  /* ---------- 4. Бутстреп ---------- */
+  let s4 = 0; const g4 = () => L.goal(4, s4, 2); let booted = false;
+  $('runBoot').addEventListener('click', () => {
+    const b = $('runBoot') as HTMLButtonElement; b.disabled = true; $('bootOut').innerHTML = '<p class="mute">Считаю…</p>';
+    setTimeout(() => {
+      const G = (g: 'A' | 'B') => AB.filter((x) => x.group === g);
+      const A = G('A'), B = G('B'), r = rng(2026), N = 1000, diffs: number[] = [];
+      const aov = (rows: typeof A) => { let s = 0, k = 0; for (let i = 0; i < rows.length; i++) { const x = rows[Math.floor(r() * rows.length)]; s += x.revenue; k += x.converted; } return s / k; };
+      for (let t = 0; t < N; t++) diffs.push(aov(B) - aov(A));
+      const lo = quantile(diffs, 0.025), hi = quantile(diffs, 0.975);
+      $('bootOut').innerHTML = histSVG({ values: diffs, width: 200, title: 'Разница среднего чека B − A в 1000 бутстреп-выборках', unit: '₸', fmt: (v) => nf(Math.round(v)), marks: [{ x: lo, label: '2,5%', dash: true }, { x: hi, label: '97,5%', dash: true }, { x: 0, label: '0' }] })
+        + `<p class="note">95% интервал бутстрепа: <b>[${nf(Math.round(lo)).replace("-", "−")}; ${nf(Math.round(hi)).replace("-", "−")}] ₸</b>. Дельта-метод дал [−727; 862] ₸ — почти то же. Границы бутстрепа при другом зерне сдвинутся на десятки тенге: это случайная процедура, поэтому повторов берут тысячи.</p>`;
+      b.disabled = false;
+      if (!booted) { booted = true; s4++; g4(); }
+    }, 30);
+  });
+  orderItems($('order'), {
+    lessonId: 'A3', exId: 'boot', seed: 5,
+    items: ['В каждой группе выбрать с возвращением столько же пользователей, сколько было', 'Посчитать метрику-отношение в каждой группе по выбранным пользователям', 'Записать разницу B − A', 'Повторить 1000 раз и более', 'Взять 2,5-й и 97,5-й процентили разниц — это 95% интервал'],
+    why: ['Пользователей — целиком, со всеми заказами: так сохраняется их сходство.', 'Σ выручка / Σ заказов по выборке.', 'Одно значение на повтор.', 'Чем больше повторов, тем устойчивее границы.', 'Как QUARTILE и процентили в уроке 5.3.'],
+    success: 'Выборка пользователей → метрика → разница → повторить → процентили.',
+    onSolved: () => { s4++; g4(); },
+  });
+  g4();
+
+  /* ---------- 5. Colab ---------- */
+  colabTask($('colab'), {
+    lessonId: 'A3', exId: 'colab', title: 'Стандартная ошибка среднего чека B за первую неделю, ₸', label: 'Ошибка:', unit: '₸', answer: 377.7, tol: 0.15,
+    starter: `import pandas as pd\nfrom math import sqrt\n\nab = pd.read_csv("${SITE}/files/ab_test.csv")\nd = ab[(ab["group"] == "B") & (ab["day"] <= 7)]\n\nx, y = d["revenue"], d["converted"]\nn = len(d)\nmx, my = x.mean(), y.mean()\ncov = ((x - mx) * (y - my)).sum() / (n - 1)\nvar = ...   # формула дельта-метода из шага 3\nprint(round(x.sum() / y.sum(), 1), round(sqrt(var), 1))`,
+    wrong: [{ v: 14739.5, msg: 'Это сам средний чек. Нужна его стандартная ошибка — второе число.', tol: 0.15 }, { v: 378.1, msg: 'Это обычная ошибка по купившим. Здесь она почти совпадает, но в задании — дельта-метод по всем пользователям недели.', tol: 0.05 }],
+    success: '377,7 ₸ при среднем чеке 14 739,5 ₸ — совпало.',
+    onSolved: () => L.goal(5, 1, 1),
+  });
+  L.goal(5, 0, 1);
+
+  /* ---------- 6. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Пользователей делили случайно, метрика — средний чек по заказам. Почему обычная формула может ошибаться?', o: ['Средний чек всегда больше', 'Заказы одного человека похожи и не независимы — реальных наблюдений меньше, чем заказов', 'Из-за выбросов', 'Она не ошибается'], a: 1,
+      e: 'Отсюда занижённая ошибка и лишние «значимые» результаты.' },
+    { q: 'Что выбирают с возвращением в бутстрепе для среднего чека?', o: ['Отдельные заказы', 'Пользователей целиком со всеми их заказами', 'Дни теста', 'Только купивших'], a: 1,
+      e: 'Выбирают те единицы, которые делили случайно.' },
+    { q: 'Чем дельта-метод удобнее бутстрепа?', o: ['Точнее всегда', 'Считается формулой за один проход — быстро на миллионах пользователей и без случайности', 'Не требует данных по пользователям', 'Ничем'], a: 1,
+      e: 'Бутстреп проще понять и годится для медиан и квантилей, но дорог.' },
+    { q: 'CTR = клики / показы, один пользователь видит блок много раз. Как считать ошибку?', o: ['Как долю по показам', 'Дельта-методом или бутстрепом по пользователям', 'Не считать', 'Только по кликам'], a: 1,
+      e: 'Классическая метрика-отношение.' },
+  ], {
+    lessonId: 'A3', onProgress: (a, t) => L.goal(6, a, t),
+    learn: `<div><b>Отношение</b>Знаменатель — не те единицы, что делили.</div><div><b>Ловушка</b>Похожие заказы одного человека → заниженная ошибка.</div><div><b>Дельта-метод</b>Формула по суммам пользователей.</div><div><b>Бутстреп</b>Выборка пользователей с возвращением, процентили.</div>`,
+  });
+</script>
+
+<style is:global>
+ .la3-hc{display:grid;gap:8px;justify-items:center;text-align:center;color:#dfe6ff;font-size:13px}
+ .la3-hc b{padding:10px 16px;border-radius:10px;background:#fff;color:#1240e0;font-size:14px}
+ .la3-f{font-family:var(--mono,monospace);background:var(--zone);padding:10px 12px;border-radius:10px;overflow-x:auto;white-space:nowrap}
+ .la3-opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+ .la3-res{display:grid;gap:8px;margin-top:12px}
+ .la3-res>div{display:grid;grid-template-columns:minmax(150px,240px) 1fr 60px;gap:10px;align-items:center}
+ .la3-res b{text-align:right}
+ .la3-bar{height:14px;border-radius:7px;background:var(--zone);overflow:hidden;display:block}
+ .la3-bar span{display:block;height:100%}.la3-bar .bad{background:var(--bad,#d33)}.la3-bar .ok{background:var(--ok,#1a8)}
+ @media (max-width:520px){.la3-res>div{grid-template-columns:1fr 60px}.la3-res>div>span:first-child{grid-column:1/-1}}
+</style>

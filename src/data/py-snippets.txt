@@ -1033,3 +1033,30 @@ se = sqrt(a["std"] ** 2 / a["count"] + b["std"] ** 2 / b["count"])
 print(f"выручка на пользователя: A {a['mean']:.1f}, B {b['mean']:.1f}, разница {diff:.1f} ₸")
 print(f"95% интервал разницы: [{diff - 1.96 * se:.1f}; {diff + 1.96 * se:.1f}] ₸")
 print(f"на 20 000 пользователей в месяц: от {(diff - 1.96 * se) * 20000:,.0f} до {(diff + 1.96 * se) * 20000:,.0f} ₸ выручки")
+### id: a3-delta
+import pandas as pd
+from math import sqrt
+
+ab = pd.read_csv("ab_test.csv")
+
+def ratio_delta(d, num="revenue", den="converted"):
+    """Отношение сумм и его стандартная ошибка по дельта-методу. Строка = пользователь."""
+    x, y = d[num], d[den]
+    n = len(d)
+    mx, my = x.mean(), y.mean()
+    cov = ((x - mx) * (y - my)).sum() / (n - 1)
+    var = (x.var() / my**2 - 2 * mx * cov / my**3 + mx**2 * y.var() / my**4) / n
+    return x.sum() / y.sum(), sqrt(var)
+
+aov_a, se_a = ratio_delta(ab[ab["group"] == "A"])
+aov_b, se_b = ratio_delta(ab[ab["group"] == "B"])
+print(f"средний чек A: {aov_a:.1f} ± {se_a:.1f}")
+print(f"средний чек B: {aov_b:.1f} ± {se_b:.1f}")
+
+diff = aov_b - aov_a
+se = sqrt(se_a**2 + se_b**2)
+print(f"разница: {diff:.1f} ₸, 95% интервал [{diff - 1.96 * se:.1f}; {diff + 1.96 * se:.1f}], z = {diff / se:.2f}")
+
+# Для сравнения — обычная ошибка среднего по купившим
+buyers = ab[ab["converted"] == 1].groupby("group")["revenue"]
+print((buyers.std() / buyers.count() ** 0.5).round(1))

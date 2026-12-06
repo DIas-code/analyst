@@ -401,7 +401,7 @@
  },
  "7.3-timing": {
   "code": "import time\nimport pandas as pd\nimport numpy as np\ns = pd.Series(np.arange(1_000_000))\nt = time.perf_counter(); a = s * 1.1; t1 = time.perf_counter() - t\nt = time.perf_counter(); b = s.apply(lambda x: x * 1.1); t2 = time.perf_counter() - t\nprint(f\"векторно: {t1:.3f} с, apply: {t2:.3f} с, медленнее в {t2 / t1:.0f} раз\")",
-  "out": "векторно: 0.004 с, apply: 0.275 с, медленнее в 65 раз"
+  "out": "векторно: 0.004 с, apply: 0.389 с, медленнее в 110 раз"
  },
  "7.3-answer": {
   "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ndf[\"fee\"] = (df[\"amount\"] * 0.03).round()\nvalid = df[df[\"status\"] != \"Отменён\"]\nprint(valid[\"fee\"].sum(), df[\"fee\"].sum())",
@@ -627,5 +627,9 @@
  "12.5-rev-ci": {
   "code": "import pandas as pd\nfrom math import sqrt\n\nab = pd.read_csv(\"ab_test.csv\")\ns = ab.groupby(\"group\")[\"revenue\"].agg([\"count\", \"mean\", \"std\"])\na, b = s.loc[\"A\"], s.loc[\"B\"]\n\ndiff = b[\"mean\"] - a[\"mean\"]\nse = sqrt(a[\"std\"] ** 2 / a[\"count\"] + b[\"std\"] ** 2 / b[\"count\"])\nprint(f\"выручка на пользователя: A {a['mean']:.1f}, B {b['mean']:.1f}, разница {diff:.1f} ₸\")\nprint(f\"95% интервал разницы: [{diff - 1.96 * se:.1f}; {diff + 1.96 * se:.1f}] ₸\")\nprint(f\"на 20 000 пользователей в месяц: от {(diff - 1.96 * se) * 20000:,.0f} до {(diff + 1.96 * se) * 20000:,.0f} ₸ выручки\")",
   "out": "выручка на пользователя: A 1499.9, B 1683.8, разница 183.9 ₸\n95% интервал разницы: [18.0; 349.8] ₸\nна 20 000 пользователей в месяц: от 360,081 до 6,995,552 ₸ выручки"
+ },
+ "a3-delta": {
+  "code": "import pandas as pd\nfrom math import sqrt\n\nab = pd.read_csv(\"ab_test.csv\")\n\ndef ratio_delta(d, num=\"revenue\", den=\"converted\"):\n    \"\"\"Отношение сумм и его стандартная ошибка по дельта-методу. Строка = пользователь.\"\"\"\n    x, y = d[num], d[den]\n    n = len(d)\n    mx, my = x.mean(), y.mean()\n    cov = ((x - mx) * (y - my)).sum() / (n - 1)\n    var = (x.var() / my**2 - 2 * mx * cov / my**3 + mx**2 * y.var() / my**4) / n\n    return x.sum() / y.sum(), sqrt(var)\n\naov_a, se_a = ratio_delta(ab[ab[\"group\"] == \"A\"])\naov_b, se_b = ratio_delta(ab[ab[\"group\"] == \"B\"])\nprint(f\"средний чек A: {aov_a:.1f} ± {se_a:.1f}\")\nprint(f\"средний чек B: {aov_b:.1f} ± {se_b:.1f}\")\n\ndiff = aov_b - aov_a\nse = sqrt(se_a**2 + se_b**2)\nprint(f\"разница: {diff:.1f} ₸, 95% интервал [{diff - 1.96 * se:.1f}; {diff + 1.96 * se:.1f}], z = {diff / se:.2f}\")\n\n# Для сравнения — обычная ошибка среднего по купившим\nbuyers = ab[ab[\"converted\"] == 1].groupby(\"group\")[\"revenue\"]\nprint((buyers.std() / buyers.count() ** 0.5).round(1))",
+  "out": "средний чек A: 14978.8 ± 304.7\nсредний чек B: 15046.2 ± 267.1\nразница: 67.4 ₸, 95% интервал [-726.8; 861.6], z = 0.17\ngroup\nA    304.9\nB    267.2\nName: revenue, dtype: float64"
  }
 }
