@@ -4,6 +4,7 @@ import { customers, products, orders, ordersLate, orderItems } from '../data/sho
 import { plural } from '../lib/dom';
 import { USERS, EVENTS, SPEND } from '../data/events';
 import { AB } from '../data/ab';
+import { AB_CUPED } from '../data/ab-cuped';
 
 const nf = (v: unknown) => (typeof v === 'number' && v > 9999 ? v.toLocaleString('ru-RU') : String(v));
 const T = [
@@ -60,6 +61,11 @@ const T = [
     name: 'ab_test', ru: 'A/B-тест экрана оплаты (раздел 10)', grain: 'одна строка — пользователь в тесте', rows: AB, show: 15,
     note: 'Только файл /files/ab_test.csv для pandas — в SQL-базе уроков этой таблицы нет. 16 000 пользователей, 14 дней, группы A (старый экран) и B (новый).',
     cols: [['user_id', 'пользователь теста'], ['group', 'A или B'], ['day', 'день теста, 1–14'], ['converted', '1 — купил, 0 — нет'], ['revenue', 'сумма покупки, ₸; 0, если не купил']],
+  },
+  {
+    name: 'ab_cuped', ru: 'A/B-тест рекомендаций с историей покупок (урок A4)', grain: 'одна строка — пользователь в тесте', rows: AB_CUPED, show: 15,
+    note: 'Только файл /files/ab_cuped.csv для pandas. 6000 пользователей, которые покупали и раньше; 14 дней теста; группы A (без рекомендаций) и B (с рекомендациями).',
+    cols: [['user_id', 'пользователь теста'], ['group', 'A или B'], ['revenue_before', 'выручка за 8 недель до теста, ₸'], ['revenue', 'выручка за 14 дней теста, ₸']],
   },
 ];
 ---

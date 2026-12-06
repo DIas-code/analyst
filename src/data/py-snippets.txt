@@ -1060,3 +1060,25 @@ print(f"разница: {diff:.1f} ₸, 95% интервал [{diff - 1.96 * se:
 # Для сравнения — обычная ошибка среднего по купившим
 buyers = ab[ab["converted"] == 1].groupby("group")["revenue"]
 print((buyers.std() / buyers.count() ** 0.5).round(1))
+### id: a4-cuped
+import pandas as pd
+from math import sqrt
+
+ab = pd.read_csv("ab_cuped.csv")
+print(ab.groupby("group")[["revenue_before", "revenue"]].mean().round(0))
+
+# θ — наклон связи «до» и «во время»: Cov(X, Y) / Var(X) по всем пользователям
+x, y = ab["revenue_before"], ab["revenue"]
+theta = x.cov(y) / x.var()
+print("корреляция:", round(x.corr(y), 2), " θ =", round(theta, 3))
+ab["revenue_cuped"] = y - theta * (x - x.mean())
+
+def ttest(col):
+    s = ab.groupby("group")[col].agg(["mean", "var", "count"])
+    diff = s.loc["B", "mean"] - s.loc["A", "mean"]
+    se = sqrt((s["var"] / s["count"]).sum())
+    return f"разница {diff:.0f} ₸, интервал [{diff - 1.96 * se:.0f}; {diff + 1.96 * se:.0f}], z = {diff / se:.2f}"
+
+print("обычный тест:", ttest("revenue"))
+print("CUPED:       ", ttest("revenue_cuped"))
+print("дисперсия ниже на", round((1 - ab["revenue_cuped"].var() / y.var()) * 100), "%")

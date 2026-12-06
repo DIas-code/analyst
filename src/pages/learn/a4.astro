@@ -1,0 +1,164 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Шум из прошлого', 'Какие данные можно брать', 'Сколько даёт CUPED', 'CUPED на тесте', 'Практика в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="A4" steps={steps} minutes={45}
+  lead="Выручка на пользователя — шумная метрика: одни тратят 5 000 ₸ в месяц, другие 200 000, и этот разброс почти весь объясняется привычками, а не тестом. Значит, чтобы увидеть эффект в несколько процентов, нужны огромные группы или долгий тест. CUPED убирает из метрики ту часть разброса, которую можно предсказать по поведению пользователя до теста. Эффект остаётся тем же, а интервал сужается — тест можно сделать короче.">
+ <Fragment slot="card">
+  <div class="la4-hc"><b>Y′ = Y − θ · (X − X̄)</b><span>Y — метрика в тесте · X — та же метрика до теста · θ = Cov(X, Y) / Var(X)</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Шум из прошлого" title="Прошлое предсказывает настоящее" goal="посмотрите на связь и ответьте на вопрос" next="какие данные можно брать">
+  <div slot="intro" class="prose">
+   <p>Учебный A/B-тест: персональные рекомендации на главной, 14 дней, 6000 пользователей, которые уже покупали раньше. Для каждого есть выручка за 8 недель <b>до</b> теста и за 14 дней теста. Данные вымышленные, файл <code class="i">ab_cuped.csv</code> можно скачать из раздела «Данные».</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="sc"></div><p class="note" id="scNote"></p></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Почему точки лежат вдоль линии?</p><div id="why1"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Какие данные можно брать" title="Ковариата должна быть известна до теста" goal="разберите шесть кандидатов" next="сколько даёт CUPED">
+  <div slot="intro" class="prose">
+   <p>Для CUPED нужна величина X, связанная с метрикой, на которую тест <b>не мог повлиять</b>. Если X изменилась из-за теста, поправка «съест» часть эффекта или добавит ложный.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cov"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Сколько даёт CUPED" title="Корреляция решает всё" goal="подвигайте ползунок и посчитайте выигрыш" next="CUPED на тесте">
+  <div slot="intro" class="prose">
+   <p>После поправки дисперсия метрики уменьшается в <b>1 − ρ²</b> раз, где ρ — корреляция X и Y. Во столько же раз меньше пользователей нужно для той же точности (урок 10.3).</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <label class="la4-sl">Корреляция ρ между «до» и «во время»: <b id="vR"></b><input type="range" id="sR" min="0" max="95" step="5" value="50"></label>
+   <div id="calc" class="la4-kpi" aria-live="polite"></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">В нашем тесте ρ = 0,77. На сколько процентов снизится дисперсия?</p><div id="n3"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="CUPED на тесте" title="Обычный тест против CUPED" goal="посмотрите расчёт и отметьте верные выводы" next="практика в Colab">
+  <div id="noteRun"></div>
+  <div class="panel" style="margin-top:12px"><div id="d1"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Практика в Colab" title="Хватит ли половины пользователей" goal="сверьте число из Colab" next="проверка">
+  <p slot="intro" class="intro">Возьмите только первые 3000 пользователей (user_id до C03000) и посчитайте z для CUPED. θ считайте заново — по этим пользователям.</p>
+  <div id="colab"></div>
+ </Step>
+
+ <Step n={6} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany, numberAnswer } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { scatterSVG, linreg, pearson } from '../../lib/stats';
+  import { AB_CUPED } from '../../data/ab-cuped';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const k = (v: number) => `${nf(Math.round(v / 1000))} тыс.`;
+
+  /* ---------- 1. Связь «до» и «во время» ---------- */
+  const X = AB_CUPED.map((d) => d.revenue_before), Y = AB_CUPED.map((d) => d.revenue);
+  const S = AB_CUPED.filter((_, i) => i % 10 === 0);
+  const lr = linreg(X, Y);
+  $('sc').innerHTML = scatterSVG({ x: S.map((d) => d.revenue_before), y: S.map((d) => d.revenue), xlabel: 'выручка за 8 недель до теста, ₸', ylabel: 'выручка за 14 дней теста, ₸', line: lr, fmtX: k, fmtY: k, xr: [0, 400000], yr: [0, 120000] });
+  $('scNote').textContent = `Каждая точка — пользователь (показан каждый десятый, 600 из 6000; самые крупные — за краем). Корреляция по всем 6000: ${nf(Math.round(pearson(X, Y) * 100) / 100)}.`;
+  classify($('why1'), {
+    lessonId: 'A4', exId: 'why', label: 'Ответ', options: [{ v: 'habit', l: 'Привычки тратить устойчивы' }, { v: 'test', l: 'Так подействовал тест' }, { v: 'chance', l: 'Случайность' }],
+    items: [{ q: 'Кто много тратил до теста, много тратит и во время него', a: 'habit', why: { test: 'Связь одинакова в обеих группах — тест её не создаёт.', chance: 'На 6000 пользователях корреляция 0,77 случайно не возникает.' }, ok: 'Эта предсказуемая часть разброса и есть шум, который можно убрать.' }],
+    success: 'Разброс выручки во многом объясняется прошлым — его и вычитает CUPED.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Ковариаты ---------- */
+  const OK = [{ v: 'yes', l: 'Можно' }, { v: 'no', l: 'Нельзя' }];
+  classify($('cov'), {
+    lessonId: 'A4', exId: 'cov', label: 'Годится ли', options: OK,
+    items: [
+      { q: 'Выручка пользователя за 8 недель до теста', a: 'yes', why: 'Известна до старта, тест на неё не влиял.', ok: 'Лучший кандидат — та же метрика в прошлом.' },
+      { q: 'Число визитов пользователя во время теста', a: 'no', why: 'Рекомендации могли изменить и визиты — поправка исказит эффект.', ok: 'Тест мог на это повлиять.' },
+      { q: 'Город пользователя из анкеты при регистрации', a: 'yes', why: 'Известен заранее; правда, с выручкой связан слабо — выигрыш будет маленьким.', ok: 'Можно, но пользы мало.' },
+      { q: 'Добавлял ли пользователь рекомендованные товары в корзину во время теста', a: 'no', why: 'Это прямое следствие теста — в группе A такого блока вообще нет.', ok: 'Следствие теста.' },
+      { q: 'Число покупок за 8 недель до теста', a: 'yes', why: 'До теста и связано с выручкой.', ok: 'Годится.' },
+      { q: 'Выручка за первые 3 дня теста', a: 'no', why: 'Это уже период теста: эффект мог начаться в первый день.', ok: 'Нельзя: внутри теста.' },
+    ],
+    success: 'Только то, что было известно до старта теста.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. Калькулятор ---------- */
+  let moved = false, s3 = 0; const g3 = () => L.goal(3, (moved ? 1 : 0) + s3, 2);
+  const calc = () => {
+    const rho = +($('sR') as HTMLInputElement).value / 100, red = rho * rho;
+    $('vR').textContent = nf(rho);
+    $('calc').innerHTML = `<div><span>Дисперсия ниже на</span><b>${nf(Math.round(red * 100))}%</b></div><div><span>Пользователей нужно</span><b>${nf(Math.round((1 - red) * 100))}%</b><span>от прежнего</span></div><div><span>Тест на 28 дней станет</span><b>${nf(Math.max(1, Math.ceil(28 * (1 - red))))} дн.</b></div>`;
+  };
+  $('sR').addEventListener('input', () => { calc(); if (!moved) { moved = true; g3(); } });
+  calc();
+  numberAnswer($('n3'), { lessonId: 'A4', exId: 'red', label: 'Снижение:', unit: '%', answer: 59, tol: 0.6, onSolved: () => { s3 = 1; g3(); },
+    wrong: [{ v: 77, msg: 'Это сама корреляция. Снижение дисперсии — ρ².' }, { v: 41, msg: 'Это доля дисперсии, которая останется: 1 − ρ². Снижение — ρ².' }],
+    fallback: '0,77² ≈ 0,59.', success: 'Около 59%: для той же точности хватит примерно 41% пользователей.' });
+  g3();
+
+  /* ---------- 4. На тесте ---------- */
+  $('noteRun').innerHTML = noteNotRun();
+  let s4 = 0; const g4 = () => L.goal(4, s4, 2);
+  pyDemo($('d1'), [{ k: 'c', l: 'Обычный тест и CUPED', id: 'a4-cuped', say: 'Обычный тест: +1192 ₸, интервал от −500 до +2884 — не различил. CUPED: +2213 ₸, интервал от +1130 до +3297. Группе B случайно достались пользователи, которые до теста тратили меньше (79 тыс. против 84 тыс.), — CUPED это учёл.' }], (n) => { s4 = Math.max(s4, n); g4(); });
+  pickMany($('pick'), {
+    lessonId: 'A4', exId: 'concl', seed: 2,
+    items: [
+      { q: 'CUPED сузил интервал: ширина около 2170 ₸ вместо 3380 ₸', correct: true, why: 'Дисперсия ниже на 59% — ошибка ниже примерно в √(1/0,41) ≈ 1,6 раза.' },
+      { q: 'Группы оказались неравны по прошлым тратам случайно, и обычный тест занизил эффект', correct: true, why: 'Случайное деление не гарантирует равенство в конкретном тесте. CUPED поправляет и это.' },
+      { q: 'CUPED «нарисовал» эффект, которого нет', correct: false, why: 'Поправка вычитает одно и то же правило из обеих групп; в A/A-тестах ложных тревог с ней не больше 5%.' },
+      { q: 'θ нужно считать отдельно в каждой группе, чтобы было точнее', correct: false, why: 'θ считают по всем пользователям вместе (или по периоду до теста): одно правило для обеих групп.' },
+      { q: 'С CUPED похожий результат можно было бы получить на меньшей выборке или за меньший срок', correct: true, why: 'Это и есть главная польза метода. Проверите в Colab на половине пользователей.' },
+    ],
+    success: 'CUPED не меняет того, что мы оцениваем, — только снижает шум.',
+    onSolved: () => { s4 = 2; g4(); },
+  });
+  g4();
+
+  /* ---------- 5. Colab ---------- */
+  colabTask($('colab'), {
+    lessonId: 'A4', exId: 'colab', title: 'z для CUPED на первых 3000 пользователях', label: 'z =', answer: 2.43, tol: 0.005,
+    starter: `import pandas as pd\nfrom math import sqrt\n\nab = pd.read_csv("${SITE}/files/ab_cuped.csv")\nab = ab[ab["user_id"] <= "C03000"]\n\nx, y = ab["revenue_before"], ab["revenue"]\ntheta = ...\nab["revenue_cuped"] = ...\n\ns = ab.groupby("group")["revenue_cuped"].agg(["mean", "var", "count"])\ndiff = s.loc["B", "mean"] - s.loc["A", "mean"]\nse = sqrt((s["var"] / s["count"]).sum())\nprint(round(diff / se, 2))`,
+    wrong: [{ v: 0.97, msg: 'Это z обычного теста по revenue. Нужна колонка после поправки.', tol: 0.005 }, { v: 4, msg: 'Это результат по всем 6000. Оставьте первых 3000 пользователей.', tol: 0.005 }],
+    success: 'z = 2,43 — совпало. На половине пользователей обычный тест даёт z = 0,97, а CUPED уже различает эффект.',
+    onSolved: () => L.goal(5, 1, 1),
+  });
+  L.goal(5, 0, 1);
+
+  /* ---------- 6. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что делает CUPED?', o: ['Меняет то, что оценивает тест', 'Вычитает из метрики часть разброса, предсказуемую по данным до теста', 'Убирает выбросы', 'Увеличивает выборку'], a: 1,
+      e: 'Средняя разница та же по смыслу, шум меньше.' },
+    { q: 'Корреляция «до» и «во время» — 0,3. Сколько даст CUPED?', o: ['Дисперсия ниже на 30%', 'Дисперсия ниже на 9%', 'Дисперсия ниже на 70%', 'Ничего'], a: 1,
+      e: '0,3² = 0,09: выигрыш небольшой.' },
+    { q: 'Можно ли брать ковариатой число визитов во время теста?', o: ['Да, если корреляция высокая', 'Нет: тест мог на него повлиять', 'Только для группы B', 'Да, всегда'], a: 1,
+      e: 'Ковариата должна быть известна до старта.' },
+    { q: 'Новые пользователи без истории. Что делать с X?', o: ['Выкинуть их из теста', 'Поставить X = 0 (или среднее) и, лучше, добавить признак «новый»; выигрыш для них будет меньше', 'CUPED для них запрещён', 'Взять X из периода теста'], a: 1,
+      e: 'Метод работает, просто без истории шум не убрать.' },
+  ], {
+    lessonId: 'A4', onProgress: (a, t) => L.goal(6, a, t),
+    learn: `<div><b>Формула</b>Y′ = Y − θ(X − X̄), θ = Cov / Var.</div><div><b>Выигрыш</b>Дисперсия ниже в 1 − ρ² раз.</div><div><b>X</b>Только данные до теста.</div><div><b>Смысл</b>Тот же эффект, уже интервал.</div>`,
+  });
+</script>
+
+<style is:global>
+ .la4-hc{display:grid;gap:8px;justify-items:center;text-align:center;color:#dfe6ff;font-size:13px}
+ .la4-hc b{padding:10px 16px;border-radius:10px;background:#fff;color:#1240e0;font-size:15px}
+ .la4-sl{display:grid;gap:6px}
+ .la4-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+ .la4-kpi>div{background:var(--zone);border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+ .la4-kpi b{font-size:22px}.la4-kpi span{color:var(--mute);font-size:13px}
+</style>

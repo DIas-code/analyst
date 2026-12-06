@@ -9,6 +9,7 @@ import { rng } from '../../lib/stats';
 import { DEC_AMOUNTS } from '../../data/stats';
 import { USERS, EVENTS, SPEND } from '../../data/events';
 import { AB } from '../../data/ab';
+import { AB_CUPED } from '../../data/ab-cuped';
 
 const csv = (cols: string[], rows: object[]) =>
   [cols.join(','), ...rows.map((r) => cols.map((c) => { const v = (r as Record<string, unknown>)[c]; const s = typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(','))].join('\n') + '\n';
@@ -25,6 +26,7 @@ const FILES: Record<string, () => string> = {
   'events.csv': () => csv(['user_id', 'event_date', 'event', 'amount'], EVENTS),
   'marketing.csv': () => csv(['channel', 'month', 'spend'], SPEND),
   'ab_test.csv': () => csv(['user_id', 'group', 'day', 'converted', 'revenue'], AB),
+  'ab_cuped.csv': () => csv(['user_id', 'group', 'revenue_before', 'revenue'], AB_CUPED),
   // та же таблица orders_dec, что в SQL-уроке 3.5: пустые поля — пропуски
   'orders_dec.csv': () => `order_id,city,amount,promo_code,delivery_days,rating
 3001,Алматы,25400,WINTER10,2,5
