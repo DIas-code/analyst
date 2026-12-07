@@ -1,0 +1,263 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Из чего состоит метка', 'Соберите ссылку', 'Грязные метки', 'Метки → каналы', 'Ошибки в ссылках', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="B1" steps={steps} minutes={40}
+  lead="В уроке 9.3 у каждого пользователя уже был канал — instagram, google, referral, organic. Откуда аналитик его берёт? Чаще всего из UTM-меток — подписей в конце ссылки, которые маркетинг добавляет к каждой рекламе и рассылке. Если метки поставлены небрежно, «Instagram», «instagram » и «ig» становятся тремя разными источниками, платная реклама попадает в бесплатный трафик, а переходы из мессенджеров — в «прямые заходы». В уроке — как устроена метка, как собрать её правильно и как почистить, если её уже собрали неправильно.">
+ <Fragment slot="card">
+  <div class="lb1-hc"><span>shop.example/sale?</span><b>utm_source</b><b>utm_medium</b><b>utm_campaign</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Из чего состоит метка" title="Пять параметров UTM" goal="определите параметр для пяти вопросов" next="соберите ссылку">
+  <div slot="intro" class="prose">
+   <p>Ссылка из рекламы в Instagram:</p>
+   <p class="lb1-url"><span>https://shop.example/sale</span>?utm_source=<b>instagram</b>&amp;utm_medium=<b>cpc</b>&amp;utm_campaign=<b>black_friday_2026</b>&amp;utm_content=<b>stories_v2</b></p>
+   <p>Сайт ничего не делает с метками сам: их читают системы веб-аналитики (GA4, Яндекс Метрика) и записывают как источник визита. Обязательны три: <b>source</b> — откуда, <b>medium</b> — тип трафика, <b>campaign</b> — какая кампания. Ещё два по желанию: <b>content</b> различает объявления и кнопки, <b>term</b> — ключевое слово поисковой рекламы.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Соберите ссылку" title="Ссылка для рассылки" goal="соберите ссылку, проходящую все четыре проверки" next="грязные метки">
+  <div slot="intro" class="prose">
+   <p><b>Задача.</b> 3 декабря магазин отправляет письмо о зимней распродаже. В письме две кнопки — в шапке и внизу; маркетинг хочет знать, какая работает лучше. Соберите ссылку для <b>нижней</b> кнопки. Адрес страницы — <code class="i">https://shop.example/sale</code> (вымышленный).</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <div class="lb1-f">
+    <label for="u_s">utm_source</label><input id="u_s" autocomplete="off" spellcheck="false" placeholder="кто прислал">
+    <label for="u_m">utm_medium</label><input id="u_m" autocomplete="off" spellcheck="false" placeholder="тип трафика">
+    <label for="u_c">utm_campaign</label><input id="u_c" autocomplete="off" spellcheck="false" placeholder="какая кампания">
+    <label for="u_ct">utm_content</label><input id="u_ct" autocomplete="off" spellcheck="false" placeholder="какая кнопка">
+   </div>
+   <p class="ph" style="margin-top:12px">Готовая ссылка</p>
+   <p class="lb1-url" id="url"></p>
+   <ul class="lb1-chk" id="bchk" aria-live="polite"></ul>
+   <button type="button" class="btn" id="bEx" aria-expanded="false" aria-controls="bExT">Показать пример</button>
+   <p id="bExT" class="lb1-url" hidden>https://shop.example/sale?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=winter_sale_2026_12_03&amp;utm_content=button_bottom</p>
+   <p class="note">Проверка — соглашения, которых держатся в большинстве команд, а не требование самих систем: GA4 примет и кириллицу, но в отчёте она станет отдельным, плохо читаемым значением.</p>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Грязные метки" title="Три площадки — одиннадцать написаний" goal="очистите метки и сведите их к источникам" next="метки → каналы">
+  <div slot="intro" class="prose">
+   <p>Ссылки собирали разные люди: кто-то написал «Instagram», кто-то «ig», кто-то оставил пробел в конце. GA4 и SQL-запрос с <code class="i">GROUP BY</code> различают регистр и пробелы — получится 11 «источников» вместо трёх.</p>
+   <p><b>Задание.</b> В C2 очистите метку: <code class="i">=LOWER(TRIM(B2))</code> — убрать лишние пробелы и перевести в строчные. В D2 найдите источник по справочнику написаний F:G через XLOOKUP. Протяните обе формулы до 13-й строки.</p>
+  </div>
+  <div id="gnote" style="margin-top:12px"></div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF"> Показать формулы</label>
+  </div>
+  <div id="grid"></div>
+  <div id="ex3" style="margin-top:12px"></div>
+  <div id="after" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Метки → каналы" title="Как GA4 относит визит к каналу" goal="определите каналы и посчитайте Organic Social" next="ошибки в ссылках">
+  <div slot="intro" class="prose">
+   <p>В отчётах видят не source и medium, а <b>каналы</b>. GA4 по умолчанию раскладывает визиты по правилам (упрощённо; полный список — в справке Google Analytics, «Default channel group»):</p>
+   <ul>
+    <li><b>Direct</b> — source = (direct), medium = (none): меток нет и сайт-источник неизвестен.</li>
+    <li><b>Paid Search / Paid Social</b> — поисковик или соцсеть <i>и</i> платный medium: содержит «cp» (cpc, cpm), ppc, retargeting или начинается с paid.</li>
+    <li><b>Organic Social</b> — соцсеть, но medium не платный; <b>Organic Search</b> — поисковик или medium = organic.</li>
+    <li><b>Email</b> — source или medium = email; <b>Referral</b> — medium = referral.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="scroll" id="sess"></div><p class="note">Сессии за неделю — вымышленные числа.</p></div>
+  <div class="panel" style="margin-top:14px"><div id="grp"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Сколько сессий GA4 покажет в канале Organic Social?</p><div id="n4"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Ошибки в ссылках" title="Найдите ссылки с ошибкой" goal="отметьте все ссылки с ошибкой" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={6} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, gridTask, pickMany, wrongRows } from '../../lib/exercises';
+  import { createGrid, GRID_NOTE } from '../../lib/grid';
+  import { isErr } from '../../lib/formula';
+  import { table } from '../../lib/table';
+  import { $, esc, msg, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Параметры ---------- */
+  const P = ['source', 'medium', 'campaign', 'content', 'term'].map((v) => ({ v, l: 'utm_' + v }));
+  classify($('cls'), {
+    lessonId: 'B1', exId: 'params', label: 'Параметр', options: P,
+    items: [
+      { q: 'С какой площадки пришёл человек — instagram', a: 'source', why: 'Площадка, сайт или сервис — это source.', ok: 'Откуда.' },
+      { q: 'Какой это тип трафика — cpc, платная реклама за клик', a: 'medium', why: 'Тип трафика (cpc, email, referral) — это medium. По нему системы отличают платное от бесплатного.', ok: 'Тип трафика.' },
+      { q: 'В рамках какой акции — black_friday_2026', a: 'campaign', why: 'Название акции — campaign.', ok: 'Кампания.' },
+      { q: 'Какой из двух вариантов объявления — stories_v2', a: 'content', why: 'Варианты объявлений и кнопок различают через content.', ok: 'Вариант объявления.' },
+      { q: 'По какому запросу показали поисковую рекламу — «кроссовки женские»', a: 'term', why: 'Ключевое слово поисковой рекламы — term.', ok: 'Ключевое слово.' },
+    ],
+    success: 'source — откуда, medium — как, campaign — зачем; content и term уточняют.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Сборщик ссылки ---------- */
+  const IDS = [['u_s', 'source'], ['u_m', 'medium'], ['u_c', 'campaign'], ['u_ct', 'content']] as const;
+  const inp = (id: string) => $(id) as HTMLInputElement;
+  const clean = /^[a-z0-9_-]+$/;
+  const build = () => {
+    const v = Object.fromEntries(IDS.map(([id, k]) => [k, inp(id).value])) as Record<string, string>;
+    const parts = IDS.filter(([, k]) => v[k] !== '').map(([, k]) => `utm_${k}=${encodeURIComponent(v[k])}`);
+    $('url').textContent = 'https://shop.example/sale' + (parts.length ? '?' + parts.join('&') : '');
+    const filled = IDS.every(([, k]) => v[k].trim() !== '');
+    const bad = IDS.filter(([, k]) => v[k] !== '' && !clean.test(v[k])).map(([, k]) => 'utm_' + k);
+    const C = [
+      { ok: filled, l: 'Заполнены все четыре поля: без content две кнопки не различить' },
+      { ok: filled && !bad.length, l: `Только строчная латиница, цифры, _ и - — без пробелов, кириллицы и заглавных${bad.length ? ` (сейчас нарушено: ${bad.join(', ')})` : ''}` },
+      { ok: v.medium === 'email', l: 'utm_medium = email — иначе GA4 не отнесёт визит к каналу Email' },
+      { ok: /\d/.test(v.campaign) && v.campaign.length >= 6, l: 'В названии кампании есть год или дата — чтобы не спутать с прошлогодней распродажей' },
+    ];
+    $('bchk').innerHTML = C.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${esc(c.l)}</li>`).join('');
+    L.goal(2, C.every((c) => c.ok) ? 1 : 0, 1);
+  };
+  IDS.forEach(([id]) => inp(id).addEventListener('input', build));
+  $('bEx').addEventListener('click', () => { const t = $('bExT'); t.hidden = !t.hidden; $('bEx').setAttribute('aria-expanded', String(!t.hidden)); });
+  build();
+
+  /* ---------- 3. Грязные метки ---------- */
+  const RAW = ['Instagram', 'instagram', 'ig', 'google', 'Google ', 'insta', 'fb', ' instagram', 'GOOGLE', 'facebook', 'IG', 'instagram'];
+  const DICT: [string, string][] = [['instagram', 'instagram'], ['ig', 'instagram'], ['insta', 'instagram'], ['google', 'google'], ['fb', 'facebook'], ['facebook', 'facebook']];
+  const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+  const SRC = new Map(DICT);
+  const N = RAW.length, R = Array.from({ length: N }, (_, i) => i + 1);
+  $('gnote').innerHTML = msg('hint', 'Учебная таблица', `${GRID_NOTE} Аргументы функций разделяются точкой с запятой, как в русском Excel. Пробелы в начале и конце меток в ячейках не видны — в этом и подвох.`);
+  const g = createGrid($('grid'), {
+    rows: N + 1, cols: 7, header: true, label: 'Визиты: очистка UTM-меток',
+    data: [['визит', 'utm_source', 'очищено', 'источник', '', 'написание', 'источник'],
+      ...RAW.map((s, i) => [`V${String(i + 1).padStart(2, '0')}`, s, '', '', '', DICT[i]?.[0] ?? '', DICT[i]?.[1] ?? ''])],
+    colWidths: [60, 110, 110, 110, 20, 100, 100],
+    locked: (r, c) => !(r >= 1 && (c === 2 || c === 3)),
+  });
+  g.select(1, 2, 1, 2, false);
+  $('fill').addEventListener('click', () => g.fillDown());
+  $('showF').addEventListener('change', (e) => { g.showFormulas = (e.target as HTMLInputElement).checked; g.render(); });
+  const rowsTxt = (rs: number[]) => rs.map((r) => r + 1).join(', ');
+  gridTask($('ex3'), {
+    lessonId: 'B1', exId: 'clean',
+    hints: ['C2: <code>=LOWER(TRIM(B2))</code>. D2: ключ — очищенная метка C2, где искать — $F$2:$F$7, что вернуть — $G$2:$G$7.', 'D2: <code>=XLOOKUP(C2; $F$2:$F$7; $G$2:$G$7)</code>. Выделите C2:D13 и нажмите Ctrl + D.'],
+    check: () => {
+      if (!g.raw(1, 2)) return { ok: false, title: 'C2 пустая', body: 'Начните с C2: <code>=LOWER(TRIM(B2))</code>.' };
+      if (!g.raw(1, 2).startsWith('=')) return { ok: false, title: 'В C2 не формула', body: 'Завтра придёт тысяча новых визитов — переписывать руками не получится. Нужна формула.' };
+      const badC = wrongRows(R, (r) => g.value(r, 2), (r) => norm(RAW[r - 1]));
+      if (badC.length) {
+        const vals = R.map((r) => g.value(r, 2));
+        if (!badC.includes(1) && !g.raw(2, 2)) return { ok: false, title: 'C2 верна', body: 'Протяните её до C13.' };
+        if (vals.some((v) => typeof v === 'string' && v !== v.trim())) return { ok: false, title: 'Остались пробелы', body: `Строки ${rowsTxt(badC)}: в метке остался пробел в начале или конце. Добавьте TRIM.` };
+        if (vals.some((v) => typeof v === 'string' && v !== v.toLowerCase())) return { ok: false, title: 'Остались заглавные', body: `Строки ${rowsTxt(badC)}: «Instagram» и «instagram» — для GA4 разные источники. Добавьте LOWER.` };
+        return { ok: false, title: 'Столбец C не сходится', body: `Строки ${rowsTxt(badC)}. Включите показ формул и сравните с C2.` };
+      }
+      if (!g.raw(1, 3)) return { ok: false, title: 'C готов, теперь D', body: 'В D2: <code>=XLOOKUP(C2; $F$2:$F$7; $G$2:$G$7)</code>.' };
+      const badD = wrongRows(R, (r) => g.value(r, 3), (r) => SRC.get(norm(RAW[r - 1]))!);
+      if (!badD.length) return { ok: true };
+      const f = g.raw(badD[0], 3) || g.raw(1, 3);
+      if (/XLOOKUP\(\s*B/i.test(f) || /ПРОСМОТРX\(\s*B/i.test(f)) return { ok: false, title: 'Поиск по сырой метке', body: `Строки ${rowsTxt(badD)}: XLOOKUP, как и Excel, прощает регистр, но не лишние пробелы. Ищите по очищенному C.` };
+      if (!badD.includes(1) && !g.raw(2, 3)) return { ok: false, title: 'D2 верна', body: 'Протяните её до D13.' };
+      if (/F\d+:F\d+/i.test(f) && !/\$F\$2/i.test(f)) return { ok: false, kind: 'bad', title: 'Справочник «уехал»', body: `В строке ${badD[0] + 1} формула <code>${esc(f)}</code>: диапазон справочника сдвинулся при протягивании. Закрепите его: <code>$F$2:$F$7</code>.` };
+      const e = g.value(badD[0], 3);
+      if (isErr(e)) return { ok: false, kind: 'bad', title: `Ошибка ${e.err}`, body: esc(e.why) };
+      return { ok: false, title: 'Столбец D не сходится', body: `Строки ${rowsTxt(badD)}. Включите показ формул.` };
+    },
+    solve: () => { for (const r of R) { g.setRaw(r, 2, `=LOWER(TRIM(B${r + 1}))`, r === 1); g.setRaw(r, 3, `=XLOOKUP(C${r + 1};$F$2:$F$7;$G$2:$G$7)`, false); } g.render(); },
+    success: 'Метки очищены и сведены к источникам.',
+    onSolved: () => {
+      const cnt = new Map<string, number>(); RAW.forEach((s) => cnt.set(SRC.get(norm(s))!, (cnt.get(SRC.get(norm(s))!) ?? 0) + 1));
+      $('after').innerHTML = `<div class="panel"><p class="ph">До и после</p><p>До очистки: <b>${new Set(RAW).size}</b> разных написаний. После: <b>${cnt.size}</b> источника — ${[...cnt].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}.</p><p class="note">Чистка — лечение. Профилактика — единый документ с правилами меток и генератор ссылок (шаг 2), чтобы «ig» вообще не появлялся.</p></div>`;
+      L.goal(3, 1, 1);
+    },
+  });
+  L.goal(3, 0, 1);
+
+  /* ---------- 4. Каналы ---------- */
+  const CH = [
+    { v: 'paid_search', l: 'Paid Search' }, { v: 'organic_search', l: 'Organic Search' }, { v: 'paid_social', l: 'Paid Social' },
+    { v: 'organic_social', l: 'Organic Social' }, { v: 'email', l: 'Email' }, { v: 'referral', l: 'Referral' }, { v: 'direct', l: 'Direct' },
+  ];
+  const S = [
+    { s: 'google', m: 'cpc', n: 1240, a: 'paid_search', why: 'Поисковик и платный medium (cpc).' },
+    { s: 'google', m: 'organic', n: 860, a: 'organic_search', why: 'Поисковик, medium = organic — бесплатная выдача.' },
+    { s: 'instagram', m: 'cpc', n: 980, a: 'paid_social', why: 'Соцсеть и платный medium.' },
+    { s: 'instagram', m: 'stories', n: 350, a: 'organic_social', why: 'Реклама платная, но medium = stories не похож на платный — GA4 отнесёт её к Organic Social. Ошибка в метке, а не в GA4.' },
+    { s: 'l.instagram.com', m: 'referral', n: 400, a: 'organic_social', why: 'Переход по ссылке из профиля без меток. Сайт — соцсеть, поэтому Organic Social, хотя medium = referral: правило соцсетей проверяется раньше.' },
+    { s: 'newsletter', m: 'email', n: 310, a: 'email', why: 'medium = email.' },
+    { s: 'blog.example', m: 'referral', n: 190, a: 'referral', why: 'Обычный сайт и medium = referral.' },
+    { s: '(direct)', m: '(none)', n: 1520, a: 'direct', why: 'Ни меток, ни сайта-источника. Сюда же попадают ссылки без меток из мессенджеров и приложений.' },
+  ];
+  $('sess').innerHTML = table([{ k: 'source', ru: 'source', t: 'text' }, { k: 'medium', ru: 'medium', t: 'text' }, { k: 'sessions', ru: 'сессий', t: 'num' }],
+    S.map((x) => ({ source: x.s, medium: x.m, sessions: x.n })), { caption: 'Сессии по source / medium' });
+  let s4 = 0; const g4 = () => L.goal(4, s4, 2);
+  classify($('grp'), {
+    lessonId: 'B1', exId: 'group', label: 'Канал', options: CH,
+    items: S.map((x) => ({ q: `<code class="i">${esc(x.s)} / ${esc(x.m)}</code>`, a: x.a, why: x.why, ok: x.why })),
+    success: 'Канал — это правило над source и medium. Неверный medium переносит деньги рекламы в «бесплатный» канал.',
+    onSolved: () => { s4++; g4(); },
+  });
+  const os = S.filter((x) => x.a === 'organic_social').reduce((a, x) => a + x.n, 0);
+  numberAnswer($('n4'), { lessonId: 'B1', exId: 'os', label: 'Сессий:', answer: os, tol: 0, onSolved: () => { s4++; g4(); },
+    wrong: [
+      { v: 400, msg: 'Не хватает instagram / stories: medium не платный, поэтому GA4 не считает это Paid Social.', tol: 0 },
+      { v: 350, msg: 'Не хватает l.instagram.com / referral: сайт — соцсеть, это Organic Social.', tol: 0 },
+      { v: 1730, msg: 'Сюда попал и instagram / cpc — а это платный medium, Paid Social.', tol: 0 },
+    ],
+    fallback: 'Сложите строки, которые вы отнесли к Organic Social.',
+    success: `${nf(os)} сессий, и 350 из них — оплаченная реклама. В отчёте Paid Social покажет меньше визитов, чем было на самом деле, и окупаемость рекламы окажется заниженной.` });
+  g4();
+
+  /* ---------- 5. Ошибки в ссылках ---------- */
+  pickMany($('pick'), {
+    lessonId: 'B1', exId: 'errors', seed: 3,
+    items: [
+      { q: '<code class="i">?utm_source=instagram&amp;utm_medium=cpc&amp;utm_campaign=Зимняя распродажа</code>', correct: true, why: 'Кириллица и пробел: в ссылке станут %D0%97…%20…, а в отчёте — отдельным значением рядом с winter_sale.' },
+      { q: 'В одной рекламе <code class="i">utm_source=Instagram</code>, в другой — <code class="i">utm_source=instagram</code>', correct: true, why: 'GA4 различает регистр: два источника вместо одного.' },
+      { q: 'Баннер на главной странице своего сайта ведёт в каталог по ссылке с <code class="i">utm_source=main_banner</code>', correct: true, why: 'Метки на внутренних ссылках перезаписывают источник: покупку припишут баннеру, а не рекламе, которая привела человека. Для внутренних ссылок используют события, а не UTM.' },
+      { q: 'Ссылку на распродажу разослали в чатах WhatsApp без меток', correct: true, why: 'Переходы из мессенджеров без меток часто попадают в Direct — канал «растёт», хотя людей привела рассылка.' },
+      { q: '<code class="i">?utm_source=google&amp;utm_medium=cpc&amp;utm_campaign=winter_sale_2026</code>', correct: false, why: 'Всё по правилам: строчная латиница, платный medium, год в названии.' },
+      { q: '<code class="i">?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=winter_sale_2026&amp;utm_content=button_top</code>', correct: false, why: 'Правильно: medium = email, content различает кнопки.' },
+    ],
+    success: 'Четыре ошибки из шести: кириллица, регистр, метки на внутренних ссылках и ссылки без меток.',
+    onSolved: () => L.goal(5, 1, 1),
+  });
+  L.goal(5, 0, 1);
+
+  /* ---------- 6. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Какие три UTM-параметра считают обязательными?', o: ['source, content, term', 'source, medium, campaign', 'medium, term, campaign', 'Достаточно source'], a: 1,
+      e: 'content и term — по желанию.' },
+    { q: 'Платная реклама в Instagram помечена utm_medium=stories. Где её покажет GA4?', o: ['Paid Social', 'Organic Social', 'Paid Search', 'Direct'], a: 1,
+      e: 'Medium не похож на платный (cpc, cpm, paid…), а сайт — соцсеть.' },
+    { q: 'Канал Direct за месяц вырос на 40%. Что проверить первым?', o: ['Что люди полюбили бренд', 'Не появились ли ссылки без меток — в мессенджерах, приложениях, письмах', 'Цену рекламы', 'Ничего, это хорошо'], a: 1,
+      e: 'Direct — это «источник неизвестен», а не «пришли сами».' },
+    { q: 'Зачем приводить метки к строчным буквам?', o: ['Так красивее', 'GA4 и GROUP BY различают регистр: Instagram и instagram станут разными источниками', 'Иначе ссылка не откроется', 'Так требует браузер'], a: 1,
+      e: 'Ссылка откроется в любом случае — пострадает только отчёт.' },
+  ], {
+    lessonId: 'B1', onProgress: (a, t) => L.goal(6, a, t),
+    learn: `<div><b>UTM</b>source, medium, campaign — обязательные; content, term — по желанию.</div><div><b>Правила</b>Строчная латиница, без пробелов, единый справочник.</div><div><b>Чистка</b>LOWER, TRIM и справочник написаний.</div><div><b>Каналы</b>Правило над source и medium: неверный medium — неверный канал.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lb1-hc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;color:#dfe6ff;font-size:13px}
+ .lb1-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:4px 8px;font-size:13px}
+ .lb1-url{font-family:var(--mono, ui-monospace, monospace);font-size:13px;background:var(--soft, #f4f6fb);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere;margin:6px 0}
+ .lb1-url b{color:#1240e0}
+ .lb1-url span{color:var(--mute)}
+ .lb1-f{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;max-width:520px}
+ .lb1-f label{font-family:var(--mono, ui-monospace, monospace);font-size:13px}
+ .lb1-f input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;min-width:0}
+ #lesson code.i{white-space:normal;overflow-wrap:anywhere}
+ .lb1-chk{list-style:none;padding:0;margin:10px 0;display:grid;gap:4px;color:var(--mute)}.lb1-chk li.ok{color:var(--ok)}
+</style>
