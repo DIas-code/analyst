@@ -1,0 +1,193 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Шаги вместо ручной правки', 'Широкая таблица → длинная', 'План и факт в Power Query', 'Что ломает запрос', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="C3" steps={steps} minutes={50}
+  lead="Финансовый отдел присылает план в «широком» виде — месяцы в столбцах. Факт лежит строками заказов. Чтобы сравнить их в одном визуале, данные нужно развернуть, сгруппировать и соединить. Если делать это руками в Excel, через месяц всё придётся повторить. Power Query — редактор запросов внутри Power BI (и Excel) — записывает каждое действие шагом и повторяет все шаги при обновлении. В уроке вы соберёте таблицу план-факт из двух файлов: plan_2026.csv и orders_2y.csv (оба вымышленные).">
+ <Fragment slot="card">
+  <div class="lc3-hc"><span>Источник</span><i>→</i><span>Типы</span><i>→</i><span>Развернуть</span><i>→</i><span>Объединить</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Шаги вместо ручной правки" title="Какая операция нужна?" goal="подберите операции и расставьте шаги" next="широкая таблица → длинная">
+  <div slot="intro" class="prose">
+   <p>Главные операции Power Query (в скобках — названия в русском интерфейсе):</p>
+   <ul>
+    <li><b>Unpivot</b> (Отменить свёртывание других столбцов) — столбцы-месяцы превращаются в строки.</li>
+    <li><b>Group By</b> (Группировать по) — как GROUP BY в SQL.</li>
+    <li><b>Merge</b> (Объединить запросы) — соединение по ключу, как JOIN.</li>
+    <li><b>Append</b> (Добавить запросы) — таблицы одна под другой, как UNION ALL.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="ops"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Расставьте применённые шаги запроса plan по порядку</p><div id="ord"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Широкая таблица → длинная" title="Unpivot на плане" goal="посчитайте строки после разворота" next="план и факт">
+  <div class="panel"><div class="scroll" id="wide"></div><p class="note">Файл plan_2026.csv: 4 категории × 12 месяцев.</p></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Сколько строк будет после «Отменить свёртывание других столбцов» (оставить category)?</p><div id="n2"></div></div>
+  <div id="long" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="План и факт в Power Query" title="Три запроса и три числа" goal="соберите запросы и сверьте три числа" next="что ломает запрос">
+  <div slot="intro" class="prose">
+   <p>Скачайте <a href="/files/plan_2026.csv" download>plan_2026.csv</a> и <a href="/files/orders_2y.csv" download>orders_2y.csv</a>. В Power BI Desktop: <b>Получить данные → Текст/CSV</b> → <b>Преобразовать данные</b>. Шаги можно делать кнопками; ниже — тот же результат в коде M (<b>Главная → Расширенный редактор</b>). Путь к файлу замените на свой.</p>
+  </div>
+  <details class="lc3-m"><summary>Код M трёх запросов</summary><pre class="sql">{`// запрос plan
+let
+    Источник = Csv.Document(File.Contents("C:\\data\\plan_2026.csv"), [Delimiter = ",", Encoding = 65001]),
+    Заголовки = Table.PromoteHeaders(Источник, [PromoteAllScalars = true]),
+    Длинная = Table.UnpivotOtherColumns(Заголовки, {"category"}, "month", "plan"),
+    Типы = Table.TransformColumnTypes(Длинная, {{"month", type date}, {"plan", Int64.Type}})
+in
+    Типы
+
+// запрос fact
+let
+    Источник = Csv.Document(File.Contents("C:\\data\\orders_2y.csv"), [Delimiter = ",", Encoding = 65001]),
+    Заголовки = Table.PromoteHeaders(Источник, [PromoteAllScalars = true]),
+    Типы = Table.TransformColumnTypes(Заголовки, {{"order_date", type date}, {"amount", Int64.Type}}),
+    БезОтмен = Table.SelectRows(Типы, each [status] <> "Отменён"),
+    Месяц = Table.AddColumn(БезОтмен, "month", each Date.StartOfMonth([order_date]), type date),
+    Факт = Table.Group(Месяц, {"category", "month"}, {{"fact", each List.Sum([amount]), Int64.Type}})
+in
+    Факт
+
+// запрос plan_fact
+let
+    Слияние = Table.NestedJoin(plan, {"category", "month"}, fact, {"category", "month"}, "f", JoinKind.LeftOuter),
+    Развернуть = Table.ExpandTableColumn(Слияние, "f", {"fact"}),
+    Отклонение = Table.AddColumn(Развернуть, "diff", each [fact] - [plan], Int64.Type)
+in
+    Отклонение`}</pre></details>
+  <div class="lc3-grid">
+   <div class="panel"><p class="ph">Сумма столбца plan в запросе plan (годовой план), ₸</p><div id="n31"></div></div>
+   <div class="panel"><p class="ph">fact категории «Электроника» за 2026 год (сумма по месяцам), ₸</p><div id="n32"></div></div>
+   <div class="panel"><p class="ph">diff для «Одежда», ноябрь 2026 (факт − план), ₸</p><div id="n33"></div></div>
+  </div>
+  <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> три числа совпадают с расчётом сайта по тем же файлам.</li><li><span class="no">Не проверяется:</span> сами шаги запроса — сайт их не видит. Если число не совпало, разбор назовёт самую частую причину.</li></ul></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Что ломает запрос" title="Почему обновление упало" goal="отметьте верные утверждения" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, orderItems, pickMany } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { ORDERS_2Y } from '../../data/orders2y';
+  import { PLAN, PLAN_CATS, PLAN_MONTHS } from '../../data/plan2026';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Операции и шаги ---------- */
+  let s1 = 0; const g1 = () => L.goal(1, s1, 2);
+  classify($('ops'), {
+    lessonId: 'C3', exId: 'ops', label: 'Операция', options: [{ v: 'unpivot', l: 'Unpivot' }, { v: 'group', l: 'Group By' }, { v: 'merge', l: 'Merge' }, { v: 'append', l: 'Append' }],
+    items: [
+      { q: 'Месяцы плана лежат в 12 столбцах, а нужен один столбец month', a: 'unpivot', why: 'Столбцы → строки: это разворот.', ok: 'Unpivot.' },
+      { q: 'Заказы → выручка по категории и месяцу', a: 'group', why: 'Свести много строк к итогу по ключам — группировка.', ok: 'Group By.' },
+      { q: 'К строке плана подставить факт той же категории и месяца', a: 'merge', why: 'Подстановка по ключу — соединение.', ok: 'Merge (как LEFT JOIN).' },
+      { q: 'Выгрузки за январь, февраль и март лежат в трёх файлах одинаковой структуры', a: 'append', why: 'Одинаковые таблицы одна под другой — Append.', ok: 'Append (как UNION ALL).' },
+    ],
+    success: 'Четыре операции покрывают большую часть подготовки данных для отчёта.',
+    onSolved: () => { s1++; g1(); },
+  });
+  orderItems($('ord'), {
+    lessonId: 'C3', exId: 'steps', seed: 3,
+    items: ['Источник — прочитать CSV', 'Повышенные заголовки — первая строка становится именами столбцов', 'Отменено свёртывание других столбцов — месяцы в строки', 'Изменённый тип — month как дата, plan как число'],
+    why: ['Сначала данные.', 'Иначе category и месяцы будут просто строкой данных.', 'Разворот по именам столбцов — после заголовков.', 'Тип ставят после разворота: до него столбца month ещё нет.'],
+    success: 'Шаги выполняются сверху вниз при каждом обновлении — поэтому порядок важен.',
+    onSolved: () => { s1++; g1(); },
+  });
+  g1();
+
+  /* ---------- 2. Широкая → длинная ---------- */
+  const ru = (m: string) => m.slice(0, 7);
+  $('wide').innerHTML = table([{ k: 'category', ru: 'category', t: 'text' }, ...PLAN_MONTHS.map((m) => ({ k: m, ru: ru(m), t: 'num' as const }))],
+    PLAN_CATS.map((c) => ({ category: c, ...Object.fromEntries(PLAN_MONTHS.map((m, i) => [m, PLAN[c][i]])) })), { caption: 'План: широкий вид' });
+  const N = PLAN_CATS.length * PLAN_MONTHS.length;
+  numberAnswer($('n2'), { lessonId: 'C3', exId: 'rows', label: 'Строк:', answer: N, tol: 0, onSolved: () => {
+      const long = PLAN_CATS.flatMap((c) => PLAN_MONTHS.map((m, i) => ({ category: c, month: m, plan: PLAN[c][i] })));
+      $('long').innerHTML = `<div class="panel"><p class="ph">После разворота — первые 14 строк из ${N}</p><div class="scroll">${table([{ k: 'category', ru: 'category', t: 'text' }, { k: 'month', ru: 'month', t: 'text' }, { k: 'plan', ru: 'plan', t: 'num' }], long.slice(0, 14), { caption: 'План: длинный вид' })}</div><p class="note">Теперь у плана те же ключи, что у факта: категория и месяц.</p></div>`;
+      L.goal(2, 1, 1);
+    },
+    wrong: [{ v: 4, msg: 'Это строки до разворота. Каждая категория превратится в 12 строк — по одной на месяц.', tol: 0 }, { v: 12, msg: 'Это число месяцев. Умножьте на число категорий.', tol: 0 }, { v: 52, msg: 'Столбец category не разворачивают — он остаётся ключом.', tol: 0 }],
+    fallback: 'Категорий × месяцев.',
+    success: `${N} строк: 4 категории × 12 месяцев.` });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. Три числа ---------- */
+  const OK = ORDERS_2Y.filter((o) => o.status !== 'Отменён');
+  const yearPlan = PLAN_CATS.reduce((a, c) => a + PLAN[c].reduce((x, y) => x + y, 0), 0);
+  const el26 = OK.filter((o) => o.category === 'Электроника' && o.order_date.startsWith('2026')).reduce((a, o) => a + o.amount, 0);
+  const el26all = ORDERS_2Y.filter((o) => o.category === 'Электроника' && o.order_date.startsWith('2026')).reduce((a, o) => a + o.amount, 0);
+  const elAll = OK.filter((o) => o.category === 'Электроника').reduce((a, o) => a + o.amount, 0);
+  const odFact = OK.filter((o) => o.category === 'Одежда' && o.order_date.startsWith('2026-11')).reduce((a, o) => a + o.amount, 0);
+  const diff = odFact - PLAN['Одежда'][10];
+  let s3 = 0; const g3 = () => L.goal(3, s3, 3); const done = () => { s3++; g3(); };
+  numberAnswer($('n31'), { lessonId: 'C3', exId: 'plan', label: 'План:', unit: '₸', answer: yearPlan, tol: 0, onSolved: done,
+    wrong: [{ v: 0, msg: 'Сумма 0 — похоже, plan остался текстом. Поставьте тип «Целое число» после разворота.', tol: 0 }],
+    fallback: 'В запросе plan после разворота выделите столбец plan — сумма видна в профиле столбца, или посчитайте её мерой SUM(plan[plan]).',
+    success: `${nf(yearPlan)} ₸, число совпало.` });
+  numberAnswer($('n32'), { lessonId: 'C3', exId: 'fact', label: 'Факт:', unit: '₸', answer: el26, tol: 0, onSolved: done,
+    wrong: [
+      { v: el26all, msg: 'Сюда попали отменённые заказы. Отфильтруйте status ≠ «Отменён» до группировки.', tol: 0 },
+      { v: elAll, msg: 'Это за оба года. Нужны только месяцы 2026 года.', tol: 0 },
+    ],
+    fallback: 'Отфильтруйте в fact категорию «Электроника» и месяцы 2026 года и сложите fact.',
+    success: `${nf(el26)} ₸, число совпало.` });
+  numberAnswer($('n33'), { lessonId: 'C3', exId: 'diff', label: 'Отклонение:', unit: '₸', answer: diff, tol: 0, onSolved: done,
+    wrong: [
+      { v: -diff, msg: 'Знак обратный: посчитано план − факт. Отклонение — факт минус план: минус значит «недовыполнили».', tol: 0 },
+      { v: -PLAN['Одежда'][10], msg: 'fact пустой: слияние не нашло пару. Проверьте, что month в обоих запросах — дата первого числа месяца и одного типа.', tol: 0 },
+    ],
+    fallback: 'Найдите в plan_fact строку «Одежда», 01.11.2026, столбец diff.',
+    success: `${nf(diff)} ₸: одежда в ноябре недобрала до плана, число совпало. Почему — тема урока D2.` });
+  g3();
+
+  /* ---------- 4. Что ломает запрос ---------- */
+  pickMany($('pick'), {
+    lessonId: 'C3', exId: 'pick', seed: 6,
+    items: [
+      { q: 'В новом файле столбец «category» переименовали в «Категория» — шаги, которые ссылаются на старое имя, упадут', correct: true, why: 'Шаги помнят имена столбцов. Об изменениях формата источника договариваются заранее.' },
+      { q: 'Unpivot «других столбцов» устойчив к новому месяцу в плане, а «выбранных столбцов» — нет', correct: true, why: '«Других» означает «всё, кроме category»: тринадцатый месяц развернётся сам.' },
+      { q: 'Merge по month, где в одном запросе дата, а в другом текст «2026-11», найдёт пары', correct: false, why: 'Ключи должны быть одного типа и вида: дата с датой.' },
+      { q: 'Путь «C:\\Users\\Айгерим\\Downloads\\…» в источнике сломается на компьютере коллеги и в облаке', correct: true, why: 'Источник выносят в параметр или в общую папку (урок C4).' },
+      { q: 'Тип «Дата» для 03.04.2026 всегда понимается одинаково', correct: false, why: 'Зависит от языка (locale): 3 апреля или 4 марта. Тип с языком задают явно — «Тип с использованием языкового стандарта».' },
+    ],
+    success: 'Запрос ломают имена столбцов, типы ключей, пути к файлам и язык дат.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Чем Power Query лучше ручной правки в Excel?', o: ['Красивее', 'Шаги записываются и повторяются при обновлении', 'Быстрее печатает', 'Ничем'], a: 1, e: 'Новый месяц — та же цепочка шагов.' },
+    { q: 'Какая операция превращает столбцы-месяцы в строки?', o: ['Merge', 'Unpivot', 'Append', 'Group By'], a: 1, e: 'Отменить свёртывание.' },
+    { q: 'Чем Merge отличается от Append?', o: ['Ничем', 'Merge подставляет столбцы по ключу, Append ставит таблицы одну под другой', 'Append быстрее', 'Merge только для дат'], a: 1, e: 'JOIN против UNION ALL.' },
+    { q: 'Где отфильтровать отменённые заказы — до группировки или после?', o: ['После', 'До: после группировки статуса уже нет', 'Всё равно', 'Не фильтровать'], a: 1, e: 'Группировка теряет столбцы, по которым не группировали.' },
+  ], {
+    lessonId: 'C3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Шаги</b>Каждое действие записано и повторяется.</div><div><b>Unpivot</b>Широкая таблица → длинная.</div><div><b>Group By и Merge</b>Как GROUP BY и LEFT JOIN.</div><div><b>Хрупкость</b>Имена, типы ключей, пути, язык дат.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lc3-hc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;color:#dfe6ff;font-size:13px}
+ .lc3-hc span{background:#fff;color:#1240e0;border-radius:8px;padding:4px 8px;font-weight:700}
+ .lc3-hc i{font-style:normal}
+ .lc3-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+ .lc3-m{margin-top:12px}.lc3-m summary{cursor:pointer;font-weight:600}
+ .lc3-m pre{overflow-x:auto;max-width:100%}
+</style>

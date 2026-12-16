@@ -6,6 +6,7 @@ import { USERS, EVENTS, SPEND } from '../data/events';
 import { AB } from '../data/ab';
 import { AB_CUPED } from '../data/ab-cuped';
 import { ORDERS_2Y } from '../data/orders2y';
+import { PLAN, PLAN_CATS, PLAN_MONTHS } from '../data/plan2026';
 
 const nf = (v: unknown) => (typeof v === 'number' && v > 9999 ? v.toLocaleString('ru-RU') : String(v));
 const T = [
@@ -72,6 +73,11 @@ const T = [
     name: 'orders_2y', ru: 'Заказы магазина за два года (специализации C и D)', grain: 'одна строка — заказ', rows: ORDERS_2Y, show: 15,
     note: 'Только файл /files/orders_2y.csv для Power BI, таблиц и pandas. Январь 2025 — ноябрь 2026, '+ORDERS_2Y.length+' заказов. Выручка — заказы без статуса «Отменён».',
     cols: [['order_id', 'номер заказа'], ['order_date', 'дата заказа'], ['city', 'город'], ['category', 'категория'], ['amount', 'сумма, ₸'], ['status', 'Доставлен или Отменён']],
+  },
+  {
+    name: 'plan_2026', ru: 'План продаж на 2026 год, широкий вид (уроки C3 и D2)', grain: 'одна строка — категория, месяцы в столбцах', rows: PLAN_CATS.map((c) => ({ category: c, ...Object.fromEntries(PLAN_MONTHS.map((m, i) => [m, PLAN[c][i]])) })), show: 4,
+    note: 'Только файл /files/plan_2026.csv. План = выручка того же месяца 2025 года × 1,15, округлённая до 10 000 ₸. Чтобы сравнить с фактом, таблицу разворачивают в длинную (Power Query, урок C3).',
+    cols: [['category', 'категория'], ...PLAN_MONTHS.map((m) => [m, 'план на месяц, ₸'] as [string, string])],
   },
 ];
 ---
