@@ -1,0 +1,164 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['LTV / CAC', 'LTV за 8 недель в SQL', 'Кривая окупаемости', 'Ловушки', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="B5" steps={steps} minutes={45}
+  lead="В уроке B3 Instagram и Google выглядели убыточными: реклама съела больше, чем осталось от продаж. Но пользователь не исчезает после первой покупки — он покупает ещё месяцами. Честное сравнение каналов — сколько прибыли пользователь приносит за одинаковый срок (LTV) против того, сколько стоило его привлечь (CAC). В уроке — LTV за 8 недель по каналам в SQL, отношение LTV / CAC и кривая, на которой видно, когда канал окупается. Данные — учебного приложения из раздела 9.">
+ <Fragment slot="card">
+  <div class="lb5-hc"><div><span>LTV</span><b>прибыль за N недель</b></div><i>÷</i><div><span>CAC</span><b>цена привлечения</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="LTV / CAC" title="Что значит отношение" goal="оцените четыре канала" next="LTV в SQL">
+  <div slot="intro" class="prose">
+   <p><b>LTV / CAC</b> = прибыль на пользователя за выбранный срок / стоимость его привлечения. Меньше 1 — за этот срок пользователь не окупился. Часто встречается ориентир «3 и выше» — это правило большого пальца из подписочного бизнеса, а не закон: оно зависит от срока, маржи и того, сколько денег у компании «в запасе».</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="LTV за 8 недель в SQL" title="Одинаковый срок для всех" goal="решите два задания" next="кривая окупаемости">
+  <div slot="intro" class="prose">
+   <p>Данные заканчиваются 29 ноября. Чтобы у всех был полный срок 8 недель (56 дней), берём только тех, кто зарегистрировался <b>не позже 5 октября</b> — 267 пользователей. Разница дат — <code class="i">julianday(a) - julianday(b)</code>: это функция SQLite; в PostgreSQL даты просто вычитают (урок 3.13).</p>
+  </div>
+  <div id="tasks" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Кривая окупаемости" title="Когда пользователь окупается" goal="найдите неделю окупаемости referral" next="ловушки">
+  <div class="panel"><div id="chart"></div><div class="scroll" id="ctab"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">К концу какой недели прибыль на пользователя referral превышает CAC?</p><div id="n3"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ловушки" title="Что верно?" goal="отметьте верные утверждения" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import { table } from '../../lib/table';
+  import { USERS, EVENTS, SPEND } from '../../data/events';
+  import { $, msg, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Отношение ---------- */
+  const O = [{ v: 'loss', l: 'не окупился за срок' }, { v: 'thin', l: 'окупился, запас мал' }, { v: 'good', l: 'окупился с запасом' }];
+  classify($('cls'), {
+    lessonId: 'B5', exId: 'ratio', label: 'Вывод', options: O,
+    items: [
+      { q: 'Прибыль за 8 недель 4 700 ₸, CAC 8 500 ₸', a: 'loss', why: 'Отношение 0,55 — меньше 1.', ok: '0,55: за 8 недель вернулась половина затрат.' },
+      { q: 'Прибыль 10 500 ₸, CAC 3 800 ₸', a: 'good', why: 'Отношение 2,8 — почти втрое.', ok: '2,8.' },
+      { q: 'Прибыль 9 000 ₸, CAC 8 500 ₸', a: 'thin', why: 'Отношение 1,06 — окупился, но любое подорожание рекламы — и уже нет.', ok: '1,06: на грани.' },
+      { q: 'Выручка 12 000 ₸, CAC 8 500 ₸, маржа 40%', a: 'loss', why: 'Выручка — не прибыль: 12 000 × 0,4 = 4 800 ₸ < 8 500 ₸.', ok: 'Прибыль 4 800 ₸ — не окупился.' },
+    ],
+    success: 'LTV считают по прибыли и на одинаковом сроке; только тогда его можно делить на CAC.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- данные: та же логика, что в SQL ---------- */
+  const CUT = '2026-10-05', H = 56, M = 0.4;
+  const dd = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
+  const U = new Map(USERS.map((u) => [u.user_id, u]));
+  const CH = ['instagram', 'google', 'referral', 'organic'];
+  const n = new Map<string, number>(), all = new Map<string, number>(), sp = new Map<string, number>();
+  const wk = new Map<string, number[]>(CH.map((c) => [c, Array(8).fill(0)]));
+  for (const u of USERS) { all.set(u.channel, (all.get(u.channel) ?? 0) + 1); if (u.signup_date <= CUT) n.set(u.channel, (n.get(u.channel) ?? 0) + 1); }
+  for (const e of EVENTS) {
+    if (e.event !== 'purchase') continue;
+    const u = U.get(e.user_id)!, k = dd(e.event_date, u.signup_date);
+    if (u.signup_date <= CUT && k < H) wk.get(u.channel)![Math.floor(k / 7)] += e.amount ?? 0;
+  }
+  for (const s of SPEND) sp.set(s.channel, (sp.get(s.channel) ?? 0) + s.spend);
+  const cac = (c: string) => sp.get(c)! / all.get(c)!;
+  const curve = (c: string) => { let s = 0; return wk.get(c)!.map((x) => (s += x) / n.get(c)!); };
+
+  /* ---------- 2. SQL ---------- */
+  const col = (want: string) => (_q: string, r: { columns: string[] }) => (!r.columns.map((x) => x.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  const C = `c AS (\n  SELECT user_id, channel, signup_date FROM users WHERE signup_date <= '${CUT}'\n)`;
+  const LTV = `ltv AS (\n  SELECT n.channel, 1.0 * COALESCE(r.revenue, 0) / n.users AS ltv56\n  FROM (SELECT channel, COUNT(*) AS users FROM c GROUP BY channel) AS n\n  LEFT JOIN (\n    SELECT c.channel, SUM(e.amount) AS revenue\n    FROM c JOIN events AS e ON e.user_id = c.user_id\n    WHERE e.event = 'purchase' AND julianday(e.event_date) - julianday(c.signup_date) < 56\n    GROUP BY c.channel\n  ) AS r ON r.channel = n.channel\n)`;
+  let shown = false;
+  sqlTasks($('tasks'), 'B5', [
+    { id: 'ltv', title: 'LTV за 56 дней', brief: 'Выручка за первые 56 дней после регистрации на одного пользователя когорты c, по каналам: <code class="i">channel</code>, <code class="i">ltv56</code> (округлить до тенге). Делить — на <b>всех</b> пользователей когорты, а не на покупателей.', need: 'Ожидается: 4 строки × 2 столбца: channel, ltv56',
+      start: `WITH ${C}\nSELECT ...`,
+      solution: `WITH ${C},\n${LTV}\nSELECT channel, ROUND(ltv56) AS ltv56 FROM ltv`,
+      hints: ['Два шага: число пользователей когорты по каналам (COUNT(*) FROM c GROUP BY channel) и выручка за 56 дней (c JOIN events, условие на julianday). Потом соединить и поделить.', 'Условие: e.event = \'purchase\' AND julianday(e.event_date) - julianday(c.signup_date) < 56. 1.0 * — чтобы деление не было целочисленным.'],
+      why: (q, r) => col('ltv56')(q, r) ?? (r.rows.some((x) => x[0] === 'instagram' && typeof x[1] === 'number' && x[1] > 16000) ? 'Похоже, поделено на покупателей или не ограничен срок. Делить нужно на всех пользователей когорты и брать только первые 56 дней.' : null),
+      ok: 'Referral 26 265 ₸, Google 14 618, organic 14 265, Instagram 11 811.' },
+    { id: 'ratio', title: 'LTV / CAC', brief: 'Для каналов с расходами: <code class="i">channel</code> и <code class="i">ltv_cac</code> = 0,4 × ltv56 / CAC, до 0,01. CAC — все расходы канала из marketing, делённые на <b>всех</b> пользователей канала из users (как в уроке 9.6). Заготовка уже считает ltv.', need: 'Ожидается: 3 строки × 2 столбца: channel, ltv_cac',
+      start: `WITH ${C},\n${LTV},\ncac AS (\n  SELECT ...\n)\nSELECT ...`,
+      solution: `WITH ${C},\n${LTV},\ncac AS (SELECT m.channel, 1.0 * SUM(m.spend) / (SELECT COUNT(*) FROM users AS u WHERE u.channel = m.channel) AS cac FROM marketing AS m GROUP BY m.channel)\nSELECT ltv.channel, ROUND(0.4 * ltv.ltv56 / cac.cac, 2) AS ltv_cac FROM ltv JOIN cac ON cac.channel = ltv.channel WHERE cac.cac > 0`,
+      hints: ['cac: SUM(spend) по marketing, делённая на подзапрос (SELECT COUNT(*) FROM users AS u WHERE u.channel = m.channel).', 'SELECT ltv.channel, ROUND(0.4 * ltv.ltv56 / cac.cac, 2) AS ltv_cac FROM ltv JOIN cac ON cac.channel = ltv.channel WHERE cac.cac > 0.'],
+      why: (q, r) => col('ltv_cac')(q, r) ?? (r.rows.some((x) => x[0] === 'instagram' && typeof x[1] === 'number' && x[1] > 1.2 && x[1] < 1.5) ? 'Похоже, не умножено на маржу 0,4: сравнивается выручка, а не прибыль.' : null),
+      ok: 'Referral 2,79; Google 0,64; Instagram 0,56.' },
+  ], ['WITH', 'SELECT', 'FROM', 'JOIN', 'LEFT JOIN', 'ON', 'WHERE', 'GROUP BY', 'COUNT(*)', 'SUM(', 'ROUND(', '1.0 *', '0.4 *', 'julianday(', '< 56', 'AS', '/', ',', '(', ')'], (k) => {
+    L.goal(2, k, 2);
+    if (k >= 2 && !shown) { shown = true; $('tasks').insertAdjacentHTML('afterend', `<div style="margin-top:12px">${msg('hint', 'За 8 недель Instagram и Google не окупились', 'Это не приговор: пользователи продолжают покупать. Кривая на следующем шаге показывает, как быстро растёт прибыль, — и насколько данных хватает, чтобы судить дальше.')}</div>`); }
+  });
+  L.goal(2, 0, 2);
+
+  /* ---------- 3. Кривая ---------- */
+  const PAID = ['referral', 'google', 'instagram'], COL: Record<string, string> = { referral: '#0a7d4f', google: '#1240e0', instagram: '#b8326b' };
+  const W0 = 640, H0 = 280, pl = 56, pr = 16, pt = 14, pb = 34;
+  const maxY = Math.max(...PAID.flatMap((c) => [...curve(c).map((v) => v * M), cac(c)])) * 1.08;
+  const x = (i: number) => pl + (i / 7) * (W0 - pl - pr), y = (v: number) => pt + (1 - v / maxY) * (H0 - pt - pb);
+  const ticks = [0, 2000, 4000, 6000, 8000, 10000].filter((t) => t <= maxY);
+  $('chart').innerHTML = `<svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Накопленная прибыль на пользователя по неделям и CAC по каналам; те же числа — в таблице ниже" style="width:100%;height:auto">
+    ${ticks.map((t) => `<line x1="${pl}" x2="${W0 - pr}" y1="${y(t)}" y2="${y(t)}" stroke="#e3e7ef"/><text x="${pl - 6}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="#667">${nf(t)}</text>`).join('')}
+    ${Array.from({ length: 8 }, (_, i) => `<text x="${x(i)}" y="${H0 - 12}" text-anchor="middle" font-size="11" fill="#667">${i + 1}</text>`).join('')}
+    <text x="${W0 - pr}" y="${H0 - 1}" text-anchor="end" font-size="11" fill="#667">неделя с регистрации</text>
+    ${PAID.map((c) => `<line x1="${pl}" x2="${W0 - pr}" y1="${y(cac(c))}" y2="${y(cac(c))}" stroke="${COL[c]}" stroke-dasharray="5 4" opacity=".7"/>
+      <polyline fill="none" stroke="${COL[c]}" stroke-width="2.5" points="${curve(c).map((v, i) => `${x(i)},${y(v * M)}`).join(' ')}"/>
+      <text x="${W0 - pr}" y="${y(curve(c)[7] * M) - 6}" text-anchor="end" font-size="12" font-weight="700" fill="${COL[c]}">${c}</text>`).join('')}
+  </svg><p class="note">Сплошная линия — накопленная прибыль на пользователя (выручка × 40%), пунктир того же цвета — CAC канала. Пересечение — неделя окупаемости.</p>`;
+  $('ctab').innerHTML = table([{ k: 'ch', ru: 'канал', t: 'text' }, { k: 'cac', ru: 'CAC, ₸', t: 'num' }, ...Array.from({ length: 8 }, (_, i) => ({ k: 'w' + i, ru: `нед. ${i + 1}`, t: 'num' as const }))],
+    PAID.map((c) => ({ ch: c, cac: Math.round(cac(c)), ...Object.fromEntries(curve(c).map((v, i) => ['w' + i, Math.round(v * M)])) })), { caption: 'Накопленная прибыль на пользователя, ₸' });
+  const pay = curve('referral').findIndex((v) => v * M >= cac('referral')) + 1;
+  numberAnswer($('n3'), { lessonId: 'B5', exId: 'pay', label: 'Неделя:', answer: pay, tol: 0, onSolved: () => L.goal(3, 1, 1),
+    wrong: [{ v: 1, msg: `После первой недели прибыль ${nf(Math.round(curve('referral')[0] * M))} ₸ — меньше CAC ${nf(Math.round(cac('referral')))} ₸.`, tol: 0 }],
+    fallback: 'Найдите в таблице первую неделю, где прибыль referral больше его CAC.',
+    success: `Неделя ${pay}. Instagram и Google за 8 недель вернули меньше 2/3 затрат; к 8-й неделе их кривые растут уже медленно. Окупятся ли они позже — по этим данным не сказать: у учебного приложения всего 12 недель истории.` });
+  L.goal(3, 0, 1);
+
+  /* ---------- 4. Ловушки ---------- */
+  pickMany($('pick'), {
+    lessonId: 'B5', exId: 'traps', seed: 5,
+    items: [
+      { q: 'В referral всего 40 пользователей когорты: отношение 2,79 — оценка с большой погрешностью', correct: true, why: 'Несколько крупных покупок сильно сдвигают среднее (урок 5.6). Перед большим решением нужен интервал или больше данных.' },
+      { q: 'Раз referral окупается лучше всех, в него можно влить бюджет Instagram, и отношение сохранится', correct: false, why: 'Каналы плохо масштабируются: приглашают те, у кого есть друзья-покупатели; при росте бонусов придут люди хуже.' },
+      { q: 'LTV, посчитанный по всем пользователям без одинакового срока, занижает новые месяцы и каналы', correct: true, why: 'Поэтому взяли только зарегистрированных до 5 октября.' },
+      { q: 'Instagram стоит отключить: LTV / CAC 0,56', correct: false, why: 'За 8 недель — да, но кривая ещё растёт; а по первому клику (B4) Instagram главный источник новых людей.' },
+      { q: 'Средний CAC по всем каналам скрывает, что один канал втрое дороже другого', correct: true, why: 'Решения по бюджету принимают по каналам.' },
+    ],
+    success: 'LTV / CAC — на одинаковом сроке, по прибыли, с оглядкой на размер групп и масштабируемость канала.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Почему в LTV делят на всех пользователей, а не на покупателей?', o: ['Так проще', 'CAC платили за всех привлечённых, включая тех, кто не купил', 'Покупателей мало', 'Не важно'], a: 1, e: 'Числитель и знаменатель — про одних и тех же людей.' },
+    { q: 'Зачем ограничивать когорту датой регистрации?', o: ['Чтобы запрос был быстрее', 'Чтобы у всех был полный срок наблюдения', 'Чтобы выбросить выбросы', 'Не нужно'], a: 1, e: 'Иначе у новичков LTV занижен.' },
+    { q: 'LTV / CAC = 0,8 за 8 недель. Что верно?', o: ['Канал убыточен навсегда', 'За 8 недель не окупился; дальше — смотреть рост кривой', 'Окупился', 'Ошибка расчёта'], a: 1, e: 'Срок — часть определения.' },
+    { q: 'Что такое неделя окупаемости?', o: ['Неделя первой покупки', 'Неделя, когда накопленная прибыль на пользователя превысила CAC', 'Неделя с наибольшей выручкой', 'Конец когорты'], a: 1, e: 'Пересечение кривой и линии CAC.' },
+  ], {
+    lessonId: 'B5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>LTV</b>Прибыль на пользователя за одинаковый срок.</div><div><b>Когорта</b>Только те, кто прожил весь срок.</div><div><b>LTV / CAC</b>Меньше 1 — не окупился за срок.</div><div><b>Окупаемость</b>Неделя, где кривая пересекает CAC.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lb5-hc{display:flex;gap:10px;justify-content:center;align-items:center;color:#dfe6ff;font-size:13px}
+ .lb5-hc div{display:grid;justify-items:center;gap:4px}
+ .lb5-hc span{background:#fff;color:#1240e0;border-radius:8px;padding:4px 10px;font-weight:700}
+ .lb5-hc i{font-size:22px;font-style:normal}
+</style>
