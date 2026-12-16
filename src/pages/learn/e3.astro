@@ -1,0 +1,194 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Проект dbt', 'Модели и ref', 'Тесты', 'Граф и запуск', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="E3" steps={steps} minutes={50}
+  lead="Запросы для витрин (урок E1) можно хранить в папке «sql_final_2», запускать руками и надеяться, что никто не перепутает порядок. А можно в dbt: каждый запрос — файл-модель, зависимости описаны через ref(), тесты проверяют данные при каждой сборке, а документация собирается сама. dbt — стандартный инструмент шага T в ELT. В уроке — две модели, которые сайт компилирует и выполняет в учебной базе почти так же, как dbt, тесты в schema.yml и граф зависимостей.">
+ <Fragment slot="card">
+  <div class="le3-hc"><code>{"{{ ref('stg_orders') }}"}</code></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Проект dbt" title="Что где лежит" goal="сопоставьте шесть файлов" next="модели и ref">
+  <div slot="intro" class="prose">
+   <p>Проект dbt — папка с файлами в git:</p>
+   <pre class="sql">dbt_project.yml          настройки проекта
+models/
+  staging/
+    sources.yml            откуда читаем: таблицы raw
+    stg_orders.sql         модель = один SELECT
+    schema.yml             тесты и описания столбцов
+  marts/
+    mart_city_revenue.sql</pre>
+   <p>Модель — это просто SELECT в файле. dbt сам оборачивает его в <code class="i">CREATE VIEW</code> или <code class="i">CREATE TABLE</code> (это называется материализация) и создаёт объект в хранилище с именем файла.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Модели и ref" title="Staging и витрина" goal="напишите две модели" next="тесты">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><code class="i">&#123;"&#123;&#123; source('shop', 'orders') &#125;&#125;"&#125;</code> — ссылка на сырую таблицу, описанную в sources.yml.</li>
+    <li><code class="i">&#123;"&#123;&#123; ref('stg_orders') &#125;&#125;"&#125;</code> — ссылка на другую модель. По ref dbt понимает, что строить сначала, и подставляет настоящее имя таблицы.</li>
+   </ul>
+   <p>Здесь сайт компилирует шаблон так: source → таблица учебной базы, ref → модель как CTE (<code class="i">WITH stg_orders AS (…)</code>). Что выполнилось на самом деле, видно под результатом. В ref подставляется эталонная версия модели из задания 1.</p>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Тесты" title="Что поймает каждый тест" goal="сопоставьте четыре проблемы и тесты" next="граф и запуск">
+  <div slot="intro" class="prose">
+   <p>Тесты описывают в schema.yml рядом с моделью. Четыре встроенных теста dbt:</p>
+   <pre class="sql">models:
+  - name: stg_orders
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['Доставлен', 'В пути', 'Отменён']
+      - name: customer_id
+        tests:
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id</pre>
+   <p>Тест — это запрос, который ищет «плохие» строки. Нашёл хоть одну — тест упал, и <code class="i">dbt build</code> не строит модели, которые от этой зависят.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="tests"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Граф и запуск" title="В каком порядке dbt соберёт проект" goal="расставьте шаги и отметьте верные утверждения" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Из всех ref и source dbt строит граф зависимостей (DAG, урок E5) и выполняет модели в порядке графа. <code class="i">dbt build</code> собирает модели и запускает их тесты; <code class="i">dbt build --select stg_orders+</code> — модель и всё, что от неё зависит; <code class="i">dbt docs generate</code> — сайт документации с описаниями и графом.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="ord"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+  <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> результат ваших моделей после компиляции ref и source — в учебной базе SQLite с проверкой синтаксиса PostgreSQL.</li><li><span class="no">Не проверяется:</span> настоящий dbt здесь не запускается: нет материализаций, yml-файлов и dbt build. Чтобы попробовать по-настоящему, установите dbt Core с адаптером dbt-duckdb — он работает на компьютере без сервера.</li></ul></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, orderItems, pickMany } from '../../lib/exercises';
+  import { sqlTasks } from '../../lib/sqleditor';
+
+  const L = createLesson();
+  const $ = (id: string) => document.getElementById(id)!;
+
+  /* ---------- 1. Файлы ---------- */
+  classify($('cls'), {
+    lessonId: 'E3', exId: 'files', label: 'Что это', options: [{ v: 'model', l: 'модель (SELECT)' }, { v: 'yml', l: 'описание и тесты (yml)' }, { v: 'cfg', l: 'настройки проекта' }],
+    items: [
+      { q: 'models/staging/stg_orders.sql', a: 'model', why: 'Файл .sql в models — модель.', ok: 'Модель.' },
+      { q: 'models/marts/mart_city_revenue.sql', a: 'model', why: 'Тоже модель — витрина.', ok: 'Модель.' },
+      { q: 'models/staging/schema.yml', a: 'yml', why: 'Тесты и описания столбцов.', ok: 'Описание и тесты.' },
+      { q: 'models/staging/sources.yml', a: 'yml', why: 'Описание сырых таблиц, из которых читают модели.', ok: 'Источники.' },
+      { q: 'dbt_project.yml', a: 'cfg', why: 'Имя проекта, пути, материализации по умолчанию.', ok: 'Настройки.' },
+      { q: 'models/marts/mart_city_revenue.yml — описание столбца revenue: «выручка без отменённых заказов»', a: 'yml', why: 'Документация живёт рядом с моделью и попадает в dbt docs.', ok: 'Документация.' },
+    ],
+    success: 'SQL — в моделях, проверки и описания — в yml, общие настройки — в dbt_project.yml.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Модели ---------- */
+  const SOURCES: Record<string, string> = { 'shop.orders': 'orders', 'shop.customers': 'customers' };
+  const MODELS: Record<string, string> = {
+    stg_orders: "SELECT order_id, customer_id, city, amount, status, order_date,\n       CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END AS is_cancelled\nFROM {{ source('shop', 'orders') }}",
+    stg_customers: "SELECT customer_id, name AS customer_name, city AS customer_city\nFROM {{ source('shop', 'customers') }}",
+  };
+  function compile(q: string): string {
+    let out = q.trim().replace(/;\s*$/, '').replace(/\{\{\s*source\(\s*['"](\w+)['"]\s*,\s*['"](\w+)['"]\s*\)\s*\}\}/g, (_m, a, b) => {
+      const t = SOURCES[`${a}.${b}`]; if (!t) throw new Error(`Источник ${a}.${b} не описан в sources.yml. Описаны: shop.orders, shop.customers.`); return t;
+    });
+    const used: string[] = [];
+    out = out.replace(/\{\{\s*ref\(\s*['"](\w+)['"]\s*\)\s*\}\}/g, (_m, n) => {
+      if (!MODELS[n]) throw new Error(`Модель ${n} не найдена. В проекте есть: ${Object.keys(MODELS).join(', ')}.`); if (!used.includes(n)) used.push(n); return n;
+    });
+    if (/\{\{|\}\}/.test(out)) throw new Error("Непонятный шаблон {{ … }}. В этом уроке поддерживаются ref('модель') и source('shop', 'таблица').");
+    if (!used.length) return out;
+    const ctes = used.map((n) => `${n} AS (\n${compile(MODELS[n]).replace(/^/gm, '  ')}\n)`).join(',\n');
+    const w = out.match(/^WITH\s+/i);
+    return w ? `WITH ${ctes},\n${out.slice(w[0].length)}` : `WITH ${ctes}\n${out}`;
+  }
+  const col = (want: string) => (_q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), 'E3', [
+    { id: 'stg', title: 'models/staging/stg_orders.sql', brief: "Модель staging: из источника <code class=\"i\">{{ source('shop', 'orders') }}</code> возьмите <code class=\"i\">order_id, customer_id, city, amount, status, order_date</code> и добавьте флаг <code class=\"i\">is_cancelled</code>: 1 для отменённых, иначе 0. Столбец customer (копию имени) не берите — имя живёт в клиентах.", need: 'Ожидается: 10 строк × 7 столбцов',
+      start: "SELECT order_id, customer_id, city, amount, status, order_date,\n       ...\nFROM {{ source('shop', 'orders') }}",
+      solution: MODELS.stg_orders, prep: compile,
+      require: (q) => (/\{\{\s*source\(/.test(q) ? null : "Читайте источник через <code>{{ source('shop', 'orders') }}</code>, а не по имени таблицы: так dbt знает, откуда модель берёт данные, и рисует это на графе."),
+      hints: ["CASE WHEN status = 'Отменён' THEN 1 ELSE 0 END AS is_cancelled.", 'Порядок столбцов: order_id, customer_id, city, amount, status, order_date, is_cancelled.'],
+      why: (q, r) => col('is_cancelled')(q, r) ?? (r.columns.map((c) => c.toLowerCase()).includes('customer') ? 'Лишний столбец customer: в staging заказов имя клиента не нужно.' : null),
+      ok: 'Staging готов: те же 10 строк, без копии имени, с понятным флагом отмены.' },
+    { id: 'mart', title: 'models/marts/mart_city_revenue.sql', brief: "Витрина: для каждого города — <code class=\"i\">city</code>, число заказов <code class=\"i\">orders</code> и выручка <code class=\"i\">revenue</code> без отменённых. Читайте из модели <code class=\"i\">{{ ref('stg_orders') }}</code> и используйте флаг is_cancelled.", need: 'Ожидается: 4 строки × 3 столбца: city, orders, revenue',
+      start: "SELECT city,\n       COUNT(*) AS orders,\n       ...\nFROM {{ ref('stg_orders') }}\n...",
+      solution: "SELECT city, COUNT(*) AS orders, SUM(amount) AS revenue\nFROM {{ ref('stg_orders') }}\nWHERE is_cancelled = 0\nGROUP BY city", prep: compile,
+      require: (q) => (/\{\{\s*ref\(\s*['"]stg_orders['"]\s*\)\s*\}\}/.test(q) ? null : "Витрина должна читать модель через <code>{{ ref('stg_orders') }}</code>. Если обратиться к таблице напрямую, dbt не узнает о зависимости и может собрать витрину раньше staging."),
+      hints: ['WHERE is_cancelled = 0 и GROUP BY city.', 'SUM(amount) AS revenue.'],
+      why: (q, r) => col('revenue')(q, r) ?? (r.rows.some((x) => x[0] === 'Алматы' && x[2] === 85900) ? 'В Алматы попал отменённый заказ 1008. Отфильтруйте is_cancelled = 0.' : null),
+      ok: 'Шымкент 95 000 ₸, Алматы 73 600 ₸, Астана 53 500 ₸, Караганда 9 800 ₸. Правило «без отмен» записано один раз — в витрине.' },
+  ], ['SELECT', 'FROM', 'WHERE', 'GROUP BY', 'COUNT(*)', 'SUM(', 'CASE WHEN', 'THEN', 'ELSE', 'END', 'AS', "{{ source('shop', 'orders') }}", "{{ ref('stg_orders') }}", "'Отменён'", 'is_cancelled = 0', ',', '(', ')'], (k) => L.goal(2, k, 2));
+  L.goal(2, 0, 2);
+
+  /* ---------- 3. Тесты ---------- */
+  classify($('tests'), {
+    lessonId: 'E3', exId: 'tests', label: 'Тест', options: [{ v: 'unique', l: 'unique' }, { v: 'nn', l: 'not_null' }, { v: 'av', l: 'accepted_values' }, { v: 'rel', l: 'relationships' }],
+    items: [
+      { q: 'Выгрузку загрузили дважды — заказ 1001 встречается два раза', a: 'unique', why: 'Повтор ключа ловит unique.', ok: 'unique(order_id).' },
+      { q: 'Магазин добавил новый статус «Возврат» — витрина считает возвраты выручкой', a: 'av', why: 'Значение вне списка ожидаемых ловит accepted_values.', ok: 'accepted_values(status).' },
+      { q: 'У заказа пустой order_id после сбоя выгрузки', a: 'nn', why: 'Пустое значение ловит not_null.', ok: 'not_null(order_id).' },
+      { q: 'Заказ ссылается на клиента C999, которого нет в справочнике', a: 'rel', why: 'Ссылка «в никуда» — relationships: каждое значение должно быть в другой модели.', ok: 'relationships(customer_id).' },
+    ],
+    success: 'Четыре встроенных теста закрывают самые частые поломки: дубли, пустоты, новые значения и висячие ссылки. Свои проверки пишут SQL-запросом — это урок E4.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  /* ---------- 4. Граф ---------- */
+  let s4 = 0; const g4 = () => L.goal(4, s4, 2);
+  orderItems($('ord'), {
+    lessonId: 'E3', exId: 'dag', seed: 7,
+    items: ['Проверить источники: raw.orders и raw.customers существуют', 'Собрать stg_orders и stg_customers', 'Запустить тесты staging (unique, not_null, relationships)', 'Собрать mart_city_revenue', 'Запустить тесты витрины'],
+    why: ['Без источников строить нечего.', 'Staging зависит только от источников — его модели можно строить параллельно.', 'Тесты staging — до витрины: если данные плохие, витрина не строится.', 'Витрина читает ref(stg_orders) — только после staging.', 'В конце — проверки самой витрины.'],
+    success: 'Порядок не нужно задавать руками: dbt выводит его из ref и source.',
+    onSolved: () => { s4++; g4(); },
+  });
+  pickMany($('pick'), {
+    lessonId: 'E3', exId: 'facts', seed: 6,
+    items: [
+      { q: 'Если тест unique на stg_orders упал, dbt build не будет строить mart_city_revenue', correct: true, why: 'Зависимые модели пропускаются — плохие данные не доходят до отчёта.' },
+      { q: 'Модели dbt хранят в git: видно, кто и когда поменял формулу выручки', correct: true, why: 'Код-ревью и история изменений — как у программистов.' },
+      { q: 'dbt сам загружает данные из API магазина в raw', correct: false, why: 'dbt — только T. Загрузку (EL) делают другие инструменты: Airbyte, Fivetran, скрипты под Airflow.' },
+      { q: 'Вместо ref можно писать имя таблицы — результат тот же', correct: false, why: 'Запрос выполнится, но dbt не узнает о зависимости: порядок сборки и граф сломаются, а в разных средах (dev, prod) имена схем разные.' },
+    ],
+    success: 'dbt: модели в git, порядок из ref, тесты не пускают плохие данные дальше.',
+    onSolved: () => { s4++; g4(); },
+  });
+  g4();
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что такое модель dbt?', o: ['Модель машинного обучения', 'Файл с одним SELECT, из которого dbt создаёт таблицу или представление', 'Схема базы', 'Дашборд'], a: 1, e: 'Материализацию dbt добавит сам.' },
+    { q: "Зачем {{ ref('stg_orders') }} вместо имени таблицы?", o: ['Короче', 'dbt узнаёт зависимость, строит граф и порядок сборки, подставляет нужную схему', 'Так быстрее работает запрос', 'Иначе ошибка SQL'], a: 1, e: 'Зависимости — из ref.' },
+    { q: 'Тест accepted_values упал. Что это значит?', o: ['Нет данных', 'В столбце появилось значение вне ожидаемого списка', 'Есть дубли', 'Пустые значения'], a: 1, e: 'Например, новый статус «Возврат».' },
+    { q: 'Какой шаг ELT делает dbt?', o: ['Extract', 'Transform', 'Load', 'Все три'], a: 1, e: 'Преобразования внутри хранилища.' },
+  ], {
+    lessonId: 'E3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Модель</b>Один SELECT в файле .sql.</div><div><b>source и ref</b>Ссылки на сырые таблицы и модели → граф.</div><div><b>Тесты</b>unique, not_null, accepted_values, relationships.</div><div><b>Запуск</b>dbt build: модели и тесты по графу.</div>`,
+  });
+</script>
+
+<style is:global>
+ .le3-hc{display:flex;justify-content:center}
+ .le3-hc code{background:#fff;color:#1240e0;border-radius:8px;padding:8px 10px;font-size:13px}
+ details.cmp{margin-top:10px}
+ details.cmp summary{cursor:pointer;color:var(--muted,#556);font-size:14px}
+</style>

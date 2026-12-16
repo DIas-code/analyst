@@ -30,6 +30,8 @@ export interface SqlTask {
   /** Дополнительная диагностика: текст ошибки по запросу и результату, либо null. */
   why?: (q: string, r: SqlResult, want: SqlResult) => string | null;
   ok: string;
+  /** Компиляция перед запуском (например, {{ ref('…') }} в dbt → обычный SQL). Ошибка — throw new Error(текст). */
+  prep?: (q: string) => string;
 }
 
 export function sqlTasks(host: HTMLElement, lessonId: string, tasks: SqlTask[], ins: string[], onSolved: (n: number) => void) {
@@ -68,18 +70,23 @@ export function sqlTasks(host: HTMLElement, lessonId: string, tasks: SqlTask[], 
   async function run() {
     const t = tasks[cur], s = st[cur], src = ta.value; s.code = src;
     if (!src.trim()) { show(msg('wn', 'Запрос пустой', 'Начните со слова <code>SELECT</code>.'), 'e-wn'); return; }
-    const r = await runSql(src);
-    if ('message' in r) { s.tries++; P.setEx(lessonId, t.id, { attempts: s.tries }); show(msg('bad', 'Ошибка', r.message, r.original ? `<p class="dbmsg">Сообщение базы данных: <code>${esc(r.original)}</code></p>` : ''), 'e-bad'); drawAtt(); return; }
-    const lint = pgLint(src);
+    let exec = src;
+    if (t.prep) {
+      try { exec = t.prep(src); } catch (e) { s.tries++; P.setEx(lessonId, t.id, { attempts: s.tries }); show(msg('bad', 'Ошибка компиляции', esc((e as Error).message)), 'e-bad'); drawAtt(); return; }
+    }
+    const cmp = t.prep ? `<details class="cmp"><summary>Скомпилированный SQL — что на самом деле выполнилось</summary><pre class="sql">${esc(exec)}</pre></details>` : '';
+    const r = await runSql(exec);
+    if ('message' in r) { s.tries++; P.setEx(lessonId, t.id, { attempts: s.tries }); show(msg('bad', 'Ошибка', r.message, r.original ? `<p class="dbmsg">Сообщение базы данных: <code>${esc(r.original)}</code></p>` : '') + cmp, 'e-bad'); drawAtt(); return; }
+    const lint = pgLint(exec);
     if (lint) { s.tries++; show(msg('bad', 'В PostgreSQL это ошибка', lint) + resultTable(r), 'e-bad'); drawAtt(); return; }
     const req = t.require?.(src);
     if (req) { s.tries++; P.setEx(lessonId, t.id, { attempts: s.tries }); show(msg('wn', 'Результат может совпасть, но условие задания не выполнено', `<p>${req}</p>`) + resultTable(r), 'e-wn'); drawAtt(); return; }
-    const want = (await runSql(t.solution)) as SqlResult;
+    const want = (await runSql(t.prep ? t.prep(t.solution) : t.solution)) as SqlResult;
     const c = sameResult(r, want, t.ordered);
     if (c.ok) {
       s.ok = true; P.setEx(lessonId, t.id, { solved: true, attempts: s.tries + 1, hints: s.hint }); drawTabs();
       const next = st.findIndex((x) => !x.ok);
-      show(msg('ok', s.tries ? 'Верно' : 'Верно с первой попытки', t.ok, `<div class="acts">${next >= 0 ? `<button class="ghost" type="button" data-task="${next}">Следующее задание →</button>` : ''}</div>`) + resultTable(r), 'e-ok');
+      show(msg('ok', s.tries ? 'Верно' : 'Верно с первой попытки', t.ok, `<div class="acts">${next >= 0 ? `<button class="ghost" type="button" data-task="${next}">Следующее задание →</button>` : ''}</div>`) + resultTable(r) + cmp, 'e-ok');
       drawAtt(); onSolved(st.filter((x) => x.ok).length); return;
     }
     s.tries++; P.setEx(lessonId, t.id, { attempts: s.tries });
@@ -89,7 +96,7 @@ export function sqlTasks(host: HTMLElement, lessonId: string, tasks: SqlTask[], 
       : c.why === 'rows-order' ? 'Строки те же, но в другом порядке.'
       : want.rows.length === r.rows.length ? `Строк столько, сколько нужно (${r.rows.length}), но значения отличаются. Проверьте условия и вычисления.`
       : `Нужно ${want.rows.length} ${plural(want.rows.length, 'строка', 'строки', 'строк')}, получилось ${r.rows.length}.`;
-    show(msg('wn', 'Запрос сработал, но результат не тот', `<p>${extra ?? base}</p>`) + resultTable(r), 'e-wn'); drawAtt();
+    show(msg('wn', 'Запрос сработал, но результат не тот', `<p>${extra ?? base}</p>`) + resultTable(r) + cmp, 'e-wn'); drawAtt();
   }
   ta.addEventListener('input', paint);
   ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; });
