@@ -1,0 +1,167 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Путь к покупке', 'Симулятор моделей', 'Посчитайте сами', 'Какая модель для какой задачи', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="B4" steps={steps} minutes={40}
+  lead="Человек увидел рекламу в Instagram, через три дня нашёл магазин в Google, а купил, набрав адрес вручную. Какому каналу записать покупку? От ответа зависит ROMI каждого канала из урока B3 — и то, кому завтра урежут бюджет. Правило, по которому делят заслугу между касаниями, называется моделью атрибуции. В уроке — шесть моделей на одних и тех же 800 вымышленных покупках: вы увидите, как Instagram из «бесполезного» становится главным каналом, не изменив ни одной продажи.">
+ <Fragment slot="card">
+  <div class="lb4-hc"><b>Instagram</b><i>→</i><b>Google</b><i>→</i><b>Direct</b><i>=</i><b>₸</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Путь к покупке" title="Кому достанется покупка?" goal="определите канал для четырёх моделей" next="симулятор">
+  <div slot="intro" class="prose">
+   <p>Путь: <b>Instagram</b> (реклама) → <b>Google</b> (поиск) → <b>Direct</b> (набрал адрес) → покупка.</p>
+   <ul>
+    <li><b>Последний клик</b> — вся покупка последнему касанию.</li>
+    <li><b>Последний значимый клик</b> — последнему, но прямые заходы пропускают, если до них был другой канал: «набрал адрес» — следствие, а не причина. Так по умолчанию работает и отчёт по последнему клику в GA4, и модель по умолчанию в Метрике.</li>
+    <li><b>Первый клик</b> — первому касанию.</li>
+    <li><b>Линейная</b> — поровну всем.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Симулятор моделей" title="800 покупок, шесть моделей" goal="переключите хотя бы четыре модели" next="посчитайте сами">
+  <div class="panel"><div class="scroll" id="paths"></div><p class="note">Вымышленные пути: число покупок с таким путём.</p></div>
+  <div class="panel" style="margin-top:14px">
+   <div class="chips" id="models" role="group" aria-label="Модель атрибуции"></div>
+   <p class="note" id="mdesc" aria-live="polite"></p>
+   <div id="bars"></div>
+  </div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Посчитайте сами" title="Instagram по линейной модели" goal="посчитайте покупки Instagram" next="какая модель для какой задачи">
+  <p slot="intro" class="intro">По таблице путей из шага 2 посчитайте, сколько покупок линейная модель запишет Instagram. В пути из трёх касаний каждому достаётся треть покупки. Ответ — до 0,1.</p>
+  <div id="n3"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Какая модель для какой задачи" title="Модель — это вопрос, а не истина" goal="сопоставьте задачи и отметьте верные выводы" next="проверка">
+  <div class="panel"><div id="task"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { $, esc, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const NAME: Record<string, string> = { instagram: 'Instagram', google: 'Google', email: 'Email', referral: 'Referral', direct: 'Direct' };
+
+  /* ---------- 1. Один путь ---------- */
+  const O = ['instagram', 'google', 'direct', 'all'].map((v) => ({ v, l: v === 'all' ? 'поровну всем трём' : NAME[v] }));
+  classify($('cls'), {
+    lessonId: 'B4', exId: 'one', label: 'Кому', options: O,
+    items: [
+      { q: 'Последний клик', a: 'direct', why: 'Последнее касание — прямой заход.', ok: 'Direct: «покупка пришла сама».' },
+      { q: 'Последний значимый клик', a: 'google', why: 'Direct пропускается, если до него был другой канал. Последний значимый — Google.', ok: 'Google.' },
+      { q: 'Первый клик', a: 'instagram', why: 'С Instagram всё началось.', ok: 'Instagram.' },
+      { q: 'Линейная', a: 'all', why: 'Линейная делит поровну: по трети.', ok: 'По 1/3.' },
+    ],
+    success: 'Одна покупка — четыре разных ответа. Ни один не «правильный»: каждая модель отвечает на свой вопрос.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Симулятор ---------- */
+  const P: { path: string[]; n: number }[] = [
+    { path: ['instagram', 'google', 'direct'], n: 120 }, { path: ['google'], n: 200 }, { path: ['instagram', 'direct'], n: 90 },
+    { path: ['email', 'direct'], n: 60 }, { path: ['instagram', 'email', 'google'], n: 70 }, { path: ['referral'], n: 80 },
+    { path: ['google', 'instagram'], n: 50 }, { path: ['direct'], n: 130 },
+  ];
+  const TOTAL = P.reduce((a, x) => a + x.n, 0);
+  $('paths').innerHTML = table([{ k: 'path', ru: 'путь', t: 'text' }, { k: 'n', ru: 'покупок', t: 'num' }], P.map((x) => ({ path: x.path.map((c) => NAME[c]).join(' → '), n: x.n })), { caption: `Пути к покупке, всего ${TOTAL}` });
+  type Model = (p: string[]) => number[];
+  const MODELS: { k: string; l: string; d: string; w: Model }[] = [
+    { k: 'last', l: 'Последний клик', d: 'Вся покупка — последнему касанию. Direct выглядит лучшим каналом, хотя «набрать адрес» — не реклама.', w: (p) => p.map((_, i) => (i === p.length - 1 ? 1 : 0)) },
+    { k: 'lastnd', l: 'Последний значимый', d: 'Как последний клик, но прямой заход пропускается, если до него было другое касание.', w: (p) => { let j = p.length - 1; while (j > 0 && p[j] === 'direct') j--; return p.map((_, i) => (i === j ? 1 : 0)); } },
+    { k: 'first', l: 'Первый клик', d: 'Вся покупка — первому касанию. Хвалит каналы, которые знакомят с магазином.', w: (p) => p.map((_, i) => (i === 0 ? 1 : 0)) },
+    { k: 'linear', l: 'Линейная', d: 'Поровну всем касаниям пути.', w: (p) => p.map(() => 1 / p.length) },
+    { k: 'decay', l: 'С затуханием', d: 'Каждое касание назад весит вдвое меньше следующего: ближе к покупке — больше заслуги.', w: (p) => { const r = p.map((_, i) => 2 ** (i - p.length + 1)), s = r.reduce((a, x) => a + x, 0); return r.map((x) => x / s); } },
+    { k: 'pos', l: 'По позиции 40/20/40', d: 'Первому и последнему — по 40%, середине — 20% на всех. Для двух касаний — 50/50.', w: (p) => p.length === 1 ? [1] : p.length === 2 ? [0.5, 0.5] : p.map((_, i) => (i === 0 || i === p.length - 1 ? 0.4 : 0.2 / (p.length - 2))) },
+  ];
+  const credit = (m: Model) => { const c = new Map<string, number>(Object.keys(NAME).map((k) => [k, 0])); for (const x of P) m(x.path).forEach((w, i) => c.set(x.path[i], c.get(x.path[i])! + w * x.n)); return c; };
+  const seen = new Set<string>();
+  const show = (k: string) => {
+    const m = MODELS.find((x) => x.k === k)!; seen.add(k);
+    document.querySelectorAll<HTMLButtonElement>('#models .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    $('mdesc').textContent = m.d;
+    const c = credit(m.w), max = Math.max(...MODELS.flatMap((mm) => [...credit(mm.w).values()]));
+    $('bars').innerHTML = `<div class="lb4-bars">${[...c].map(([ch, v]) => `<div class="lb4-row"><span>${NAME[ch]}</span><div class="lb4-bar"><i style="width:${(v / max) * 100}%"></i></div><b>${nf(Math.round(v * 10) / 10)}</b></div>`).join('')}</div>`
+      + `<p class="note">Сумма по каналам всегда ${TOTAL} — модель только перераспределяет покупки. Просмотрено моделей: ${seen.size} из ${MODELS.length}.</p>`;
+    L.goal(2, Math.min(seen.size, 4), 4);
+  };
+  $('models').innerHTML = MODELS.map((m) => `<button type="button" class="chip" data-k="${m.k}" aria-pressed="false">${esc(m.l)}</button>`).join('');
+  $('models').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip'); if (b) show(b.dataset.k!); });
+  show('last');
+
+  /* ---------- 3. Линейная для Instagram ---------- */
+  const lin = Math.round(credit(MODELS[3].w).get('instagram')! * 10) / 10;
+  const c = (k: string) => Math.round(credit(MODELS.find((x) => x.k === k)!.w).get('instagram')! * 10) / 10;
+  numberAnswer($('n3'), { lessonId: 'B4', exId: 'lin', label: 'Покупок:', answer: lin, tol: 0.15, onSolved: () => L.goal(3, 1, 1),
+    wrong: [
+      { v: c('first'), msg: 'Это первый клик: все пути, начинающиеся с Instagram. В линейной модели Instagram получает только свою долю каждого пути.', tol: 0.15 },
+      { v: c('last'), msg: 'Это последний клик. Нужна доля Instagram во всех путях, где он есть.', tol: 0.15 },
+      { v: 330, msg: 'Это все покупки с участием Instagram. В пути из трёх касаний ему достаётся треть, из двух — половина.', tol: 0.15 },
+    ],
+    fallback: '120 / 3 + 90 / 2 + 70 / 3 + 50 / 2.',
+    success: `${nf(lin)}: 40 + 45 + 23,3 + 25. По последнему клику у Instagram ${nf(c('last'))}, по первому — ${nf(c('first'))}. Один канал — разница почти в шесть раз.` });
+  L.goal(3, 0, 1);
+
+  /* ---------- 4. Задачи ---------- */
+  let s4 = 0; const g4 = () => L.goal(4, s4, 2);
+  classify($('task'), {
+    lessonId: 'B4', exId: 'task', label: 'Модель', options: [{ v: 'first', l: 'Первый клик' }, { v: 'lastnd', l: 'Последний значимый' }, { v: 'multi', l: 'Линейная / по позиции' }],
+    items: [
+      { q: 'Какие каналы приводят новых людей, которые раньше о нас не знали?', a: 'first', why: 'Вопрос о знакомстве — смотрят первое касание.', ok: 'Первый клик.' },
+      { q: 'Какая реклама «дожимает» тех, кто уже выбирает?', a: 'lastnd', why: 'Вопрос о последнем шаге перед покупкой.', ok: 'Последний значимый клик.' },
+      { q: 'Как поделить бюджет, если каналы работают в связке: один знакомит, другой напоминает?', a: 'multi', why: 'Нужно учесть всех участников — многоканальные модели.', ok: 'Многоканальная модель.' },
+    ],
+    success: 'Сначала вопрос — потом модель.',
+    onSolved: () => { s4++; g4(); },
+  });
+  pickMany($('pick'), {
+    lessonId: 'B4', exId: 'pick', seed: 2,
+    items: [
+      { q: 'Модель атрибуции не доказывает, что канал вызвал покупку: она только делит уже случившиеся покупки', correct: true, why: 'Причину проверяют экспериментом: отключить рекламу в части городов (A5) или тест на удержание показа.' },
+      { q: 'Если по последнему клику Instagram приносит мало, его можно отключить без потерь', correct: false, why: 'По первому клику Instagram — главный канал знакомства. Отключите — и через месяц меньше людей придёт в Google.' },
+      { q: 'В GA4 с 2023 года оставлены модели на основе данных (data-driven) и по последнему клику; первый клик и линейную считают сами — в SQL или Python', correct: true, why: 'Так и есть: остальные модели из интерфейса GA4 убрали. Data-driven — алгоритм Google, его веса не видны.' },
+      { q: 'Сумма покупок по каналам зависит от модели', correct: false, why: 'Сумма всегда та же — меняется только деление.' },
+      { q: 'Прямые заходы часто — следствие другой рекламы: человек запомнил название и набрал его', correct: true, why: 'Поэтому отчёты по умолчанию пропускают Direct, если до него было другое касание.' },
+    ],
+    success: 'Атрибуция — договорённость о том, как делить заслугу. Для решения о бюджете её дополняют экспериментами.',
+    onSolved: () => { s4++; g4(); },
+  });
+  g4();
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Путь Email → Direct. Кому достанется покупка по последнему значимому клику?', o: ['Direct', 'Email', 'Поровну', 'Никому'], a: 1, e: 'Direct пропускается, если до него было другое касание.' },
+    { q: 'Путь из 4 касаний, модель 40/20/40. Сколько получает каждое среднее касание?', o: ['20%', '10%', '40%', '25%'], a: 1, e: '20% делят между двумя средними касаниями.' },
+    { q: 'Маркетолог хвалит канал по первому клику, финансист ругает по последнему. Что делать аналитику?', o: ['Выбрать первый клик', 'Показать обе модели и объяснить, на какой вопрос отвечает каждая; для решения — эксперимент', 'Выбрать последний клик', 'Сложить результаты'], a: 1, e: 'Разные модели — разные вопросы.' },
+    { q: 'Почему Direct по последнему клику выглядит лучшим каналом?', o: ['Он самый дешёвый', 'Многие покупают, набрав адрес после другой рекламы', 'Ошибка счётчика', 'Он и правда лучший'], a: 1, e: 'Последнее касание — часто следствие.' },
+  ], {
+    lessonId: 'B4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Атрибуция</b>Правило деления покупки между касаниями.</div><div><b>Модели</b>Первый, последний, последний значимый, линейная, затухание, 40/20/40.</div><div><b>Выбор</b>Зависит от вопроса: знакомство, дожим, связка.</div><div><b>Предел</b>Делит, но не доказывает причину — нужен эксперимент.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lb4-hc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;color:#dfe6ff}
+ .lb4-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:4px 8px;font-size:13px}
+ .lb4-bars{display:grid;gap:8px;margin-top:10px}
+ .lb4-row{display:grid;grid-template-columns:80px 1fr 56px;gap:10px;align-items:center}
+ .lb4-row b{text-align:right;font-variant-numeric:tabular-nums}
+ .lb4-bar{background:var(--soft, #eef1f7);border-radius:6px;height:16px;overflow:hidden}
+ .lb4-bar i{display:block;height:100%;background:#1240e0;border-radius:6px;transition:width .25s}
+</style>
