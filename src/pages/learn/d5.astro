@@ -1,0 +1,156 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Обучение и проверка', 'Три простых метода', 'Ошибка прогноза', 'Прогноз на декабрь в Colab', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="D5" steps={steps} minutes={50}
+  lead="Финансовому отделу нужен прогноз выручки на декабрь. Начинать со сложных моделей не нужно: сначала строят простые прогнозы, проверяют их на прошлом и только потом решают, нужно ли что-то сложнее. Часто простой сезонный прогноз точнее, чем кажется. В уроке — три метода на месячной выручке из orders_2y.csv (вымышленные данные), честная проверка на последних трёх месяцах, ошибки MAE и MAPE и прогноз на декабрь 2026 в Colab.">
+ <Fragment slot="card">
+  <div class="ld5-hc"><div><span>наивный</span><b>24,7%</b></div><div><span>сезонный</span><b>9,9%</b></div><div><span>сезонный × рост</span><b>8,7%</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Обучение и проверка" title="Как честно проверить прогноз" goal="отметьте верные утверждения и посмотрите разбиение" next="три метода">
+  <div slot="intro" class="prose">
+   <p>Прогноз проверяют на данных, которых он «не видел»: последние месяцы откладывают (<b>проверочная часть</b>, test), прогноз строят по более ранним (<b>обучающая</b>, train) и сравнивают с фактом. Для временного ряда разбивают <b>по времени</b>, а не случайно.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+  <div id="note" style="margin-top:14px"></div>
+  <div id="d1" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Три простых метода" title="Наивный, сезонный, сезонный с ростом" goal="посмотрите прогнозы и найдите прогноз на ноябрь" next="ошибка прогноза">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Наивный</b>: «будет как в последнем месяце».</li>
+    <li><b>Сезонный наивный</b>: «будет как в том же месяце год назад».</li>
+    <li><b>Сезонный с ростом</b>: «как год назад × рост год к году». Рост — отношение выручки января–августа 2026 к январю–августу 2025: только обучающие месяцы.</li>
+   </ul>
+  </div>
+  <div id="d2" style="margin-top:12px"></div>
+  <div class="panel" style="margin-top:14px"><div id="chart"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Прогноз «сезонный с ростом» на ноябрь 2026, ₸ (до тысяч)</p><div id="n2"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Ошибка прогноза" title="MAE и MAPE" goal="посчитайте ошибку вручную и сравните методы" next="прогноз на декабрь">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>MAE</b> (средняя абсолютная ошибка) = среднее |факт − прогноз|, в тенге. Понятна бизнесу: «ошибаемся в среднем на 365 тыс. ₸».</li>
+    <li><b>MAPE</b> (средняя абсолютная процентная ошибка) = среднее |факт − прогноз| / факт × 100%. Позволяет сравнивать ряды разного масштаба. Не работает, если факт бывает около нуля.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Ошибка наивного прогноза в сентябре 2026 в процентах (факт 3 908 100, прогноз 3 167 800), один знак</p><div id="n3"></div></div>
+  <div id="d3" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Прогноз на декабрь в Colab" title="Сезонный прогноз с ростом" goal="получите прогноз в Colab и сверьте его" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Для настоящего прогноза используют все известные месяцы: рост — январь–ноябрь 2026 к январю–ноябрю 2025, база — декабрь 2025.</p>
+  </div>
+  <div id="colab"></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { numberAnswer, pickMany } from '../../lib/exercises';
+  import { pyDemo, colabTask, noteNotRun, SITE } from '../../lib/pycode';
+  import { ORDERS_2Y } from '../../data/orders2y';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const OK = ORDERS_2Y.filter((o) => o.status !== 'Отменён');
+  const mon = (k: string) => OK.filter((o) => o.order_date.startsWith(k)).reduce((a, o) => a + o.amount, 0);
+  const mk = (y: number, i: number) => `${y}-${String(i).padStart(2, '0')}`;
+  const sum = (y: number, to: number) => Array.from({ length: to }, (_, i) => mon(mk(y, i + 1))).reduce((a, x) => a + x, 0);
+
+  /* ---------- 1. Разбиение ---------- */
+  let s1 = 0, d1 = 0; const g1 = () => L.goal(1, s1 + d1, 2);
+  pickMany($('pick'), {
+    lessonId: 'D5', exId: 'split', seed: 3,
+    items: [
+      { q: 'Последние месяцы откладывают для проверки, прогноз строят по более ранним', correct: true, why: 'Так проверка похожа на реальность: прогнозируем будущее по прошлому.' },
+      { q: 'Месяцы для проверки выбирают случайно — так надёжнее', correct: false, why: 'Тогда модель «подсматривает» в будущее: соседние месяцы до и после проверочного уже в обучении.' },
+      { q: 'Параметры прогноза (например, рост) считают только по обучающей части', correct: true, why: 'Иначе проверочные месяцы влияют на свой же прогноз — ошибка выйдет заниженной.' },
+      { q: 'Хороший прогноз — тот, что лучше всех совпал с обучающими данными', correct: false, why: 'Совпасть с известным легко. Важна ошибка на проверочной части.' },
+    ],
+    success: 'Разбиение по времени, параметры — только по обучению, оценка — на проверке.',
+    onSolved: () => { s1 = 1; g1(); },
+  });
+  $('note').innerHTML = noteNotRun();
+  pyDemo($('d1'), [{ k: 's', l: 'Разбиение', id: 'd5-split', say: '20 месяцев для обучения, 3 — сентябрь, октябрь, ноябрь 2026 — для проверки.' }], (n) => { d1 = n; g1(); });
+  g1();
+
+  /* ---------- 2. Методы ---------- */
+  const TEST = [9, 10, 11].map((i) => mk(2026, i));
+  const fact = TEST.map(mon);
+  const k8 = sum(2026, 8) / sum(2025, 8);
+  const naive = TEST.map(() => mon('2026-08'));
+  const sn = [9, 10, 11].map((i) => mon(mk(2025, i)));
+  const sg = sn.map((v) => v * k8);
+  let s2 = 0, c2 = false; const g2 = () => L.goal(2, Math.min(s2, 1) + (c2 ? 1 : 0), 2);
+  pyDemo($('d2'), [{ k: 'm', l: 'Три прогноза', id: 'd5-methods', say: `Рост год к году за январь–август — ${nf(Math.round(k8 * 1000) / 1000)}. Наивный прогноз не видит осеннего подъёма; сезонный его видит, но не знает о росте.` }], (n) => { s2 = n; g2(); });
+  const W0 = 640, H0 = 240, pl = 52, pr = 120, pt = 14, pb = 30, maxY = 6000000;
+  const x = (i: number) => pl + 30 + (i / 2) * (W0 - pl - pr - 60), y = (v: number) => pt + (1 - v / maxY) * (H0 - pt - pb);
+  const SER = [{ n: 'факт', v: fact, c: '#0d1530', w: 3, d: '' }, { n: 'наивный', v: naive, c: '#8a94a8', w: 2, d: '5 4' }, { n: 'сезонный', v: sn, c: '#0a7d4f', w: 2, d: '' }, { n: 'сезонный × рост', v: sg, c: '#1240e0', w: 2, d: '' }];
+  const lab = SER.map((s) => ({ ...s, ly: y(s.v[2]) })).sort((a, b) => a.ly - b.ly);
+  for (let i = 1; i < lab.length; i++) if (lab[i].ly - lab[i - 1].ly < 14) lab[i].ly = lab[i - 1].ly + 14;
+  $('chart').innerHTML = `<svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Факт и три прогноза на сентябрь–ноябрь 2026; числа — в выводе Python выше" style="width:100%;height:auto">
+    ${[0, 2, 4, 6].map((t) => `<line x1="${pl}" x2="${W0 - pr}" y1="${y(t * 1e6)}" y2="${y(t * 1e6)}" stroke="#e3e7ef"/><text x="${pl - 6}" y="${y(t * 1e6) + 4}" text-anchor="end" font-size="11" fill="#667">${t} млн</text>`).join('')}
+    ${['сен 2026', 'окт 2026', 'ноя 2026'].map((m, i) => `<text x="${x(i)}" y="${H0 - 10}" text-anchor="middle" font-size="11" fill="#667">${m}</text>`).join('')}
+    ${SER.map((s) => `<polyline fill="none" stroke="${s.c}" stroke-width="${s.w}" ${s.d ? `stroke-dasharray="${s.d}"` : ''} points="${s.v.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>${s.v.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${s.c}"/>`).join('')}`).join('')}
+    ${lab.map((s) => `<text x="${x(2) + 10}" y="${s.ly + 4}" font-size="12" font-weight="700" fill="${s.c}">${s.n}</text>`).join('')}
+  </svg><p class="note">Посчитано сайтом по orders_2y.csv теми же правилами, что код Python выше.</p>`;
+  numberAnswer($('n2'), { lessonId: 'D5', exId: 'nov', label: 'Прогноз:', unit: '₸', answer: Math.round(sg[2]), tol: 1000, onSolved: () => { c2 = true; g2(); },
+    wrong: [{ v: sn[2], msg: 'Это сезонный прогноз без роста: ноябрь 2025. Умножьте на рост.', tol: 1000 }, { v: fact[2], msg: 'Это факт ноября. Нужен прогноз.', tol: 1000 }],
+    fallback: 'Ноябрь 2025 × рост из вывода Python.',
+    success: `${nf(Math.round(sg[2] / 1000) * 1000)} ₸ — на ${nf(Math.round((sg[2] / fact[2] - 1) * 1000) / 10)}% выше факта. Ноябрь 2026 вырос к прошлому году меньше, чем другие месяцы.` });
+  g2();
+
+  /* ---------- 3. Ошибка ---------- */
+  const e9 = Math.round((Math.abs(fact[0] - naive[0]) / fact[0]) * 1000) / 10;
+  let s3 = 0, d3 = 0; const g3 = () => L.goal(3, s3 + d3, 2);
+  numberAnswer($('n3'), { lessonId: 'D5', exId: 'ape', label: 'Ошибка:', unit: '%', answer: e9, tol: 0.05, onSolved: () => { s3 = 1; g3(); },
+    wrong: [{ v: Math.round((Math.abs(fact[0] - naive[0]) / naive[0]) * 1000) / 10, msg: 'Поделено на прогноз. В MAPE делят на факт.', tol: 0.05 }],
+    fallback: '|3 908 100 − 3 167 800| / 3 908 100 × 100.',
+    success: `${nf(e9)}%. MAPE — среднее таких ошибок по трём месяцам.` });
+  pyDemo($('d3'), [{ k: 'e', l: 'MAE и MAPE', id: 'd5-mape', say: 'Сезонные методы ошибаются в 2,5–3 раза меньше наивного. Сезонный с ростом чуть лучше по обеим метрикам — но на трёх месяцах разница 1,2 п. п. может быть случайной.' }], (n) => { d3 = n; g3(); });
+  g3();
+
+  /* ---------- 4. Colab ---------- */
+  const k11 = sum(2026, 11) / sum(2025, 11), dec = mon('2025-12') * k11;
+  colabTask($('colab'), {
+    lessonId: 'D5', exId: 'dec', title: 'Задание: прогноз выручки на декабрь 2026, ₸ (до тысяч)', label: 'Прогноз:', unit: '₸', answer: Math.round(dec / 1000) * 1000, tol: 1000,
+    starter: `import pandas as pd\n\ndf = pd.read_csv("${SITE}/files/orders_2y.csv", parse_dates=["order_date"])\nm = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("MS").sum()\n\nk = m["2026"].sum() / ...          # январь–ноябрь 2025\ndec = m["2025-12"].iloc[0] * k\nprint(round(k, 3), round(dec, -3))`,
+    wrong: [
+      { v: Math.round((mon('2025-12') * k8) / 1000) * 1000, msg: 'Рост взят за январь–август. Для итогового прогноза используйте все известные месяцы: январь–ноябрь.', tol: 1000 },
+      { v: Math.round((mon('2025-12') * (sum(2026, 11) / sum(2025, 12))) / 1000) * 1000, msg: 'В знаменателе весь 2025 год, вместе с декабрём. Сравнивайте одинаковые периоды: январь–ноябрь с январём–ноябрём.', tol: 1000 },
+      { v: Math.round(mon('2025-12') / 1000) * 1000, msg: 'Это декабрь 2025 без поправки на рост.', tol: 1000 },
+    ],
+    success: `${nf(Math.round(dec / 1000) * 1000)} ₸. Честнее показывать диапазон: при MAPE около 9% — примерно от ${nf(Math.round((dec * 0.91) / 1e5) / 10)} до ${nf(Math.round((dec * 1.09) / 1e5) / 10)} млн ₸. Одно число без диапазона создаёт ложную уверенность.`, onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Как разбивать временной ряд на обучение и проверку?', o: ['Случайно', 'По времени: проверка — последние периоды', 'Чётные и нечётные месяцы', 'Не разбивать'], a: 1, e: 'Иначе прогноз «подсматривает» в будущее.' },
+    { q: 'MAPE = 8,7%. Что это значит?', o: ['Прогноз верен на 8,7%', 'В среднем прогноз отклоняется от факта на 8,7%', 'Рост 8,7%', 'Ошибка в тенге'], a: 1, e: 'Средняя относительная ошибка.' },
+    { q: 'Зачем строить наивный прогноз, если он плохой?', o: ['Незачем', 'Это точка отсчёта: сложная модель должна быть заметно лучше него', 'Для красоты', 'Он всегда лучший'], a: 1, e: 'Базовая линия (baseline).' },
+    { q: 'Как лучше показать прогноз руководителю?', o: ['Одно точное число', 'Число и диапазон по ошибке на прошлых периодах', 'Только график', 'Только MAPE'], a: 1, e: 'Диапазон честно показывает неопределённость.' },
+  ], {
+    lessonId: 'D5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Проверка</b>Разбиение по времени, параметры — по обучению.</div><div><b>Методы</b>Наивный, сезонный, сезонный × рост.</div><div><b>Ошибка</b>MAE в тенге, MAPE в процентах.</div><div><b>Отчёт</b>Прогноз с диапазоном.</div>`,
+  });
+</script>
+
+<style is:global>
+ .ld5-hc{display:grid;grid-template-columns:repeat(3,auto);gap:10px;justify-content:center;color:#dfe6ff;font-size:12px}
+ .ld5-hc div{display:grid;justify-items:center;gap:4px;text-align:center}
+ .ld5-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 8px;font-size:14px}
+</style>
