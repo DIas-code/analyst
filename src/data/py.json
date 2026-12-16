@@ -401,7 +401,7 @@
  },
  "7.3-timing": {
   "code": "import time\nimport pandas as pd\nimport numpy as np\ns = pd.Series(np.arange(1_000_000))\nt = time.perf_counter(); a = s * 1.1; t1 = time.perf_counter() - t\nt = time.perf_counter(); b = s.apply(lambda x: x * 1.1); t2 = time.perf_counter() - t\nprint(f\"векторно: {t1:.3f} с, apply: {t2:.3f} с, медленнее в {t2 / t1:.0f} раз\")",
-  "out": "векторно: 0.002 с, apply: 0.258 с, медленнее в 105 раз"
+  "out": "векторно: 0.003 с, apply: 0.292 с, медленнее в 101 раз"
  },
  "7.3-answer": {
   "code": "import pandas as pd\ndf = pd.read_csv(\"orders_month.csv\")\ndf[\"fee\"] = (df[\"amount\"] * 0.03).round()\nvalid = df[df[\"status\"] != \"Отменён\"]\nprint(valid[\"fee\"].sum(), df[\"fee\"].sum())",
@@ -648,5 +648,41 @@
  "a6-seg": {
   "code": "import pandas as pd\n\nev = pd.read_csv(\"events.csv\", parse_dates=[\"event_date\"])\nbuys = ev[ev[\"event\"] == \"purchase\"]\nrfm = buys.groupby(\"user_id\").agg(last_buy=(\"event_date\", \"max\"), frequency=(\"amount\", \"size\"), monetary=(\"amount\", \"sum\"))\nrfm[\"recency\"] = (pd.Timestamp(\"2026-12-01\") - rfm[\"last_buy\"]).dt.days\n\n# Баллы: R и F — по понятным порогам, M — по третям\nrfm[\"R\"] = pd.cut(rfm[\"recency\"], bins=[0, 30, 60, 999], labels=[3, 2, 1]).astype(int)\nrfm[\"F\"] = rfm[\"frequency\"].clip(upper=3)\nrfm[\"M\"] = pd.qcut(rfm[\"monetary\"], 3, labels=[1, 2, 3]).astype(int)\n\ndef segment(row):\n    if row[\"R\"] == 3:\n        return \"лучшие\" if row[\"F\"] >= 2 else \"новые разовые\"\n    return \"под угрозой\" if row[\"F\"] >= 2 else \"спящие разовые\"\n\nrfm[\"segment\"] = rfm.apply(segment, axis=1)\nsummary = rfm.groupby(\"segment\").agg(users=(\"R\", \"size\"), avg_monetary=(\"monetary\", \"mean\"), high_m=(\"M\", lambda m: (m == 3).mean()))\nprint(summary.round(2).sort_values(\"users\", ascending=False))",
   "out": "                users  avg_monetary  high_m\nsegment                                    \nспящие разовые    119      16349.58    0.09\nлучшие             68      41495.59    0.72\nновые разовые      58      15562.07    0.09\nпод угрозой        41      38514.63    0.71"
+ },
+ "d4-monthly": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nvalid = df[df[\"status\"] != \"Отменён\"]\nm = valid.set_index(\"order_date\")[\"amount\"].resample(\"MS\").sum()\nprint(len(m), \"месяца\")\nprint(m.tail(6))",
+  "out": "23 месяца\norder_date\n2026-06-01    3138800\n2026-07-01    2054900\n2026-08-01    3167800\n2026-09-01    3908100\n2026-10-01    3848300\n2026-11-01    5073000\nFreq: MS, Name: amount, dtype: int64"
+ },
+ "d4-mom": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nm = df[df[\"status\"] != \"Отменён\"].set_index(\"order_date\")[\"amount\"].resample(\"MS\").sum()\ngrowth = pd.DataFrame({\n    \"к прошлому месяцу, %\": (m.pct_change(1) * 100).round(1),\n    \"к году назад, %\": (m.pct_change(12) * 100).round(1),\n})\nprint(growth.tail(5))",
+  "out": "            к прошлому месяцу, %  к году назад, %\norder_date                                       \n2026-07-01                 -34.5              0.1\n2026-08-01                  54.2             37.9\n2026-09-01                  23.4             21.4\n2026-10-01                  -1.5              1.9\n2026-11-01                  31.8             11.5"
+ },
+ "d4-trend": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nd = df[df[\"status\"] != \"Отменён\"].set_index(\"order_date\")[\"amount\"].resample(\"D\").sum()\ntrend = d.rolling(7, center=True).mean()      # окно в неделю — недельная сезонность гасится\nprint(pd.DataFrame({\"день\": d, \"тренд\": trend.round(0)}).loc[\"2026-11-01\":\"2026-11-07\"])",
+  "out": "              день     тренд\norder_date                  \n2026-11-01  339200  168329.0\n2026-11-02   54400  163729.0\n2026-11-03  221800  190786.0\n2026-11-04  140800  197357.0\n2026-11-05  190000  179043.0\n2026-11-06  277100  208729.0\n2026-11-07  158200  194086.0"
+ },
+ "d4-season": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nd = df[df[\"status\"] != \"Отменён\"].set_index(\"order_date\")[\"amount\"].resample(\"D\").sum()\ntrend = d.rolling(7, center=True).mean()\ndetr = d - trend                                   # что осталось без тренда\nseason = detr.groupby(detr.index.dayofweek).mean()\nseason = season - season.mean()                    # сумма по неделе = 0\nseason.index = [\"пн\", \"вт\", \"ср\", \"чт\", \"пт\", \"сб\", \"вс\"]\nprint(season.round(0))",
+  "out": "пн   -11465.0\nвт     2270.0\nср   -16109.0\nчт     -843.0\nпт    -7423.0\nсб     4317.0\nвс    29253.0\nName: amount, dtype: float64"
+ },
+ "d4-resid": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nd = df[df[\"status\"] != \"Отменён\"].set_index(\"order_date\")[\"amount\"].resample(\"D\").sum()\ntrend = d.rolling(7, center=True).mean()\ndetr = d - trend\ns = detr.groupby(detr.index.dayofweek).mean()\nseason = d.index.dayofweek.map(s - s.mean())\nresid = d - trend - season                        # остаток: шум и разовые события\nprint(\"разброс остатка (std):\", round(resid.std()))\nprint(resid.abs().sort_values(ascending=False).head(3).round(0))",
+  "out": "разброс остатка (std): 73507\norder_date\n2025-11-06    313200.0\n2025-11-25    295016.0\n2026-04-09    250929.0\ndtype: float64"
+ },
+ "d5-split": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nm = df[df[\"status\"] != \"Отменён\"].set_index(\"order_date\")[\"amount\"].resample(\"MS\").sum()\ntrain, test = m[:\"2026-08\"], m[\"2026-09\":]\nprint(\"обучение:\", train.index[0].date(), \"—\", train.index[-1].date(), len(train), \"мес.\")\nprint(\"проверка:\", test.index[0].date(), \"—\", test.index[-1].date(), len(test), \"мес.\")",
+  "out": "обучение: 2025-01-01 — 2026-08-01 20 мес.\nпроверка: 2026-09-01 — 2026-11-01 3 мес."
+ },
+ "d5-methods": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nm = df[df[\"status\"] != \"Отменён\"].set_index(\"order_date\")[\"amount\"].resample(\"MS\").sum()\ntrain, test = m[:\"2026-08\"], m[\"2026-09\":]\n\nnaive = pd.Series(train.iloc[-1], index=test.index)          # «как в прошлом месяце»\nsnaive = m.shift(12)[test.index]                              # «как год назад»\nk = train[\"2026\"].sum() / train[\"2025-01\":\"2025-08\"].sum()    # рост год к году за янв–авг\nsnaive_g = snaive * k                                         # «как год назад × рост»\nprint(\"рост год к году:\", round(k, 3))\nprint(pd.DataFrame({\"факт\": test, \"наивный\": naive, \"сезонный\": snaive, \"сезонный×рост\": snaive_g.round(0)}))",
+  "out": "рост год к году: 1.196\n               факт  наивный   сезонный  сезонный×рост\norder_date                                            \n2026-09-01  3908100  3167800  3219200.0      3850245.0\n2026-10-01  3848300  3167800  3776000.0      4516192.0\n2026-11-01  5073000  3167800  4551400.0      5443590.0"
+ },
+ "d5-mape": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nm = df[df[\"status\"] != \"Отменён\"].set_index(\"order_date\")[\"amount\"].resample(\"MS\").sum()\ntrain, test = m[:\"2026-08\"], m[\"2026-09\":]\nk = train[\"2026\"].sum() / train[\"2025-01\":\"2025-08\"].sum()\nfc = {\n    \"наивный\": pd.Series(train.iloc[-1], index=test.index),\n    \"сезонный\": m.shift(12)[test.index],\n    \"сезонный×рост\": m.shift(12)[test.index] * k,\n}\nfor name, f in fc.items():\n    mae = (test - f).abs().mean()\n    mape = ((test - f).abs() / test).mean() * 100\n    print(f\"{name:14} MAE {mae:>10,.0f}   MAPE {mape:5.1f}%\")",
+  "out": "наивный        MAE  1,108,667   MAPE  24.7%\nсезонный       MAE    427,600   MAPE   9.9%\nсезонный×рост  MAE    365,446   MAPE   8.7%"
+ },
+ "d5-dec": {
+  "code": "import pandas as pd\n\ndf = pd.read_csv(\"orders_2y.csv\", parse_dates=[\"order_date\"])\nm = df[df[\"status\"] != \"Отменён\"].set_index(\"order_date\")[\"amount\"].resample(\"MS\").sum()\nk = m[\"2026\"].sum() / m[\"2025-01\":\"2025-11\"].sum()           # рост за янв–ноя\ndec = m[\"2025-12\"].iloc[0] * k\nprint(\"рост:\", round(k, 3))\nprint(\"прогноз на декабрь 2026:\", round(dec, -3))",
+  "out": "рост: 1.165\nпрогноз на декабрь 2026: 4197000.0"
  }
 }

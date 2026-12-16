@@ -1126,3 +1126,97 @@ def segment(row):
 rfm["segment"] = rfm.apply(segment, axis=1)
 summary = rfm.groupby("segment").agg(users=("R", "size"), avg_monetary=("monetary", "mean"), high_m=("M", lambda m: (m == 3).mean()))
 print(summary.round(2).sort_values("users", ascending=False))
+### id: d4-monthly
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+valid = df[df["status"] != "Отменён"]
+m = valid.set_index("order_date")["amount"].resample("MS").sum()
+print(len(m), "месяца")
+print(m.tail(6))
+### id: d4-mom
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+m = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("MS").sum()
+growth = pd.DataFrame({
+    "к прошлому месяцу, %": (m.pct_change(1) * 100).round(1),
+    "к году назад, %": (m.pct_change(12) * 100).round(1),
+})
+print(growth.tail(5))
+### id: d4-trend
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+d = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("D").sum()
+trend = d.rolling(7, center=True).mean()      # окно в неделю — недельная сезонность гасится
+print(pd.DataFrame({"день": d, "тренд": trend.round(0)}).loc["2026-11-01":"2026-11-07"])
+### id: d4-season
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+d = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("D").sum()
+trend = d.rolling(7, center=True).mean()
+detr = d - trend                                   # что осталось без тренда
+season = detr.groupby(detr.index.dayofweek).mean()
+season = season - season.mean()                    # сумма по неделе = 0
+season.index = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
+print(season.round(0))
+### id: d4-resid
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+d = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("D").sum()
+trend = d.rolling(7, center=True).mean()
+detr = d - trend
+s = detr.groupby(detr.index.dayofweek).mean()
+season = d.index.dayofweek.map(s - s.mean())
+resid = d - trend - season                        # остаток: шум и разовые события
+print("разброс остатка (std):", round(resid.std()))
+print(resid.abs().sort_values(ascending=False).head(3).round(0))
+### id: d5-split
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+m = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("MS").sum()
+train, test = m[:"2026-08"], m["2026-09":]
+print("обучение:", train.index[0].date(), "—", train.index[-1].date(), len(train), "мес.")
+print("проверка:", test.index[0].date(), "—", test.index[-1].date(), len(test), "мес.")
+### id: d5-methods
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+m = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("MS").sum()
+train, test = m[:"2026-08"], m["2026-09":]
+
+naive = pd.Series(train.iloc[-1], index=test.index)          # «как в прошлом месяце»
+snaive = m.shift(12)[test.index]                              # «как год назад»
+k = train["2026"].sum() / train["2025-01":"2025-08"].sum()    # рост год к году за янв–авг
+snaive_g = snaive * k                                         # «как год назад × рост»
+print("рост год к году:", round(k, 3))
+print(pd.DataFrame({"факт": test, "наивный": naive, "сезонный": snaive, "сезонный×рост": snaive_g.round(0)}))
+### id: d5-mape
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+m = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("MS").sum()
+train, test = m[:"2026-08"], m["2026-09":]
+k = train["2026"].sum() / train["2025-01":"2025-08"].sum()
+fc = {
+    "наивный": pd.Series(train.iloc[-1], index=test.index),
+    "сезонный": m.shift(12)[test.index],
+    "сезонный×рост": m.shift(12)[test.index] * k,
+}
+for name, f in fc.items():
+    mae = (test - f).abs().mean()
+    mape = ((test - f).abs() / test).mean() * 100
+    print(f"{name:14} MAE {mae:>10,.0f}   MAPE {mape:5.1f}%")
+### id: d5-dec
+import pandas as pd
+
+df = pd.read_csv("orders_2y.csv", parse_dates=["order_date"])
+m = df[df["status"] != "Отменён"].set_index("order_date")["amount"].resample("MS").sum()
+k = m["2026"].sum() / m["2025-01":"2025-11"].sum()           # рост за янв–ноя
+dec = m["2025-12"].iloc[0] * k
+print("рост:", round(k, 3))
+print("прогноз на декабрь 2026:", round(dec, -3))
