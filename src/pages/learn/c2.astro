@@ -1,0 +1,185 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Контекст строки и контекст фильтра', 'CALCULATE меняет фильтр', 'Даты: с начала года и год назад', 'Типичные ошибки', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="C2" steps={steps} minutes={50}
+  lead="В уроке 8.8 меры были простыми: сумма с условием, деление одной меры на другую. Настоящие отчёты спрашивают сложнее: «какая доля у города», «сколько с начала года», «а сколько было год назад». Всё это решает одна функция — CALCULATE, которая меняет фильтры, прежде чем посчитать меру. Чтобы писать такие меры без угадывания, нужно понимать два контекста вычисления. В уроке — оба контекста на сайте, а затем четыре меры в Power BI на заказах магазина за два года (файл orders_2y.csv, вымышленный).">
+ <Fragment slot="card">
+  <div class="lc2-hc"><code>CALCULATE(</code><b>[Выручка]</b><code>,</code><i>фильтр</i><code>)</code></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Контекст строки и контекст фильтра" title="Что получится в каждой строке?" goal="определите результат четырёх формул" next="CALCULATE">
+  <div slot="intro" class="prose">
+   <p><b>Контекст строки</b> — «текущая строка таблицы». Он есть в вычисляемом столбце: формула видит значения своей строки. <b>Контекст фильтра</b> — набор фильтров, под которыми считается мера: строка визуала, срез, фильтр страницы. Мера не знает «текущей строки» — она всегда что-то агрегирует под фильтрами.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="ctx"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="CALCULATE меняет фильтр" title="Строка «Астана», четыре меры" goal="предскажите четыре значения" next="даты">
+  <div slot="intro" class="prose">
+   <p>Матрица: строки — города, фильтр — ноябрь 2026. <code class="i">CALCULATE(мера, фильтр)</code> сначала меняет контекст фильтра, потом считает. Фильтр по тому же столбцу <b>заменяет</b> фильтр строки; <code class="i">ALL(столбец)</code> снимает его; <code class="i">KEEPFILTERS</code> пересекает новый фильтр со старым.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="calc"></div></div>
+  <div id="mx" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Даты: с начала года и год назад" title="Четыре меры в Power BI" goal="создайте меры и сверьте четыре числа" next="типичные ошибки">
+  <div slot="intro" class="prose">
+   <p>1. В Power BI Desktop загрузите <a href="/files/orders_2y.csv" download>orders_2y.csv</a> (кодировка UTF-8, как в уроке 8.6), таблица <code class="i">orders</code>.</p>
+   <p>2. Создайте таблицу дат: <b>Моделирование → Новая таблица</b>, формула ниже. Отметьте её как таблицу дат (<b>Отметить как таблицу дат</b>, столбец Date) и свяжите <code class="i">dates[Date]</code> 1 → * <code class="i">orders[order_date]</code>.</p>
+   <p>3. Создайте пять мер. Положите в матрицу год и месяц из <code class="i">dates</code>, а в значения — меры. Числа ниже — для строки <b>ноябрь 2026</b>.</p>
+  </div>
+  <div class="pyblk"><pre class="sql">{`dates = CALENDAR(DATE(2025, 1, 1), DATE(2026, 12, 31))
+
+Выручка = CALCULATE(SUM(orders[amount]), orders[status] <> "Отменён")
+
+Выручка с начала года = TOTALYTD([Выручка], dates[Date])
+
+Выручка год назад = CALCULATE([Выручка], SAMEPERIODLASTYEAR(dates[Date]))
+
+Рост к прошлому году = DIVIDE([Выручка] - [Выручка год назад], [Выручка год назад])
+
+Доля города = DIVIDE([Выручка], CALCULATE([Выручка], ALL(orders[city])))`}</pre></div>
+  <div class="lc2-grid">
+   <div class="panel"><p class="ph">[Выручка с начала года], ноябрь 2026, ₸</p><div id="n1"></div></div>
+   <div class="panel"><p class="ph">[Выручка год назад], ноябрь 2026, ₸</p><div id="n2"></div></div>
+   <div class="panel"><p class="ph">[Рост к прошлому году], ноябрь 2026, % (один знак)</p><div id="n3"></div></div>
+   <div class="panel"><p class="ph">[Доля города] Астаны в ноябре 2026, % (один знак)</p><div id="n4"></div></div>
+  </div>
+  <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> четыре значения мер совпадают с расчётом сайта по тому же файлу.</li><li><span class="no">Не проверяется:</span> текст формул и связи модели — сайт их не видит. Если число не совпало, разбор подскажет самую частую причину.</li></ul></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Типичные ошибки" title="Почему мера со временем считает не то" goal="отметьте верные утверждения" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { ORDERS_2Y } from '../../data/orders2y';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Контексты ---------- */
+  const O1 = [{ v: 'row', l: 'своё значение в каждой строке таблицы' }, { v: 'same', l: 'одно и то же число во всех строках' }, { v: 'cell', l: 'своё значение в каждой ячейке визуала' }, { v: 'err', l: 'ошибка' }];
+  classify($('ctx'), {
+    lessonId: 'C2', exId: 'ctx', label: 'Результат', options: O1,
+    items: [
+      { q: 'Вычисляемый столбец <code class="i">Прибыль = orders[amount] * 0.4</code>', a: 'row', why: 'Контекст строки: формула берёт amount своей строки.', ok: 'Контекст строки.' },
+      { q: 'Вычисляемый столбец <code class="i">Итого = SUM(orders[amount])</code>', a: 'same', why: 'В вычисляемом столбце нет контекста фильтра: SUM видит всю таблицу и в каждой строке даёт общую сумму.', ok: 'Ловушка: SUM в столбце — сумма всей таблицы в каждой строке.' },
+      { q: 'Мера <code class="i">SUM(orders[amount])</code> в матрице по городам', a: 'cell', why: 'Мера считается под фильтром каждой ячейки: у каждого города своя сумма.', ok: 'Контекст фильтра.' },
+      { q: 'Мера <code class="i">orders[amount] * 0.4</code>', a: 'err', why: 'В мере нет текущей строки: на столбец без агрегации Power BI выдаст ошибку «не удаётся определить одно значение».', ok: 'Мера должна агрегировать: SUM(orders[amount]) * 0.4.' },
+    ],
+    success: 'Столбец — контекст строки, мера — контекст фильтра. CALCULATE работает с фильтрами.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- данные ноября 2026 ---------- */
+  const OK = ORDERS_2Y.filter((o) => o.status !== 'Отменён');
+  const sum = (f: (o: (typeof ORDERS_2Y)[number]) => boolean, rows = OK) => rows.filter(f).reduce((a, o) => a + o.amount, 0);
+  const NOV = (o: { order_date: string }) => o.order_date.startsWith('2026-11');
+  const CITIES = ['Алматы', 'Астана', 'Шымкент', 'Караганда'];
+  const byCity = (c: string) => sum((o) => NOV(o) && o.city === c);
+  const novAll = sum(NOV);
+
+  /* ---------- 2. CALCULATE ---------- */
+  const O2 = [{ v: 'ast', l: 'выручка Астаны' }, { v: 'alm', l: 'выручка Алматы' }, { v: 'all', l: 'выручка всех городов' }, { v: 'blank', l: 'пусто' }];
+  const fmt = (v: number) => `${nf(v)} ₸`;
+  classify($('calc'), {
+    lessonId: 'C2', exId: 'calc', label: 'Покажет', options: O2,
+    items: [
+      { q: '<code class="i">[Выручка]</code>', a: 'ast', why: 'Обычная мера под фильтром строки «Астана».', ok: fmt(byCity('Астана')) + '.' },
+      { q: '<code class="i">CALCULATE([Выручка], orders[city] = "Алматы")</code>', a: 'alm', why: 'Фильтр по тому же столбцу city заменяет фильтр строки: «Астана» снята, стоит «Алматы». В каждой строке матрицы — выручка Алматы.', ok: `${fmt(byCity('Алматы'))} — в каждой строке.` },
+      { q: '<code class="i">CALCULATE([Выручка], ALL(orders[city]))</code>', a: 'all', why: 'ALL снимает фильтр по городу. Фильтр по ноябрю остаётся — он на другом столбце.', ok: `${fmt(novAll)} — знаменатель доли.` },
+      { q: '<code class="i">CALCULATE([Выручка], KEEPFILTERS(orders[city] = "Алматы"))</code>', a: 'blank', why: 'KEEPFILTERS пересекает фильтры: город должен быть одновременно Астаной и Алматы — таких строк нет.', ok: 'Пусто в строке Астаны; число — только в строке Алматы.' },
+    ],
+    success: 'CALCULATE: новый фильтр заменяет старый по тому же столбцу, ALL снимает, KEEPFILTERS пересекает.',
+    onSolved: () => {
+      const rows = [...CITIES.map((c) => ({ city: c, rev: byCity(c), alm: byCity('Алматы'), all: novAll, keep: c === 'Алматы' ? nf(byCity('Алматы')) : '(пусто)', share: `${nf(Math.round((byCity(c) / novAll) * 1000) / 10)}%` })),
+        { city: 'Итого', rev: novAll, alm: byCity('Алматы'), all: novAll, keep: nf(byCity('Алматы')), share: '100%' }];
+      $('mx').innerHTML = `<div class="panel"><p class="ph">Матрица, ноябрь 2026 — посчитано сайтом по orders_2y.csv</p><div class="scroll">${table([
+        { k: 'city', ru: 'город', t: 'text' }, { k: 'rev', ru: '[Выручка]', t: 'num' }, { k: 'alm', ru: 'city = "Алматы"', t: 'num' }, { k: 'all', ru: 'ALL(city)', t: 'num' }, { k: 'keep', ru: 'KEEPFILTERS', t: 'text' }, { k: 'share', ru: 'доля', t: 'text' },
+      ], rows, { caption: 'Четыре меры в строках городов' })}</div><p class="note">Последний столбец — [Выручка] / ALL(city): та самая [Доля города] из шага 3.</p></div>`;
+      L.goal(2, 1, 1);
+    },
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. Power BI: четыре числа ---------- */
+  const ytd = sum((o) => o.order_date >= '2026-01-01' && o.order_date <= '2026-11-30');
+  const ly = sum((o) => o.order_date.startsWith('2025-11'));
+  const yoy = Math.round(((novAll - ly) / ly) * 1000) / 10;
+  const share = Math.round((byCity('Астана') / novAll) * 1000) / 10;
+  const allRev = sum(() => true);
+  let s3 = 0; const g3 = () => L.goal(3, s3, 4); const done = () => { s3++; g3(); };
+  const base = { lessonId: 'C2', onSolved: done };
+  numberAnswer($('n1'), { ...base, exId: 'ytd', label: 'С начала года:', unit: '₸', answer: ytd, tol: 0,
+    wrong: [
+      { v: allRev, msg: 'Это выручка за все 23 месяца. TOTALYTD считает с 1 января того года, который стоит в строке. Проверьте, что в матрице есть год из dates, а связь идёт от dates[Date].', tol: 0 },
+      { v: sum((o) => o.order_date >= '2026-01-01', ORDERS_2Y), msg: 'Сюда попали отменённые заказы: мера [Выручка] должна исключать статус «Отменён».', tol: 0 },
+      { v: novAll, msg: 'Это выручка одного ноября. Нужна мера TOTALYTD.', tol: 0 },
+    ],
+    fallback: 'TOTALYTD([Выручка], dates[Date]) в строке «ноябрь 2026» — сумма с января по ноябрь 2026.',
+    success: `${fmt(ytd)} — январь…ноябрь 2026, число совпало.` });
+  numberAnswer($('n2'), { ...base, exId: 'ly', label: 'Год назад:', unit: '₸', answer: ly, tol: 0,
+    wrong: [{ v: novAll, msg: 'Это выручка ноября 2026. Если мера показывает то же, что [Выручка], — SAMEPERIODLASTYEAR не сработал: чаще всего связь построена не от dates[Date] или таблица дат не отмечена.', tol: 0 }],
+    fallback: 'CALCULATE([Выручка], SAMEPERIODLASTYEAR(dates[Date])) в строке «ноябрь 2026» — ноябрь 2025.',
+    success: `${fmt(ly)} — ноябрь 2025, число совпало.` });
+  numberAnswer($('n3'), { ...base, exId: 'yoy', label: 'Рост:', unit: '%', answer: yoy, tol: 0.05,
+    wrong: [{ v: yoy / 100, msg: 'Это доля дробью. Задайте мере формат «Процент» или введите в процентах.', tol: 0.002 }],
+    fallback: '([Выручка] − [Выручка год назад]) / [Выручка год назад].',
+    success: `+${nf(yoy)}% к ноябрю 2025, число совпало.` });
+  numberAnswer($('n4'), { ...base, exId: 'share', label: 'Доля:', unit: '%', answer: share, tol: 0.05,
+    wrong: [
+      { v: Math.round((byCity('Астана') / allRev) * 10000) / 100, msg: 'Знаменатель — выручка за все 23 месяца. Похоже, в мере ALL(orders) вместо ALL(orders[city]): ALL по всей таблице снимает и фильтр месяца.', tol: 0.05 },
+      { v: 100, msg: 'Знаменатель совпал с числителем: ALL не снял фильтр города. Проверьте, что ALL — по столбцу orders[city], а город в матрице взят из той же таблицы.', tol: 0.05 },
+    ],
+    fallback: 'Положите в матрицу orders[city] и меру [Доля города], а на страницу — фильтр «ноябрь 2026».',
+    success: `${nf(share)}%, число совпало.` });
+  g3();
+
+  /* ---------- 4. Ошибки ---------- */
+  pickMany($('pick'), {
+    lessonId: 'C2', exId: 'pick', seed: 4,
+    items: [
+      { q: 'Функциям дат (TOTALYTD, SAMEPERIODLASTYEAR) нужна отдельная таблица дат без пропусков, отмеченная как таблица дат', correct: true, why: 'Если брать orders[order_date], в днях без заказов будут дыры, и «тот же период год назад» сдвинется.' },
+      { q: 'ALL(orders) и ALL(orders[city]) — одно и то же', correct: false, why: 'ALL(orders) снимает все фильтры с таблицы orders, включая фильтр месяца, если он пришёл через неё. ALL(orders[city]) — только город.' },
+      { q: 'Срез «Город» на странице не действует на меру с ALL(orders[city]) в знаменателе', correct: true, why: 'ALL снимает и фильтр среза. Если нужна доля внутри выбранных городов — ALLSELECTED.' },
+      { q: 'CALCULATE([Выручка], orders[city] = "Алматы") в строке «Астана» покажет пусто', correct: false, why: 'Покажет выручку Алматы: фильтр по тому же столбцу заменяется. Пусто — с KEEPFILTERS.' },
+      { q: 'Вычисляемый столбец пересчитывается при загрузке данных, а мера — при каждом изменении фильтров', correct: true, why: 'Поэтому для показателей отчёта — меры, а для признаков строки — столбцы.' },
+    ],
+    success: 'Таблица дат, правильный ALL и понимание контекста — три источника большинства ошибок DAX.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что делает CALCULATE?', o: ['Создаёт столбец', 'Меняет контекст фильтра и считает выражение', 'Сортирует таблицу', 'Удаляет фильтры отчёта'], a: 1, e: 'Сначала фильтры, потом расчёт.' },
+    { q: 'Какую функцию взять для знаменателя доли города, чтобы срез по городам тоже учитывался?', o: ['ALL', 'ALLSELECTED', 'FILTER', 'VALUES'], a: 1, e: 'ALLSELECTED снимает фильтр строки, но оставляет выбор пользователя в срезе.' },
+    { q: 'Почему SUM в вычисляемом столбце даёт одно число во всех строках?', o: ['Ошибка Power BI', 'В столбце нет контекста фильтра — SUM видит всю таблицу', 'Так задумано для мер', 'Из-за формата'], a: 1, e: 'Контекст строки не превращается в фильтр сам.' },
+    { q: 'SAMEPERIODLASTYEAR показывает то же, что [Выручка]. Вероятная причина?', o: ['Данные за год одинаковы', 'Связь не от таблицы дат или таблица дат не отмечена', 'Неверный формат числа', 'Слишком много строк'], a: 1, e: 'Функции дат работают через таблицу дат.' },
+  ], {
+    lessonId: 'C2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Контексты</b>Столбец — строки, мера — фильтра.</div><div><b>CALCULATE</b>Заменяет фильтр; ALL снимает; KEEPFILTERS пересекает.</div><div><b>Даты</b>Таблица дат + TOTALYTD, SAMEPERIODLASTYEAR.</div><div><b>Доля</b>DIVIDE([мера], CALCULATE([мера], ALL(столбец))).</div>`,
+  });
+</script>
+
+<style is:global>
+ .lc2-hc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;color:#dfe6ff;font-size:14px}
+ .lc2-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:4px 8px}
+ .lc2-hc i{background:#9fb4ff;color:#0b1b4d;border-radius:8px;padding:4px 8px;font-style:normal}
+ .lc2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+</style>
