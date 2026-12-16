@@ -1,0 +1,173 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Виды таблиц фактов', 'Клиент переехал', 'SCD тип 1 и тип 2', 'Ловушка соединения', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="E2" steps={steps} minutes={45}
+  lead="Звезду — факты в центре, измерения вокруг — вы уже строили в уроке C1. В хранилище к ней добавляются два вопроса. Какие бывают таблицы фактов? И что делать, когда меняется измерение: клиент переехал из Алматы в Астану — его прошлые покупки теперь «астанинские»? От ответа зависит выручка городов в отчёте. В уроке — три вида фактов, медленно меняющиеся измерения (SCD) типа 1 и 2 на вымышленном примере и ловушка соединения по неправильному ключу.">
+ <Fragment slot="card">
+  <div class="le2-hc"><div><span>SCD 1</span><b>перезаписать</b></div><div><span>SCD 2</span><b>новая версия</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Виды таблиц фактов" title="Транзакция, снимок или накопительный снимок?" goal="разложите пять таблиц" next="клиент переехал">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Транзакционный факт</b> — одна строка на событие: заказ, платёж, клик. Строки только добавляются.</li>
+    <li><b>Периодический снимок</b> — состояние на конец периода: остаток на складе на каждый день, баланс счёта на конец месяца. Такие суммы <b>нельзя складывать по времени</b> — остаток за 30 дней не равен сумме 30 остатков.</li>
+    <li><b>Накопительный снимок</b> — одна строка на процесс с датами этапов: заказ оформлен → оплачен → отгружен → доставлен. Строка обновляется, когда процесс продвигается.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Клиент переехал" title="Что делать с городом в измерении" goal="выберите тип для четырёх атрибутов" next="SCD на примере">
+  <div slot="intro" class="prose">
+   <p>Атрибуты измерений меняются редко, но меняются — это <b>медленно меняющиеся измерения</b> (slowly changing dimensions, SCD). Два основных способа:</p>
+   <ul>
+    <li><b>Тип 1</b> — перезаписать значение. Истории нет: все прошлые факты «переезжают» вместе с клиентом. Годится для исправления ошибок.</li>
+    <li><b>Тип 2</b> — закрыть старую версию строки и добавить новую с датами действия <code class="i">valid_from</code>, <code class="i">valid_to</code> и <b>суррогатным ключом</b> версии (<code class="i">customer_sk</code>). Факт ссылается на версию, действовавшую в момент события.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="kind"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="SCD тип 1 и тип 2" title="Выручка городов при двух подходах" goal="переключите тип и посчитайте выручку Алматы" next="ловушка соединения">
+  <div slot="intro" class="prose">
+   <p>Айгерим (C001) жила в Алматы и 15 октября 2026 переехала в Астану. У неё четыре заказа: два до переезда, два после.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <div class="chips" id="scd" role="group" aria-label="Тип SCD"><button type="button" class="chip" data-t="1" aria-pressed="false">SCD тип 1</button><button type="button" class="chip" data-t="2" aria-pressed="false">SCD тип 2</button></div>
+   <div id="scdv" aria-live="polite" style="margin-top:12px"></div>
+  </div>
+  <div class="ld-grid">
+   <div class="panel"><p class="ph">Выручка Алматы за всё время при SCD тип 1, ₸</p><div id="n31"></div></div>
+   <div class="panel"><p class="ph">Выручка Алматы за всё время при SCD тип 2, ₸</p><div id="n32"></div></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ловушка соединения" title="Соединили по customer_id" goal="посчитайте, что покажет отчёт" next="проверка">
+  <div slot="intro" class="prose">
+   <p>В измерении с типом 2 у Айгерим две строки с одним и тем же <code class="i">customer_id = 'C001'</code>. Аналитик написал:</p>
+   <pre class="sql">SELECT SUM(f.amount)
+FROM fct_orders AS f
+JOIN dim_customer AS d ON d.customer_id = f.customer_id</pre>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Какую общую выручку покажет запрос, ₸?</p><div id="n4"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Виды фактов ---------- */
+  classify($('cls'), {
+    lessonId: 'E2', exId: 'facts', label: 'Вид', options: [{ v: 'tx', l: 'транзакционный' }, { v: 'snap', l: 'периодический снимок' }, { v: 'acc', l: 'накопительный снимок' }],
+    items: [
+      { q: 'fct_orders — строка на каждый заказ', a: 'tx', why: 'Одно событие — одна строка.', ok: 'Транзакционный.' },
+      { q: 'fct_stock_daily — остаток каждого товара на конец дня', a: 'snap', why: 'Состояние на дату. Складывать остатки по дням нельзя.', ok: 'Периодический снимок.' },
+      { q: 'fct_order_lifecycle — строка на заказ с датами оформления, оплаты, отгрузки и доставки', a: 'acc', why: 'Процесс с этапами, строка обновляется.', ok: 'Накопительный снимок: удобно считать время между этапами.' },
+      { q: 'fct_events — клики и просмотры в приложении', a: 'tx', why: 'Каждое событие — строка.', ok: 'Транзакционный.' },
+      { q: 'fct_subscribers_monthly — число активных подписчиков на конец месяца', a: 'snap', why: 'Состояние на конец периода.', ok: 'Снимок: за год не суммируют, берут конец периода или среднее.' },
+    ],
+    success: 'События — транзакции; состояние на дату — снимок; процесс с этапами — накопительный снимок.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Тип для атрибута ---------- */
+  classify($('kind'), {
+    lessonId: 'E2', exId: 'scdtype', label: 'Тип', options: [{ v: '1', l: 'тип 1 — перезаписать' }, { v: '2', l: 'тип 2 — хранить историю' }],
+    items: [
+      { q: 'В имени клиента была опечатка: «Айгрим» → «Айгерим»', a: '1', why: 'Опечатка — не история. Её исправляют везде, в том числе в прошлом.', ok: 'Исправление ошибки.' },
+      { q: 'Город клиента — для выручки по городам', a: '2', why: 'Прошлые покупки были сделаны в другом городе — отчёт по городам должен это помнить.', ok: 'История нужна.' },
+      { q: 'Сегмент клиента (новый → постоянный) — для анализа поведения сегментов', a: '2', why: 'Иначе все прошлые покупки «станут» покупками постоянных клиентов.', ok: 'История нужна.' },
+      { q: 'Телефон клиента — для рассылки', a: '1', why: 'Нужен только актуальный номер.', ok: 'Только текущее значение.' },
+    ],
+    success: 'Тип 2 — когда по атрибуту анализируют прошлое. Тип 1 — исправления и атрибуты, нужные только «сейчас».',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. SCD ---------- */
+  const F = [
+    { order_id: 7001, customer_id: 'C001', order_date: '2026-09-10', amount: 20000 },
+    { order_id: 7002, customer_id: 'C001', order_date: '2026-10-02', amount: 30000 },
+    { order_id: 7003, customer_id: 'C003', order_date: '2026-10-20', amount: 10000 },
+    { order_id: 7004, customer_id: 'C001', order_date: '2026-11-05', amount: 25000 },
+    { order_id: 7005, customer_id: 'C002', order_date: '2026-11-12', amount: 40000 },
+    { order_id: 7006, customer_id: 'C001', order_date: '2026-11-20', amount: 15000 },
+  ];
+  const D2 = [
+    { customer_sk: 1, customer_id: 'C001', name: 'Айгерим С.', city: 'Алматы', valid_from: '2025-03-01', valid_to: '2026-10-14', is_current: 'нет' },
+    { customer_sk: 2, customer_id: 'C002', name: 'Даниил К.', city: 'Алматы', valid_from: '2025-05-10', valid_to: '9999-12-31', is_current: 'да' },
+    { customer_sk: 3, customer_id: 'C003', name: 'Мария П.', city: 'Астана', valid_from: '2025-07-01', valid_to: '9999-12-31', is_current: 'да' },
+    { customer_sk: 4, customer_id: 'C001', name: 'Айгерим С.', city: 'Астана', valid_from: '2026-10-15', valid_to: '9999-12-31', is_current: 'да' },
+  ];
+  const D1 = [{ customer_id: 'C001', name: 'Айгерим С.', city: 'Астана' }, { customer_id: 'C002', name: 'Даниил К.', city: 'Алматы' }, { customer_id: 'C003', name: 'Мария П.', city: 'Астана' }];
+  const sk = (f: typeof F[0]) => D2.find((d) => d.customer_id === f.customer_id && d.valid_from <= f.order_date && f.order_date <= d.valid_to)!;
+  const city1 = (f: typeof F[0]) => D1.find((d) => d.customer_id === f.customer_id)!.city;
+  const byCity = (fn: (f: typeof F[0]) => string) => ['Алматы', 'Астана'].map((c) => ({ city: c, revenue: F.filter((f) => fn(f) === c).reduce((a, f) => a + f.amount, 0) }));
+  const R1 = byCity(city1), R2 = byCity((f) => sk(f).city);
+  const seen = new Set<string>(); let s3 = 0; const g3 = () => L.goal(3, s3 + (seen.size >= 2 ? 1 : 0), 3);
+  const show = (t: string) => {
+    seen.add(t);
+    document.querySelectorAll<HTMLButtonElement>('#scd .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+    const dim = t === '1'
+      ? table([{ k: 'customer_id', ru: 'customer_id', t: 'text' }, { k: 'name', ru: 'name', t: 'text' }, { k: 'city', ru: 'city', t: 'text' }], D1, { caption: 'dim_customer, тип 1: город перезаписан' })
+      : table([{ k: 'customer_sk', ru: 'customer_sk', t: 'num' }, { k: 'customer_id', ru: 'customer_id', t: 'text' }, { k: 'city', ru: 'city', t: 'text' }, { k: 'valid_from', ru: 'valid_from', t: 'text' }, { k: 'valid_to', ru: 'valid_to', t: 'text' }, { k: 'is_current', ru: 'is_current', t: 'text' }], D2, { caption: 'dim_customer, тип 2: версии строк' });
+    const fct = table([{ k: 'order_id', ru: 'order_id', t: 'num' }, ...(t === '2' ? [{ k: 'sk', ru: 'customer_sk', t: 'num' as const }] : []), { k: 'customer_id', ru: 'customer_id', t: 'text' }, { k: 'order_date', ru: 'order_date', t: 'text' }, { k: 'amount', ru: 'amount', t: 'num' }, { k: 'city', ru: 'город в отчёте', t: 'text' }],
+      F.map((f) => ({ ...f, sk: sk(f).customer_sk, city: t === '1' ? city1(f) : sk(f).city })), { caption: 'fct_orders и город, который увидит отчёт' });
+    const rep = table([{ k: 'city', ru: 'город', t: 'text' }, { k: 'revenue', ru: 'выручка, ₸', t: 'num' }], t === '1' ? R1 : R2, { caption: 'Отчёт: выручка по городам' });
+    $('scdv').innerHTML = `<div class="scroll">${dim}</div><div class="scroll" style="margin-top:10px">${fct}</div><div class="scroll" style="margin-top:10px">${rep}</div>` +
+      `<p class="note">${t === '1' ? 'Все четыре заказа Айгерим — в Астане, хотя два из них сделаны в Алматы. Отчёт за сентябрь, построенный сегодня, не совпадёт с отчётом, построенным в сентябре.' : 'Каждый заказ ссылается на версию клиента, действовавшую в день заказа: прошлое осталось прошлым.'}</p>`;
+    g3();
+  };
+  $('scd').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip'); if (b) show(b.dataset.t!); });
+  const a1 = R1[0].revenue, a2 = R2[0].revenue;
+  numberAnswer($('n31'), { lessonId: 'E2', exId: 'scd1', label: 'Выручка:', unit: '₸', answer: a1, tol: 0, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: a2, msg: 'Это ответ для типа 2. При типе 1 у Айгерим один город — текущий.', tol: 0 }],
+    fallback: 'Переключите на тип 1 и посмотрите отчёт.', success: `${nf(a1)} ₸ — только Даниил: история Айгерим «уехала» в Астану.` });
+  numberAnswer($('n32'), { lessonId: 'E2', exId: 'scd2', label: 'Выручка:', unit: '₸', answer: a2, tol: 0, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: a1, msg: 'Это ответ для типа 1. При типе 2 два заказа Айгерим до 15 октября остаются в Алматы.', tol: 0 }],
+    fallback: 'Переключите на тип 2.', success: `${nf(a2)} ₸ — с двумя заказами Айгерим до переезда.` });
+  g3();
+
+  /* ---------- 4. Ловушка ---------- */
+  const total = F.reduce((a, f) => a + f.amount, 0);
+  const dup = F.reduce((a, f) => a + f.amount * D2.filter((d) => d.customer_id === f.customer_id).length, 0);
+  numberAnswer($('n4'), { lessonId: 'E2', exId: 'trap', label: 'Сумма:', unit: '₸', answer: dup, tol: 0, onSolved: () => L.goal(4, 1, 1),
+    wrong: [{ v: total, msg: 'Это настоящая выручка. Но у C001 в измерении две строки — каждый её заказ соединится с обеими.', tol: 0 }],
+    fallback: 'Каждый заказ C001 соединится с двумя версиями клиента.',
+    success: `${nf(dup)} ₸ вместо ${nf(total)} ₸: заказы Айгерим посчитаны дважды (урок 4.3 — размножение строк при JOIN). Соединяют по суррогатному ключу версии <code>f.customer_sk = d.customer_sk</code>, а если нужен текущий город — добавляют <code>d.is_current</code>.` });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Остаток на складе на каждый день — какой это факт?', o: ['Транзакционный', 'Периодический снимок', 'Накопительный снимок', 'Измерение'], a: 1, e: 'Состояние на дату; по дням не суммируют.' },
+    { q: 'Чем SCD тип 2 отличается от типа 1?', o: ['Ничем', 'Хранит версии строк с датами действия вместо перезаписи', 'Удаляет старые строки', 'Работает быстрее'], a: 1, e: 'История сохраняется.' },
+    { q: 'Зачем суррогатный ключ customer_sk?', o: ['Для красоты', 'Чтобы факт ссылался на конкретную версию клиента', 'Он заменяет дату', 'Чтобы скрыть customer_id'], a: 1, e: 'customer_id одинаков у всех версий.' },
+    { q: 'После перехода на SCD 2 выручка выросла в отчёте. Вероятная причина?', o: ['Клиенты стали покупать больше', 'Соединение по customer_id размножило строки', 'Ошибка округления', 'Сезонность'], a: 1, e: 'Соединяйте по суррогатному ключу.' },
+  ], {
+    lessonId: 'E2', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Факты</b>Транзакции, снимки, накопительные снимки.</div><div><b>SCD 1</b>Перезапись: без истории.</div><div><b>SCD 2</b>Версии с valid_from / valid_to и суррогатным ключом.</div><div><b>JOIN</b>По customer_sk, иначе дубли.</div>`,
+  });
+</script>
+
+<style is:global>
+ .le2-hc{display:grid;grid-template-columns:repeat(2,auto);gap:12px;justify-content:center;color:#dfe6ff;font-size:12px}
+ .le2-hc div{display:grid;justify-items:center;gap:4px}
+ .le2-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 8px;font-size:14px}
+ .ld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+</style>
