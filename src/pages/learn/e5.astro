@@ -1,0 +1,181 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['DAG: задачи и зависимости', 'Расписание', 'Задача упала', 'Перезапуск за прошлые даты', 'Почему отчёт не обновился', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="E5" steps={steps} minutes={40}
+  lead="Каждую ночь кто-то должен выгрузить заказы и расходы на рекламу, загрузить их в raw, собрать витрины dbt и обновить дашборд — по порядку, и только если предыдущий шаг удался. Этим занимается оркестратор, чаще всего Apache Airflow. Аналитик обычно не пишет DAG сам, но должен уметь его прочитать и ответить на главный утренний вопрос: почему отчёт не обновился. Урок обзорный: настоящий Airflow сайт не запускает, а поведение DAG вы проверите в симуляторе на вымышленном конвейере.">
+ <Fragment slot="card">
+  <div class="le5-hc"><b>extract</b><span>→</span><b>load</b><span>→</span><b>dbt</b><span>→</span><b>BI</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="DAG: задачи и зависимости" title="Как читать DAG" goal="посмотрите код и ответьте, что запускается параллельно" next="расписание">
+  <div slot="intro" class="prose">
+   <p><b>DAG</b> (directed acyclic graph) — граф задач без циклов. В Airflow его описывают на Python; стрелка <code class="i">&gt;&gt;</code> значит «после».</p>
+   <pre class="sql py">with DAG("daily_sales", schedule="0 3 * * *",
+         start_date=datetime(2026, 1, 1), catchup=False):
+    extract_orders >> load_orders_raw
+    extract_ads >> load_ads_raw
+    [load_orders_raw, load_ads_raw] >> dbt_build >> refresh_bi >> notify_team</pre>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="dag"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="par"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Расписание" title="cron и логическая дата" goal="расшифруйте расписания и найдите дату запуска" next="задача упала">
+  <div slot="intro" class="prose">
+   <p>Расписание задают выражением cron: минута, час, день месяца, месяц, день недели. <code class="i">0 3 * * *</code> — каждый день в 03:00.</p>
+   <p>Важная особенность Airflow: запуск обрабатывает <b>интервал данных</b> и стартует, когда интервал <b>закончился</b>. Запуск с логической датой (logical date) 16 декабря обрабатывает данные за 16 декабря и начнётся только после его окончания — в ближайшее время по расписанию.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cron"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Ежедневный DAG «0 3 * * *», логическая дата 16 декабря 2026. Какого числа декабря он фактически стартует?</p><div id="n2"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Задача упала" title="Симулятор: что не запустится" goal="уроните три разные задачи и ответьте на вопрос" next="перезапуск">
+  <div slot="intro" class="prose">
+   <p>Если задача упала (после всех повторных попыток — <code class="i">retries</code>), всё, что от неё зависит, получает статус <b>upstream_failed</b> и не запускается. Независимые ветки продолжают работать.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <p class="ph">Нажмите на задачу, чтобы она упала</p>
+   <div id="sim"></div>
+   <p class="note" id="simNote" aria-live="polite"></p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="pick3"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Перезапуск за прошлые даты" title="Backfill" goal="найдите, что перезапустить" next="почему не обновился">
+  <div slot="intro" class="prose">
+   <p>13 декабря API рекламного кабинета не отвечал: запуск за 13-е упал на extract_ads. Утром инженер починил доступ. Запуски за 14–16 декабря прошли успешно. Таблица ниже — история запусков (вымышленная).</p>
+   <p>Перезапуск за прошлые даты называется <b>backfill</b>: в интерфейсе — «Clear» у запуска, в консоли — <code class="i">airflow dags backfill -s 2026-12-13 -e 2026-12-13 daily_sales</code>. Так работает, потому что задачи пишут данные <b>за свой интервал</b> и перезапуск безопасен (идемпотентен): повторный запуск за 13-е перезапишет 13-е, а не добавит дубли.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="scroll" id="runs"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">За сколько дней (логических дат) нужно перезапустить DAG, чтобы в витрине не осталось дыр?</p><div id="n4"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Почему отчёт не обновился" title="Симптом → причина" goal="сопоставьте пять ситуаций" next="проверка">
+  <div class="panel"><div id="diag"></div></div>
+ </Step>
+
+ <Step n={6} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+
+  const L = createLesson();
+  const $ = (id: string) => document.getElementById(id)!;
+
+  const TASKS = ['extract_orders', 'load_orders_raw', 'extract_ads', 'load_ads_raw', 'dbt_build', 'refresh_bi', 'notify_team'];
+  const UP: Record<string, string[]> = { extract_orders: [], load_orders_raw: ['extract_orders'], extract_ads: [], load_ads_raw: ['extract_ads'], dbt_build: ['load_orders_raw', 'load_ads_raw'], refresh_bi: ['dbt_build'], notify_team: ['refresh_bi'] };
+  const POS: Record<string, [number, number]> = { extract_orders: [0, 0], load_orders_raw: [1, 0], extract_ads: [0, 1], load_ads_raw: [1, 1], dbt_build: [2, 0.5], refresh_bi: [3, 0.5], notify_team: [4, 0.5] };
+  const ST: Record<string, { c: string; l: string }> = { ok: { c: '#0a7d4f', l: 'success' }, fail: { c: '#c0392b', l: 'failed' }, up: { c: '#b26a00', l: 'upstream_failed' }, idle: { c: '#1240e0', l: '' } };
+  const W = 700, H = 150, bw = 120, bh = 34, x = (c: number) => 8 + c * 140, y = (r: number) => 16 + r * 80;
+  function draw(host: HTMLElement, state: Record<string, keyof typeof ST>, clickable: boolean) {
+    const arrows = TASKS.flatMap((t) => UP[t].map((u) => { const [c1, r1] = POS[u], [c2, r2] = POS[t]; return `<line x1="${x(c1) + bw}" y1="${y(r1) + bh / 2}" x2="${x(c2) - 4}" y2="${y(r2) + bh / 2}" stroke="#98a2b8" stroke-width="1.5" marker-end="url(#ar)"/>`; })).join('');
+    const boxes = TASKS.map((t) => { const [c, r] = POS[t], s = ST[state[t] ?? 'idle']; return `<g${clickable ? ` class="le5-t" tabindex="0" role="button" data-t="${t}" aria-label="Уронить ${t}"` : ''}><rect x="${x(c)}" y="${y(r)}" width="${bw}" height="${bh}" rx="7" fill="#fff" stroke="${s.c}" stroke-width="2"/><text x="${x(c) + bw / 2}" y="${y(r) + 15}" text-anchor="middle" font-size="11" font-weight="700" fill="#0d1530">${t}</text>${s.l ? `<text x="${x(c) + bw / 2}" y="${y(r) + 28}" text-anchor="middle" font-size="10" fill="${s.c}">${s.l}</text>` : ''}</g>`; }).join('');
+    host.innerHTML = `<div class="scroll"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Граф задач DAG daily_sales" style="min-width:600px;width:100%;height:auto"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#98a2b8"/></marker></defs>${arrows}${boxes}</svg></div>`;
+  }
+
+  /* ---------- 1. DAG ---------- */
+  draw($('dag'), {}, false);
+  pickMany($('par'), {
+    lessonId: 'E5', exId: 'par', seed: 4,
+    items: [
+      { q: 'extract_orders и extract_ads могут идти одновременно', correct: true, why: 'Между ними нет стрелки — независимые ветки.' },
+      { q: 'dbt_build стартует, когда завершатся обе загрузки', correct: true, why: '[load_orders_raw, load_ads_raw] >> dbt_build: нужны обе.' },
+      { q: 'refresh_bi может начаться раньше dbt_build, если дашборд срочный', correct: false, why: 'refresh_bi стоит после dbt_build — иначе дашборд покажет вчерашние витрины.' },
+      { q: 'В DAG можно добавить стрелку notify_team >> extract_orders, чтобы конвейер шёл по кругу', correct: false, why: 'DAG — граф без циклов. Повторение задаёт расписание, а не стрелка.' },
+    ],
+    success: 'Стрелки задают порядок; задачи без связи идут параллельно; циклов нет.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Расписание ---------- */
+  let s2 = 0; const g2 = () => L.goal(2, s2, 2);
+  classify($('cron'), {
+    lessonId: 'E5', exId: 'cron', label: 'Когда', options: [{ v: 'd3', l: 'каждый день в 03:00' }, { v: 'h', l: 'каждый час в :00' }, { v: 'mon', l: 'по понедельникам в 06:00' }, { v: 'm15', l: 'каждые 15 минут' }, { v: 'm1', l: '1-го числа каждого месяца в 05:00' }],
+    items: [
+      { q: '0 3 * * *', a: 'd3', why: 'Минута 0, час 3, любой день.', ok: 'Ежедневно в 03:00.' },
+      { q: '0 * * * *', a: 'h', why: 'Минута 0 любого часа.', ok: 'Каждый час.' },
+      { q: '0 6 * * 1', a: 'mon', why: 'Последнее поле — день недели, 1 — понедельник.', ok: 'По понедельникам.' },
+      { q: '*/15 * * * *', a: 'm15', why: '*/15 в поле минут — каждые 15 минут.', ok: 'Каждые 15 минут.' },
+      { q: '0 5 1 * *', a: 'm1', why: 'Третье поле — день месяца.', ok: 'Ежемесячно.' },
+    ],
+    success: 'Пять полей: минута, час, день месяца, месяц, день недели.',
+    onSolved: () => { s2++; g2(); },
+  });
+  numberAnswer($('n2'), { lessonId: 'E5', exId: 'ld', label: 'Число:', unit: 'декабря', answer: 17, tol: 0, onSolved: () => { s2++; g2(); },
+    wrong: [{ v: 16, msg: 'Запуск ждёт конца интервала: данные за 16-е полные только после полуночи. Ближайшие 03:00 после этого — 17-го.', tol: 0 }],
+    fallback: 'Интервал 16 декабря заканчивается в полночь.',
+    success: '17 декабря в 03:00. Поэтому «запуск за вчера» в Airflow — это норма, а не ошибка в дате.' });
+  g2();
+
+  /* ---------- 3. Симулятор ---------- */
+  const down = (t: string): string[] => TASKS.filter((x) => UP[x].includes(t)).flatMap((x) => [x, ...down(x)]);
+  const dropped = new Set<string>(); let p3 = false; const g3 = () => L.goal(3, Math.min(dropped.size, 3) / 3 + (p3 ? 1 : 0), 2);
+  const sim = (t: string | null) => {
+    const st: Record<string, keyof typeof ST> = Object.fromEntries(TASKS.map((x) => [x, 'ok' as const]));
+    if (t) { const d = [...new Set(down(t))]; st[t] = 'fail'; d.forEach((x) => (st[x] = 'up')); dropped.add(t); $('simNote').textContent = `Упала ${t}: не запустились ${d.length ? d.join(', ') : 'ничего — это последняя задача'}. ${TASKS.filter((x) => st[x] === 'ok').length ? `Отработали: ${TASKS.filter((x) => st[x] === 'ok').join(', ')}.` : ''}`; }
+    draw($('sim'), st, true); g3();
+  };
+  $('sim').addEventListener('click', (e) => { const g = (e.target as Element).closest<SVGGElement>('[data-t]'); if (g) sim(g.dataset.t!); });
+  $('sim').addEventListener('keydown', (e) => { const g = (e.target as Element).closest<SVGGElement>('[data-t]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sim(g.dataset.t!); (document.querySelector(`#sim [data-t="${g.dataset.t}"]`) as SVGGElement | null)?.focus(); } });
+  sim(null);
+  pickMany($('pick3'), {
+    lessonId: 'E5', exId: 'fail', seed: 2,
+    items: TASKS.map((t) => ({ q: `Упала extract_ads: задача ${t} не выполнится`, correct: ['load_ads_raw', 'dbt_build', 'refresh_bi', 'notify_team'].includes(t), why: ['extract_orders', 'load_orders_raw'].includes(t) ? 'Ветка заказов не зависит от рекламы — она отработает.' : t === 'extract_ads' ? 'Она сама упала (failed), а не upstream_failed.' : 'Зависит от extract_ads через цепочку стрелок.' })),
+    success: 'Заказы загрузятся в raw, но витрины и дашборд не обновятся: dbt_build ждёт обе загрузки. Дашборд покажет позавчерашние цифры — хотя заказы за вчера уже в хранилище.',
+    onSolved: () => { p3 = true; g3(); },
+  });
+
+  /* ---------- 4. Backfill ---------- */
+  const RUNS = ['10', '11', '12', '13', '14', '15', '16'].map((d) => ({ ld: `2026-12-${d}`, start: `2026-12-${String(+d + 1).padStart(2, '0')} 03:00`, st: d === '13' ? 'failed (extract_ads)' : 'success' }));
+  $('runs').innerHTML = table([{ k: 'ld', ru: 'logical date', t: 'text' }, { k: 'start', ru: 'фактический старт', t: 'text' }, { k: 'st', ru: 'статус', t: 'text' }], RUNS, { caption: 'Запуски daily_sales' });
+  numberAnswer($('n4'), { lessonId: 'E5', exId: 'bf', label: 'Дней:', unit: '', answer: 1, tol: 0, onSolved: () => L.goal(4, 1, 1),
+    wrong: [{ v: 4, msg: 'Запуски за 14–16-е прошли успешно и записали свои дни. Дыра только за 13-е — каждая задача пишет свой интервал.', tol: 0 }, { v: 7, msg: 'Перезапускать всю неделю не нужно: успешные запуски уже записали свои дни.', tol: 0 }],
+    fallback: 'Посмотрите, у какого запуска статус не success.',
+    success: '1 день — 13 декабря. Если бы задачи писали «всё до сегодня» вместо «свой интервал», backfill пришлось бы делать иначе — поэтому правило «задача пишет только свой интервал» так важно.' });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Диагностика ---------- */
+  classify($('diag'), {
+    lessonId: 'E5', exId: 'diag', label: 'Причина', options: [{ v: 'paused', l: 'DAG на паузе' }, { v: 'fail', l: 'задача упала' }, { v: 'upstream', l: 'упала задача выше по графу' }, { v: 'notyet', l: 'запуск ещё не начался' }, { v: 'bi', l: 'проблема в BI, не в конвейере' }],
+    items: [
+      { q: 'В Airflow у DAG нет ни одного запуска за неделю, переключатель серый', a: 'paused', why: 'Выключенный DAG не запускается по расписанию.', ok: 'Пауза.' },
+      { q: 'dbt_build красная, в логе: тест unique на stg_orders не прошёл', a: 'fail', why: 'Упала сама задача — тест остановил сборку (урок E3).', ok: 'Упала задача: смотреть лог и данные.' },
+      { q: 'refresh_bi оранжевая (upstream_failed), сама ошибок не писала', a: 'upstream', why: 'Ищите красную задачу выше по графу.', ok: 'Причина выше.' },
+      { q: 'В 02:30 витрина ещё вчерашняя', a: 'notyet', why: 'Запуск стартует в 03:00 — ждать.', ok: 'Ещё рано.' },
+      { q: 'Все задачи зелёные, витрина свежая, а дашборд показывает старое', a: 'bi', why: 'Конвейер в порядке — смотрите обновление набора данных в BI (урок C4) или кэш.', ok: 'Дело в BI.' },
+    ],
+    success: 'Порядок диагностики: запуск вообще был? → какая задача первой стала красной? → её лог → данные или доступы.',
+    onSolved: () => L.goal(5, 1, 1),
+  });
+  L.goal(5, 0, 1);
+
+  /* ---------- 6. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что такое DAG в Airflow?', o: ['Таблица в хранилище', 'Граф задач с зависимостями и расписанием', 'Отчёт', 'Язык запросов'], a: 1, e: 'Направленный граф без циклов.' },
+    { q: 'Статус upstream_failed означает…', o: ['Задача упала с ошибкой', 'Задача не запускалась, потому что упала задача выше по графу', 'Задача ещё в очереди', 'Задача успешна'], a: 1, e: 'Причину ищут выше.' },
+    { q: 'Зачем задачам писать только свой интервал данных?', o: ['Так быстрее', 'Чтобы перезапуск за прошлую дату был безопасным и не создавал дублей', 'Так требует cron', 'Чтобы сэкономить место'], a: 1, e: 'Идемпотентность делает backfill простым.' },
+    { q: 'Ежедневный DAG за 16 декабря стартовал 17-го. Это…', o: ['Ошибка расписания', 'Нормально: запуск ждёт конца интервала данных', 'Сбой сервера', 'Задержка BI'], a: 1, e: 'Logical date — начало интервала.' },
+  ], {
+    lessonId: 'E5', onProgress: (a, t) => L.goal(6, a, t),
+    learn: `<div><b>DAG</b>Задачи и стрелки &gt;&gt;; без циклов.</div><div><b>Расписание</b>cron; запуск после конца интервала.</div><div><b>Падение</b>failed → upstream_failed ниже по графу.</div><div><b>Backfill</b>Перезапуск за прошлые даты; задачи идемпотентны.</div>`,
+  });
+</script>
+
+<style is:global>
+ .le5-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;color:#dfe6ff;font-size:14px}
+ .le5-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 8px}
+ .le5-t{cursor:pointer}
+ .le5-t:focus{outline:none}
+ .le5-t:focus rect,.le5-t:hover rect{stroke-width:3.5}
+</style>
