@@ -1,0 +1,157 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Где живёт отчёт', 'Статические роли', 'Динамический RLS', 'Ловушки доступа', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="C6" steps={steps} minutes={35}
+  lead="Отчёт готов — его нужно показать людям. Но не всем всё: менеджер Алматы должен видеть продажи Алматы, а не всей сети; подрядчик — только свой проект. В Power BI это решают безопасностью на уровне строк (RLS, row-level security): одна модель, один отчёт, а строки, которые видит человек, зависят от того, кто он. Урок обзорный: настройку в службе Power BI сайт не проверяет, а правила RLS вы испытаете в симуляторе на заказах ноября 2026 (orders_2y.csv, вымышленные).">
+ <Fragment slot="card">
+  <div class="lc6-hc"><div><b>Алматы</b><span>видит своё</span></div><div><b>Астана</b><span>видит своё</span></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Где живёт отчёт" title="Рабочая область, приложение, роли" goal="сопоставьте пять ситуаций" next="статические роли">
+  <div slot="intro" class="prose">
+   <p>Отчёт публикуют из Power BI Desktop в <b>рабочую область</b> (workspace) службы Power BI. У участников области четыре роли: <b>Администратор, Участник, Автор</b> (Contributor) — редактируют; <b>Зритель</b> (Viewer) — только смотрит. Для широкого круга читателей из области собирают <b>приложение</b> (app). Отдельно существует «Опубликовать в Интернете» — публичная ссылка для всех без входа.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="roles"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Статические роли" title="Роль «Алматы»" goal="посчитайте, что увидит менеджер" next="динамический RLS">
+  <div slot="intro" class="prose">
+   <p>В Power BI Desktop: <b>Моделирование → Управление ролями → Создать</b>, таблица orders, фильтр DAX:</p>
+   <pre class="sql">[city] = "Алматы"</pre>
+   <p>Фильтр роли действует как невидимый срез, который пользователь не может снять. В службе Power BI людей добавляют в роль: у семантической модели (раньше — «набор данных») пункт «Безопасность». Проверить роль до публикации можно кнопкой <b>Просмотреть как</b>.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Выручка (без отмен) за ноябрь 2026, которую увидит менеджер в роли «Алматы», ₸</p><div id="n2"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Динамический RLS" title="Одна роль на всех" goal="посмотрите отчёт глазами трёх пользователей и сверьте два числа" next="ловушки доступа">
+  <div slot="intro" class="prose">
+   <p>Если городов 20, двадцать ролей поддерживать неудобно. Делают одну роль и таблицу <code class="i">managers(email, city)</code>, связанную с orders по городу. Фильтр роли — на таблице managers:</p>
+   <pre class="sql">[email] = USERPRINCIPALNAME()</pre>
+   <p><code class="i">USERPRINCIPALNAME()</code> возвращает адрес, под которым человек вошёл в Power BI. Фильтр по managers идёт по связи в orders — каждый видит свои города.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <div class="scroll" id="mgr"></div>
+   <div class="chips" id="who" role="group" aria-label="Кто вошёл в отчёт" style="margin-top:12px"></div>
+   <div id="view" aria-live="polite"></div>
+  </div>
+  <div class="lc6-grid">
+   <div class="panel"><p class="ph">Итог выручки, который видит olga@shop.example, ₸</p><div id="n31"></div></div>
+   <div class="panel"><p class="ph">Мера [Доля города] из урока C2 в строке «Алматы» у aigerim@shop.example, %</p><div id="n32"></div></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ловушки доступа" title="Что верно?" goal="отметьте верные утверждения" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { ORDERS_2Y } from '../../data/orders2y';
+  import { $, esc, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Роли ---------- */
+  classify($('roles'), {
+    lessonId: 'C6', exId: 'roles', label: 'Что выбрать', options: [{ v: 'viewer', l: 'Зритель в области или приложение' }, { v: 'member', l: 'Участник / Автор' }, { v: 'web', l: '«Опубликовать в Интернете»' }, { v: 'none', l: 'не давать доступ' }],
+    items: [
+      { q: 'Региональные менеджеры смотрят продажи, но не меняют отчёт', a: 'viewer', why: 'Только просмотр — Зритель или приложение. И только у зрителей работает RLS.', ok: 'Просмотр.' },
+      { q: 'Второй аналитик дорабатывает отчёт вместе с вами', a: 'member', why: 'Редактирование — Участник или Автор.', ok: 'Редактирование.' },
+      { q: 'Открытая статистика для блога компании, данные не секретные', a: 'web', why: 'Публичная ссылка без входа — только для данных, которые можно показать всему миру.', ok: 'Только для публичных данных.' },
+      { q: 'Партнёр по рекламе просит «весь отчёт с выручкой по клиентам, чтобы посмотреть»', a: 'none', why: 'Данные о клиентах третьим лицам — только по договору и с минимизацией (урок 1.8). По умолчанию — нет.', ok: 'Не давать без договорённости.' },
+      { q: 'Директор хочет видеть все отчёты отдела в одном месте с понятной навигацией', a: 'viewer', why: 'Для читателей собирают приложение: навигация, без черновиков.', ok: 'Приложение.' },
+    ],
+    success: 'Читатели — зрители или приложение; редакторы — участники; публичная ссылка — только для публичных данных.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- данные ---------- */
+  const NOV = ORDERS_2Y.filter((o) => o.status !== 'Отменён' && o.order_date.startsWith('2026-11'));
+  const CITIES = ['Алматы', 'Астана', 'Шымкент', 'Караганда'];
+  const byCity = (c: string) => NOV.filter((o) => o.city === c).reduce((a, o) => a + o.amount, 0);
+  const total = NOV.reduce((a, o) => a + o.amount, 0);
+
+  /* ---------- 2. Статическая роль ---------- */
+  numberAnswer($('n2'), { lessonId: 'C6', exId: 'static', label: 'Выручка:', unit: '₸', answer: byCity('Алматы'), tol: 0, onSolved: () => L.goal(2, 1, 1),
+    wrong: [{ v: total, msg: 'Это выручка всех городов. Фильтр роли невидимо оставляет только строки Алматы — и итог тоже считается по ним.', tol: 0 }],
+    fallback: 'Итог считается только по строкам, прошедшим фильтр роли.',
+    success: `${nf(byCity('Алматы'))} ₸ — и в карточке «Итого», и в любом визуале: других строк для менеджера просто нет.` });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. Динамический RLS ---------- */
+  const MGR: [string, string][] = [['aigerim@shop.example', 'Алматы'], ['daniyar@shop.example', 'Астана'], ['olga@shop.example', 'Шымкент'], ['olga@shop.example', 'Караганда']];
+  const USERS = ['aigerim@shop.example', 'daniyar@shop.example', 'olga@shop.example', 'new.hire@shop.example'];
+  $('mgr').innerHTML = table([{ k: 'email', ru: 'email', t: 'text' }, { k: 'city', ru: 'city', t: 'text' }], MGR.map(([email, city]) => ({ email, city })), { caption: 'Таблица managers (адреса вымышленные)' });
+  const seen = new Set<string>();
+  let s3 = 0; const g3 = () => L.goal(3, s3 + (seen.size >= 3 ? 1 : 0), 3);
+  const show = (u: string) => {
+    seen.add(u);
+    document.querySelectorAll<HTMLButtonElement>('#who .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.u === u)));
+    const mine = MGR.filter(([e]) => e === u).map(([, c]) => c);
+    const vis = CITIES.filter((c) => mine.includes(c)), vt = vis.reduce((a, c) => a + byCity(c), 0);
+    $('view').innerHTML = `<p class="ph" style="margin-top:12px">Так отчёт выглядит для ${esc(u)}</p>` + (vis.length
+      ? `<div class="scroll">${table([{ k: 'city', ru: 'город', t: 'text' }, { k: 'rev', ru: '[Выручка], ₸', t: 'num' }, { k: 'share', ru: '[Доля города]', t: 'text' }],
+          [...vis.map((c) => ({ city: c, rev: byCity(c), share: `${nf(Math.round((byCity(c) / vt) * 1000) / 10)}%` })), { city: 'Итого', rev: vt, share: '100%' }], { caption: 'Матрица: ноябрь 2026' })}</div>`
+      : `<p class="note">Пустой отчёт: адреса нет в managers, фильтр роли не пропускает ни одной строки. Это безопасное поведение по умолчанию — новый сотрудник ничего не видит, пока его не добавят.</p>`);
+    g3();
+  };
+  $('who').innerHTML = USERS.map((u) => `<button type="button" class="chip" data-u="${u}" aria-pressed="false">${u.split('@')[0]}</button>`).join('');
+  $('who').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip'); if (b) show(b.dataset.u!); });
+  const olga = byCity('Шымкент') + byCity('Караганда');
+  numberAnswer($('n31'), { lessonId: 'C6', exId: 'olga', label: 'Итог:', unit: '₸', answer: olga, tol: 0, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: byCity('Шымкент'), msg: 'У Ольги две строки в managers — Шымкент и Караганда. Фильтр пропускает оба города.', tol: 0 }, { v: total, msg: 'Это итог без RLS.', tol: 0 }],
+    fallback: 'Выберите olga в симуляторе.',
+    success: `${nf(olga)} ₸: два города — две строки в managers.` });
+  const naive = Math.round((byCity('Алматы') / total) * 1000) / 10;
+  numberAnswer($('n32'), { lessonId: 'C6', exId: 'share', label: 'Доля:', unit: '%', answer: 100, tol: 0.05, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: naive, msg: `Это доля Алматы во всей сети. Но ALL в мере не снимает фильтр безопасности: для Айгерим «все города» — это только Алматы.`, tol: 0.05 }],
+    fallback: 'Выберите aigerim в симуляторе и посмотрите столбец доли.',
+    success: `100%. ALL снимает фильтры отчёта, но не RLS. Если менеджеру нужна доля в сети, её считают отдельно — например, заранее посчитанной таблицей без детализации, к которой RLS не применяется.` });
+  g3();
+
+  /* ---------- 4. Ловушки ---------- */
+  pickMany($('pick'), {
+    lessonId: 'C6', exId: 'traps', seed: 5,
+    items: [
+      { q: 'RLS действует только на зрителей: Администратор, Участник и Автор рабочей области видят все строки', correct: true, why: 'Поэтому региональных менеджеров не добавляют в область участниками.' },
+      { q: 'Роль проверяют до публикации кнопкой «Просмотреть как»', correct: true, why: 'Видно отчёт глазами роли — и итоги, и пустые визуалы.' },
+      { q: 'Если скрыть страницу или визуал, данные защищены', correct: false, why: 'Скрытие — не защита: данные остаются в модели, их можно увидеть через «Экспорт» или в своём отчёте поверх набора данных. Защищает RLS.' },
+      { q: '«Опубликовать в Интернете» с RLS безопасно: каждый увидит своё', correct: false, why: 'Публичная ссылка открывается без входа — RLS там не работает. Для внутренних данных её не используют вовсе.' },
+      { q: 'Таблицу managers тоже нужно поддерживать: ушедших сотрудников удалять, новых добавлять', correct: true, why: 'RLS настолько актуален, насколько актуальна таблица доступа.' },
+    ],
+    success: 'RLS — только для зрителей, проверяется «Просмотреть как», не заменяется скрытием, не работает в публичных ссылках.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что делает RLS?', o: ['Шифрует файл отчёта', 'Ограничивает строки, которые видит пользователь', 'Скрывает страницы', 'Ускоряет отчёт'], a: 1, e: 'Одна модель — разные строки для разных людей.' },
+    { q: 'Зачем динамический RLS с USERPRINCIPALNAME?', o: ['Он быстрее', 'Одна роль и таблица доступа вместо роли на каждый город', 'Так требует Power BI', 'Чтобы скрыть меры'], a: 1, e: 'Новый менеджер — новая строка в таблице, а не новая роль.' },
+    { q: 'Менеджер — Участник рабочей области. Что он видит при RLS?', o: ['Только свой город', 'Все строки: RLS не действует на участников', 'Ничего', 'Только итоги'], a: 1, e: 'RLS — для зрителей.' },
+    { q: 'Нового сотрудника нет в таблице managers. Что он увидит?', o: ['Все данные', 'Пустой отчёт', 'Ошибку входа', 'Данные Алматы'], a: 1, e: 'Фильтр не пропускает ни одной строки.' },
+  ], {
+    lessonId: 'C6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Публикация</b>Рабочая область, роли, приложение для читателей.</div><div><b>RLS</b>Фильтр роли — невидимый срез, который нельзя снять.</div><div><b>Динамический</b>USERPRINCIPALNAME() и таблица доступа.</div><div><b>Ловушки</b>Участники видят всё; скрытие — не защита; публичная ссылка — без RLS.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lc6-hc{display:grid;grid-template-columns:repeat(2,auto);gap:12px;justify-content:center;color:#dfe6ff;font-size:13px}
+ .lc6-hc div{display:grid;justify-items:center;gap:4px}
+ .lc6-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 10px}
+ .lc6-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+</style>
