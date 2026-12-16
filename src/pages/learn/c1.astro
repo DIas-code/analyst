@@ -1,0 +1,194 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Снежинка', 'Звезда', 'Зерно таблицы', 'Одна дата — две роли', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="C1" steps={steps} minutes={40}
+  lead="В уроке 8.7 вы связали заказы с клиентами и датами — получилась звезда. В настоящих данных измерения редко приходят готовыми: категории лежат отдельно от товаров, города — отдельно от клиентов, план продаж — по месяцам, а факт — по дням. Модель приходится проектировать: что с чем связать, какую таблицу развернуть в «плоскую», как подружить таблицы разной детализации. В уроке вы соберёте модель магазина сначала снежинкой, потом звездой — и увидите, почему Power BI советует второе.">
+ <Fragment slot="card">
+  <svg viewBox="0 0 200 110" width="200" aria-hidden="true"><g stroke="#fff" stroke-width="2"><line x1="100" y1="55" x2="30" y2="20"/><line x1="100" y1="55" x2="170" y2="20"/><line x1="100" y1="55" x2="100" y2="100"/><line x1="30" y1="20" x2="8" y2="70" stroke-dasharray="3 3"/></g><rect x="75" y="42" width="50" height="26" rx="6" fill="#fff"/><g fill="#9fb4ff"><rect x="10" y="10" width="40" height="20" rx="5"/><rect x="150" y="10" width="40" height="20" rx="5"/><rect x="80" y="90" width="40" height="18" rx="5"/></g></svg>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Снежинка" title="Свяжите таблицы магазина" goal="соберите модель-снежинку" next="звезда">
+  <div slot="intro" class="prose">
+   <p>Таблица фактов <b>sales</b> — строки заказов: <code class="i">date, product_id, customer_id, qty, amount</code>. Измерения связывают с тем, где лежит их ключ: связь идёт «одна строка справочника → много строк» (1 → *). Если ключа справочника в факте нет, справочник цепляют к другому измерению — получаются «лучи снежинки».</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="snow"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="dg1" class="lc1-dg"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Звезда" title="Развернуть лучи" goal="отметьте верное и посчитайте связи звезды" next="зерно таблицы">
+  <div slot="intro" class="prose">
+   <p>Звезду получают, «вливая» справочник второго уровня в первый: в Power Query объединяют <b>products</b> с <b>categories</b> (столбец category переезжает в products) и <b>customers</b> с <b>cities</b>. Таблиц и связей становится меньше; категория повторяется в каждом товаре — и это нормально для BI.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="dg2" class="lc1-dg"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Сколько связей останется в модели-звезде?</p><div id="n2"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="pick2"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Зерно таблицы" title="Одна строка — это что?" goal="определите зерно и решите задачу с планом" next="одна дата — две роли">
+  <div slot="intro" class="prose">
+   <p><b>Зерно</b> (grain) — что означает одна строка таблицы фактов. Его называют первым, до столбцов: «одна строка — одна позиция заказа». Таблицы разного зерна нельзя связать напрямую, их связывают через общие измерения подходящего уровня.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="grain"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="plan"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Одна дата — две роли" title="Дата заказа и дата доставки" goal="отметьте верные утверждения" next="проверка">
+  <div slot="intro" class="prose">
+   <p>В sales появились две даты: <code class="i">order_date</code> и <code class="i">delivery_date</code>. Таблица dates одна. В Power BI между двумя таблицами активной может быть только одна связь, остальные — неактивные (пунктир). Неактивную включают в мере функцией <code class="i">USERELATIONSHIP</code>:</p>
+   <pre class="sql">Доставлено, ₸ =
+CALCULATE([Выручка], USERELATIONSHIP(dates[date], sales[delivery_date]))</pre>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="pick4"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { $ } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- схема ---------- */
+  type Node = { k: string; t: string; f: string; x: number; y: number; fact?: boolean };
+  const box = (n: Node) => `<g><rect x="${n.x - 70}" y="${n.y - 24}" width="140" height="48" rx="8" fill="${n.fact ? '#1240e0' : '#fff'}" stroke="#1240e0" stroke-width="1.5"/>
+    <text x="${n.x}" y="${n.y - 4}" text-anchor="middle" font-size="13" font-weight="700" fill="${n.fact ? '#fff' : '#1240e0'}">${n.t}</text>
+    <text x="${n.x}" y="${n.y + 13}" text-anchor="middle" font-size="10" fill="${n.fact ? '#dfe6ff' : '#667'}">${n.f}</text></g>`;
+  const edge = (a: Node, b: Node, ok: boolean) => {
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const at = (n: Node, o: Node) => { const dx = o.x - n.x, dy = o.y - n.y, s = Math.min(70 / Math.abs(dx || 1e-9), 24 / Math.abs(dy || 1e-9)); return [n.x + dx * s, n.y + dy * s]; };
+    const [x1, y1] = at(a, b), [x2, y2] = at(b, a);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ok ? '#0a7d4f' : '#b3261e'}" stroke-width="2"${ok ? '' : ' stroke-dasharray="5 4"'}/>
+      <text x="${x1 + (mx - x1) * 0.25}" y="${y1 + (my - y1) * 0.25 - 4}" font-size="12" font-weight="700" fill="#333">1</text>
+      <text x="${x2 + (mx - x2) * 0.25}" y="${y2 + (my - y2) * 0.25 - 4}" font-size="12" font-weight="700" fill="#333">*</text>`;
+  };
+  const draw = (host: HTMLElement, nodes: Node[], links: [string, string, boolean][], label: string) => {
+    const N = new Map(nodes.map((n) => [n.k, n]));
+    host.innerHTML = `<svg viewBox="0 0 640 320" role="img" aria-label="${label}" style="width:100%;height:auto">${links.map(([a, b, ok]) => edge(N.get(a)!, N.get(b)!, ok)).join('')}${nodes.map(box).join('')}</svg>`;
+  };
+
+  /* ---------- 1. Снежинка ---------- */
+  const S: Node[] = [
+    { k: 'sales', t: 'sales', f: 'факт: строки заказов', x: 320, y: 160, fact: true },
+    { k: 'products', t: 'products', f: 'product_id, category_id', x: 130, y: 60 },
+    { k: 'categories', t: 'categories', f: 'category_id, category', x: 130, y: 270 },
+    { k: 'customers', t: 'customers', f: 'customer_id, city_id', x: 510, y: 60 },
+    { k: 'cities', t: 'cities', f: 'city_id, city, region', x: 510, y: 270 },
+    { k: 'dates', t: 'dates', f: 'date, month, weekday', x: 320, y: 290 },
+  ];
+  const WANT: Record<string, string> = { products: 'sales', categories: 'products', customers: 'sales', cities: 'customers', dates: 'sales' };
+  const T1 = ['sales', 'products', 'customers'].map((v) => ({ v, l: v }));
+  const order = ['products', 'categories', 'customers', 'cities', 'dates'];
+  const redraw1 = () => {
+    const sel = [...document.querySelectorAll<HTMLSelectElement>('#snow select')];
+    const links = order.map((k, i) => [k, sel[i]?.value, sel[i]?.value === WANT[k]] as [string, string, boolean]).filter(([, b]) => b && S.some((n) => n.k === b));
+    draw($('dg1'), S, links, 'Ваша модель: ' + (links.length ? links.map(([a, b]) => `${a} → ${b}`).join(', ') : 'связей пока нет'));
+    $('dg1').insertAdjacentHTML('beforeend', '<p class="note">Зелёная сплошная — связь по общему ключу; красный пунктир — у таблиц нет общего ключа, такую связь не построить.</p>');
+  };
+  classify($('snow'), {
+    lessonId: 'C1', exId: 'snow', label: 'Связать с', options: T1,
+    items: [
+      { q: '<b>products</b> (product_id, product, category_id, price)', a: 'sales', why: 'product_id есть в sales — товар связывают прямо с фактом.', ok: 'products 1 → * sales по product_id.' },
+      { q: '<b>categories</b> (category_id, category)', a: 'products', why: 'В sales нет category_id — он есть только в products. Связь идёт через товар.', ok: 'Луч снежинки: categories → products.' },
+      { q: '<b>customers</b> (customer_id, city_id, registered)', a: 'sales', why: 'customer_id есть в sales.', ok: 'customers 1 → * sales.' },
+      { q: '<b>cities</b> (city_id, city, region)', a: 'customers', why: 'city_id есть только в customers.', ok: 'Второй луч: cities → customers.' },
+      { q: '<b>dates</b> (date, month, weekday)', a: 'sales', why: 'Дата есть в sales.', ok: 'dates 1 → * sales.' },
+    ],
+    success: 'Снежинка: два справочника висят не на факте, а на других справочниках.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  $('snow').addEventListener('change', redraw1);
+  redraw1();
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Звезда ---------- */
+  const ST: Node[] = [
+    { k: 'sales', t: 'sales', f: 'факт: строки заказов', x: 320, y: 160, fact: true },
+    { k: 'products', t: 'products', f: '+ category', x: 130, y: 60 },
+    { k: 'customers', t: 'customers', f: '+ city, region', x: 510, y: 60 },
+    { k: 'dates', t: 'dates', f: 'date, month, weekday', x: 320, y: 290 },
+  ];
+  draw($('dg2'), ST, [['products', 'sales', true], ['customers', 'sales', true], ['dates', 'sales', true]], 'Звезда: products, customers и dates связаны с sales');
+  let s2 = 0; const g2 = () => L.goal(2, s2, 2);
+  numberAnswer($('n2'), { lessonId: 'C1', exId: 'links', label: 'Связей:', answer: 3, tol: 0, onSolved: () => { s2++; g2(); },
+    wrong: [{ v: 5, msg: 'Это снежинка. После объединения categories и cities исчезли вместе со своими связями.', tol: 0 }, { v: 4, msg: 'Посчитайте линии на схеме выше: по одной на каждое измерение.', tol: 0 }],
+    fallback: 'Сколько измерений осталось? Каждое связано с sales одной линией.',
+    success: '3 связи вместо 5. Фильтр «категория» теперь идёт в факт за один шаг, а не через products.' });
+  pickMany($('pick2'), {
+    lessonId: 'C1', exId: 'star', seed: 1,
+    items: [
+      { q: 'Повтор названия категории в каждой строке products — не беда: справочники маленькие, а модель проще', correct: true, why: 'В хранилищах дублирование экономят, в BI-модели важнее простота и скорость.' },
+      { q: 'Звезда считает другие числа, чем снежинка', correct: false, why: 'Числа те же — меняется путь фильтра и удобство.' },
+      { q: 'В звезде пользователю проще: поле category лежит в таблице товаров, а не в отдельной таблице', correct: true, why: 'Меньше таблиц в списке полей — меньше путаницы.' },
+      { q: 'Связь между двумя таблицами фактов (sales и returns) напрямую — хорошая идея', correct: false, why: 'Факты связывают только через общие измерения (products, dates), иначе получаются связи «многие ко многим».' },
+    ],
+    success: 'Power BI рекомендует звезду: каждое измерение — одна плоская таблица, связанная с фактом.',
+    onSolved: () => { s2++; g2(); },
+  });
+  g2();
+
+  /* ---------- 3. Зерно ---------- */
+  let s3 = 0; const g3 = () => L.goal(3, s3, 2);
+  const GR = [{ v: 'line', l: 'позиция заказа' }, { v: 'order', l: 'заказ' }, { v: 'catmonth', l: 'категория × месяц' }, { v: 'event', l: 'событие' }];
+  classify($('grain'), {
+    lessonId: 'C1', exId: 'grain', label: 'Одна строка', options: GR,
+    items: [
+      { q: 'order_items: order_id, product_id, qty, price', a: 'line', why: 'В заказе может быть несколько товаров — у каждого своя строка.', ok: 'Позиция заказа.' },
+      { q: 'orders: order_id, customer_id, order_date, amount, status', a: 'order', why: 'Одна строка на номер заказа.', ok: 'Заказ.' },
+      { q: 'plan: month, category, plan_amount', a: 'catmonth', why: 'План ставят на категорию в месяц.', ok: 'Категория × месяц.' },
+      { q: 'events: user_id, event_date, event, amount', a: 'event', why: 'Каждое действие пользователя — строка.', ok: 'Событие.' },
+    ],
+    success: 'Зерно определяет, что можно посчитать без ошибок: доставку заказа нельзя суммировать по строкам позиций — она повторится.',
+    onSolved: () => { s3++; g3(); },
+  });
+  pickMany($('plan'), {
+    lessonId: 'C1', exId: 'plan', seed: 3,
+    items: [
+      { q: 'План (категория × месяц) связывают с отдельным справочником категорий и с dates по первому дню месяца; факт — с теми же справочниками', correct: true, why: 'Общие измерения нужного уровня — и план, и факт фильтруются одной категорией и одним месяцем.' },
+      { q: 'План связывают с products по category: в products категория повторяется', correct: false, why: 'Тогда связь «многие ко многим»: одной категории соответствует много товаров. План размажется или удвоится.' },
+      { q: 'Для этого в звезду возвращают маленький справочник categories — небольшая снежинка ради общего измерения допустима', correct: true, why: 'Правило «звезда» — не догма: справочник категорий нужен как общее измерение двух фактов.' },
+      { q: 'Проще разделить план месяца поровну на дни и товары, чтобы зерно совпало', correct: false, why: 'Получатся выдуманные дневные планы по товарам — числа, которых никто не ставил.' },
+    ],
+    success: 'Факты разного зерна встречаются в общих измерениях. Подробнее о плане и факте — урок D2.',
+    onSolved: () => { s3++; g3(); },
+  });
+  g3();
+
+  /* ---------- 4. Две роли даты ---------- */
+  pickMany($('pick4'), {
+    lessonId: 'C1', exId: 'role', seed: 2,
+    items: [
+      { q: 'Активная связь dates[date] → sales[order_date]: все визуалы по умолчанию показывают продажи по дате заказа', correct: true, why: 'Активная связь работает везде, где её не переопределили.' },
+      { q: 'Можно сделать обе связи активными, и Power BI сам поймёт, какая нужна', correct: false, why: 'Две активные связи между одной парой таблиц Power BI не разрешит: путь фильтра был бы неоднозначен.' },
+      { q: 'Мера с USERELATIONSHIP считает выручку по дате доставки, не меняя модель', correct: true, why: 'Неактивная связь включается только внутри этой меры.' },
+      { q: 'Другой путь — две копии таблицы дат: «Дата заказа» и «Дата доставки»', correct: true, why: 'Так делают, когда обе даты нужны в срезах одновременно; цена — лишняя таблица.' },
+    ],
+    success: 'Одна таблица — несколько ролей: одна связь активна, остальные включают мерами или делают копии измерения.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Чем снежинка отличается от звезды?', o: ['Нет таблицы фактов', 'Часть измерений связана не с фактом, а с другими измерениями', 'Связи двунаправленные', 'Ничем'], a: 1, e: 'Лучи: categories → products → sales.' },
+    { q: 'Как превратить снежинку в звезду?', o: ['Удалить справочники', 'Объединить справочник второго уровня с первым (в Power Query)', 'Сделать связи двунаправленными', 'Добавить вторую таблицу фактов'], a: 1, e: 'category переезжает в products.' },
+    { q: 'Что такое зерно таблицы фактов?', o: ['Число строк', 'Что означает одна строка', 'Первичный ключ', 'Размер файла'], a: 1, e: '«Одна строка — одна позиция заказа».' },
+    { q: 'Как посчитать выручку по дате доставки, если активна связь по дате заказа?', o: ['Никак', 'Мерой с USERELATIONSHIP по неактивной связи', 'Удалить связь по дате заказа', 'Сделать обе активными'], a: 1, e: 'Неактивная связь включается в мере.' },
+  ], {
+    lessonId: 'C1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Снежинка</b>Справочники цепляются к справочникам.</div><div><b>Звезда</b>Каждое измерение — одна плоская таблица у факта.</div><div><b>Зерно</b>Сначала «одна строка — это…», потом столбцы.</div><div><b>Роли</b>Одна активная связь, остальные — USERELATIONSHIP.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lc1-dg svg{max-width:640px;display:block;margin:0 auto}
+</style>
