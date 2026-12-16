@@ -1,6 +1,6 @@
 ---
 import Site from '../layouts/Site.astro';
-import { customers, products, orders, ordersLate, orderItems } from '../data/shop';
+import { customers, products, orders, ordersLate, orderItems, costs } from '../data/shop';
 import { plural } from '../lib/dom';
 import { USERS, EVENTS, SPEND } from '../data/events';
 import { AB } from '../data/ab';
@@ -43,6 +43,11 @@ const T = [
     name: 'products', ru: 'товары', grain: 'одна строка — один товар каталога', rows: products,
     note: 'Справочник: меняется редко, на него ссылаются позиции заказов.',
     cols: [['product_id', 'номер товара, ключ'], ['product', 'название'], ['category', 'категория'], ['price', 'цена, ₸']],
+  },
+  {
+    name: 'costs', ru: 'себестоимость товаров', grain: 'одна строка — один товар', rows: costs,
+    note: 'Закупочная цена единицы товара (вымышленная). Связь с products — по product_id. Используется с урока D3.',
+    cols: [['product_id', 'товар → products'], ['unit_cost', 'себестоимость единицы, ₸']],
   },
   {
     name: 'users', ru: 'пользователи приложения', grain: 'одна строка — один пользователь', rows: USERS, show: 15,

@@ -2,7 +2,7 @@
  * Настоящая база данных в браузере: SQLite (sql.js), загружается в фоне.
  * Почему SQLite, а не PostgreSQL, — см. docs/practice-approach.md (замер загрузки).
  */
-import { orders, ordersLate, customers, products, orderItems } from '../data/shop';
+import { orders, ordersLate, customers, products, orderItems, costs } from '../data/shop';
 import { USERS, EVENTS, SPEND } from '../data/events';
 
 export interface SqlResult { columns: string[]; rows: (string | number | null)[][] }
@@ -18,6 +18,7 @@ create table products(product_id text primary key, product text, category text, 
 create table orders(order_id integer primary key, customer_id text, customer text, city text, category text, amount integer, status text, order_date text);
 create table orders_late(order_id integer primary key, customer_id text, customer text, city text, category text, amount integer, status text, order_date text);
 create table order_items(item_id integer primary key, order_id integer, product_id text, qty integer, price integer);
+create table costs(product_id text primary key, unit_cost integer);
 create index idx_orders_date on orders(order_date);
 create table users(user_id text primary key, signup_date text, channel text, city text);
 create table events(user_id text, event_date text, event text, amount integer);
@@ -50,6 +51,7 @@ export function loadDb(variant: DbVariant = 'shop'): Promise<any> {
     ins('products', products, ['product_id', 'product', 'category', 'price']);
     ins('orders', orders, ['order_id', 'customer_id', 'customer', 'city', 'category', 'amount', 'status', 'order_date']);
     ins('order_items', orderItems, ['item_id', 'order_id', 'product_id', 'qty', 'price']);
+    ins('costs', costs, ['product_id', 'unit_cost']);
     ins('users', USERS, ['user_id', 'signup_date', 'channel', 'city']);
     ins('events', EVENTS, ['user_id', 'event_date', 'event', 'amount']);
     ins('marketing', SPEND, ['channel', 'month', 'spend']);

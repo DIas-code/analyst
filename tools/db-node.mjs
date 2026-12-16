@@ -3,7 +3,7 @@
 // Импорт требует: node --experimental-strip-types --import ./tools/ts-hook.mjs
 import initSqlJs from 'sql.js';
 import { PGlite } from '@electric-sql/pglite';
-import { orders, ordersLate, customers, products, orderItems } from '../src/data/shop.ts';
+import { orders, ordersLate, customers, products, orderItems, costs } from '../src/data/shop.ts';
 import { USERS, EVENTS, SPEND } from '../src/data/events.ts';
 
 const T = [
@@ -12,6 +12,7 @@ const T = [
   ['orders', orders, { order_id: 'integer', customer_id: 'text', customer: 'text', city: 'text', category: 'text', amount: 'integer', status: 'text', order_date: 'date' }],
   ['orders_late', ordersLate, { order_id: 'integer', customer_id: 'text', customer: 'text', city: 'text', category: 'text', amount: 'integer', status: 'text', order_date: 'date' }],
   ['order_items', orderItems, { item_id: 'integer', order_id: 'integer', product_id: 'text', qty: 'integer', price: 'integer' }],
+  ['costs', costs, { product_id: 'text', unit_cost: 'integer' }],
   ['users', USERS, { user_id: 'text', signup_date: 'date', channel: 'text', city: 'text' }],
   ['events', EVENTS, { user_id: 'text', event_date: 'date', event: 'text', amount: 'integer' }],
   ['marketing', SPEND, { channel: 'text', month: 'text', spend: 'integer' }],

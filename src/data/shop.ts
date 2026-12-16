@@ -102,3 +102,11 @@ for (const i of orderItems) {
   const p = products.find((x) => x.product_id === i.product_id)!;
   if (p.price !== i.price) throw new Error(`shop.ts: цена позиции ${i.item_id} не совпадает с ценой товара ${p.product_id}`);
 }
+
+/** Себестоимость единицы товара (закупка), ₸ — вымышленная. Используется с урока D3 (маржинальность). */
+export const costs = [
+  { product_id: 'P01', unit_cost: 24000 }, { product_id: 'P02', unit_cost: 3600 }, { product_id: 'P03', unit_cost: 2100 }, { product_id: 'P04', unit_cost: 1800 },
+  { product_id: 'P05', unit_cost: 4300 }, { product_id: 'P06', unit_cost: 101000 }, { product_id: 'P07', unit_cost: 1900 }, { product_id: 'P08', unit_cost: 7400 },
+  { product_id: 'P09', unit_cost: 2200 }, { product_id: 'P10', unit_cost: 3700 }, { product_id: 'P11', unit_cost: 3000 }, { product_id: 'P12', unit_cost: 15700 },
+  { product_id: 'P13', unit_cost: 1000 }, { product_id: 'P14', unit_cost: 900 }, { product_id: 'P15', unit_cost: 58000 }, { product_id: 'P16', unit_cost: 5800 },
+];

@@ -1,0 +1,194 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Маржа и наценка', 'Маржа по категориям в SQL', 'Маржинальный доход в таблице', 'Что делать с ассортиментом', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="D3" steps={steps} minutes={50}
+  lead="Электроника даёт больше половины выручки магазина. Значит ли это, что она главная? Не обязательно: если смартфон закупают за 101 000 ₸ и продают за 119 000 ₸, после комиссии и доставки с него почти ничего не остаётся. В уроке — маржа по категориям и товарам в SQL (новая таблица costs с себестоимостью, вымышленной) и маржинальный доход на единицу в таблице: что остаётся от продажи после всех переменных расходов.">
+ <Fragment slot="card">
+  <div class="ld3-hc"><div><span>выручка</span><b>119 000</b></div><div><span>себестоимость</span><b>−101 000</b></div><div><span>остаётся</span><b>15%</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Маржа и наценка" title="Две разные доли" goal="посчитайте маржу и наценку куртки" next="маржа в SQL">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Валовая маржа</b> = (цена − себестоимость) / <b>цена</b>. Какая доля выручки остаётся после закупки.</li>
+    <li><b>Наценка</b> = (цена − себестоимость) / <b>себестоимость</b>. На сколько процентов цена выше закупки.</li>
+   </ul>
+   <p>Закупщики говорят наценками, финансисты — маржой. Путать их — частая ошибка: «наценка 100%» — это маржа 50%, а не 100%.</p>
+   <p>Куртка: цена 31 400 ₸, себестоимость 15 700 ₸.</p>
+  </div>
+  <div class="ld3-grid">
+   <div class="panel"><p class="ph">Маржа куртки, %</p><div id="n11"></div></div>
+   <div class="panel"><p class="ph">Наценка куртки, %</p><div id="n12"></div></div>
+  </div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Маржа по категориям в SQL" title="Где зарабатываем" goal="решите два SQL-задания" next="маржинальный доход">
+  <div slot="intro" class="prose">
+   <p>Таблица <code class="i">costs(product_id, unit_cost)</code> — себестоимость единицы товара. Маржа позиции заказа = <code class="i">qty * (price - unit_cost)</code>: цену берут из order_items — по ней товар продали. Отменённые заказы не считают.</p>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+  <div id="after2" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Маржинальный доход в таблице" title="Что остаётся от одной продажи" goal="заполните таблицу и найдите точку безубыточности" next="ассортимент">
+  <div slot="intro" class="prose">
+   <p>Кроме закупки, с каждой продажи платят <b>переменные расходы</b>: комиссию маркетплейса (10% цены) и доставку (1 500 ₸ за единицу). <b>Маржинальный доход</b> (contribution margin) = цена − себестоимость − переменные расходы. Именно он покрывает постоянные расходы: зарплаты, аренду, рекламные кампании.</p>
+   <p><b>Задание.</b> D2: комиссия = цена × H1; E2: доставка = H2; F2: маржинальный доход. Протяните до 5-й строки (выделите D2:F5 и нажмите кнопку или Ctrl+D). Параметры закрепите знаками $.</p>
+  </div>
+  <div id="gnote" style="margin-top:12px"></div>
+  <div class="gtools"><button class="ghost" type="button" id="fill">Протянуть вниз</button><label class="sw"><input type="checkbox" id="showF"> Показать формулы</label></div>
+  <div id="grid"></div>
+  <div id="ex3" style="margin-top:12px"></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Рекламная кампания футболок стоит 300 000 ₸. Сколько футболок нужно продать, чтобы она окупилась по маржинальному доходу?</p><div id="n3"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Что делать с ассортиментом" title="Выводы для категорийного менеджера" goal="отметьте разумные выводы" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { gridTask, numberAnswer, pickMany, wrongRows } from '../../lib/exercises';
+  import { createGrid, GRID_NOTE } from '../../lib/grid';
+  import { isErr } from '../../lib/formula';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import { products, costs } from '../../data/shop';
+  import { $, esc, msg, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Маржа и наценка ---------- */
+  let s1 = 0; const g1 = () => L.goal(1, s1, 2);
+  numberAnswer($('n11'), { lessonId: 'D3', exId: 'margin', label: 'Маржа:', unit: '%', answer: 50, tol: 0.05, onSolved: () => { s1++; g1(); },
+    wrong: [{ v: 100, msg: 'Это наценка: разницу поделили на себестоимость. Маржа — на цену.', tol: 0.05 }, { v: 0.5, msg: 'Введите в процентах: 50, а не 0,5.', tol: 0.001 }],
+    fallback: '(31 400 − 15 700) / 31 400.', success: '50%: половина цены остаётся после закупки.' });
+  numberAnswer($('n12'), { lessonId: 'D3', exId: 'markup', label: 'Наценка:', unit: '%', answer: 100, tol: 0.05, onSolved: () => { s1++; g1(); },
+    wrong: [{ v: 50, msg: 'Это маржа. Наценку считают от себестоимости.', tol: 0.05 }],
+    fallback: '(31 400 − 15 700) / 15 700.', success: '100%: цена вдвое выше закупки. Маржа 50% и наценка 100% — одно и то же, сказанное по-разному.' });
+  g1();
+
+  /* ---------- 2. SQL ---------- */
+  const col = (want: string) => (_q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  const J = 'FROM order_items AS i\nJOIN orders AS o ON o.order_id = i.order_id\nJOIN products AS p ON p.product_id = i.product_id\nJOIN costs AS c ON c.product_id = i.product_id';
+  let shown2 = false;
+  sqlTasks($('tasks'), 'D3', [
+    { id: 'cat', title: 'Маржа по категориям', brief: 'Для каждой категории — выручка <code class="i">revenue</code>, маржа <code class="i">margin</code> в тенге и маржинальность <code class="i">margin_pct</code> в процентах (до 0,1). Без отменённых заказов.', need: 'Ожидается: 4 строки × 4 столбца: category, revenue, margin, margin_pct',
+      start: `SELECT p.category,\n       SUM(i.qty * i.price) AS revenue,\n       ...\n${J}\nWHERE ...\nGROUP BY p.category`,
+      solution: `SELECT p.category, SUM(i.qty * i.price) AS revenue, SUM(i.qty * (i.price - c.unit_cost)) AS margin,\n       ROUND(100.0 * SUM(i.qty * (i.price - c.unit_cost)) / SUM(i.qty * i.price), 1) AS margin_pct\n${J}\nWHERE o.status <> 'Отменён'\nGROUP BY p.category`,
+      hints: ['margin: SUM(i.qty * (i.price - c.unit_cost)). Фильтр: WHERE o.status <> \'Отменён\'.', 'margin_pct: ROUND(100.0 * SUM(маржа) / SUM(выручка), 1) — отношение сумм, а не среднее процентов.'],
+      why: (q, r) => col('margin')(q, r) ?? col('margin_pct')(q, r) ?? (r.rows.some((x) => x[0] === 'Электроника' && x[1] === 257400) ? 'В выручке электроники 257 400 ₸ — сюда попал отменённый заказ 1004 со смартфоном. Добавьте WHERE o.status <> \'Отменён\'.' : r.rows.some((x) => typeof x[3] === 'number' && x[3] > 0 && x[3] < 1) ? 'Маржинальность получилась дробью. Умножьте на 100.0.' : null),
+      ok: 'Электроника — 54% выручки, но маржинальность 31,7%; одежда и дом — больше 50%.' },
+    { id: 'share', title: 'Доля товара в марже', brief: 'Для каждого товара из неотменённых заказов — <code class="i">product</code>, маржа <code class="i">margin</code> и доля в общей марже <code class="i">share_pct</code> в процентах (до 0,1). Общую маржу посчитайте оконной функцией (урок 4.9): <code class="i">SUM(SUM(...)) OVER ()</code>.', need: 'Ожидается: 12 строк × 3 столбца: product, margin, share_pct',
+      start: `SELECT p.product,\n       SUM(i.qty * (i.price - c.unit_cost)) AS margin,\n       ...\n${J}\nWHERE o.status <> 'Отменён'\nGROUP BY p.product\nORDER BY margin DESC`,
+      solution: `SELECT p.product, SUM(i.qty * (i.price - c.unit_cost)) AS margin,\n       ROUND(100.0 * SUM(i.qty * (i.price - c.unit_cost)) / SUM(SUM(i.qty * (i.price - c.unit_cost))) OVER (), 1) AS share_pct\n${J}\nWHERE o.status <> 'Отменён'\nGROUP BY p.product\nORDER BY margin DESC`,
+      hints: ['Внутренний SUM — маржа товара (после GROUP BY), внешний SUM(...) OVER () — сумма по всем строкам результата.', 'ROUND(100.0 * SUM(i.qty * (i.price - c.unit_cost)) / SUM(SUM(i.qty * (i.price - c.unit_cost))) OVER (), 1) AS share_pct.'],
+      why: (q, r) => col('share_pct')(q, r) ?? (r.rows.length === 14 ? 'Строк 14: попали смартфон и зарядка из отменённого заказа. Оставьте WHERE o.status <> \'Отменён\'.' : r.rows.every((x) => x[2] === 100) ? 'У всех 100%: делите на маржу товара самого на себя. Общую маржу даёт оконная функция OVER () без PARTITION BY.' : null),
+      ok: 'Колонка, наушники и куртка — 55% всей маржи.' },
+  ], ['SELECT', 'SUM(', 'ROUND(', '100.0 *', 'OVER ()', 'i.qty', 'i.price', 'c.unit_cost', '-', '*', '/', 'AS', 'WHERE', "o.status <> 'Отменён'", 'GROUP BY', '(', ')', ','], (k) => {
+    L.goal(2, k, 2);
+    if (k >= 2 && !shown2) { shown2 = true; $('after2').innerHTML = msg('hint', 'Выручка и маржа ранжируют по-разному', 'Электроника: 54% выручки, но 43% маржи. Одежда: 21% выручки — 29% маржи. Если премировать менеджеров за выручку, они будут продвигать то, что меньше зарабатывает. А 18 позиций — маленькая выборка: на реальных данных так же считают за квартал или год.'); }
+  });
+  L.goal(2, 0, 2);
+
+  /* ---------- 3. Маржинальный доход ---------- */
+  const PIDS = ['P06', 'P15', 'P04', 'P14'];
+  const ROWS = PIDS.map((id) => { const p = products.find((x) => x.product_id === id)!; return { n: p.product, pr: p.price, c: costs.find((x) => x.product_id === id)!.unit_cost }; });
+  const FEE = 0.1, DEL = 1500;
+  const cm = (x: { pr: number; c: number }) => x.pr - x.c - x.pr * FEE - DEL;
+  $('gnote').innerHTML = msg('hint', 'Учебная таблица', `${GRID_NOTE} Аргументы функций разделяются точкой с запятой.`);
+  const g = createGrid($('grid'), {
+    rows: 5, cols: 8, header: true, label: 'Маржинальный доход на единицу',
+    data: [['товар', 'цена', 'себестоимость', 'комиссия', 'доставка', 'марж. доход', 'комиссия', FEE], ...ROWS.map((x, i) => [x.n, x.pr, x.c, '', '', '', i === 0 ? 'доставка' : '', i === 0 ? DEL : ''])],
+    fmt: { 'B2:F5': 'cur', 'H1': 'pct', 'H2': 'cur' }, colWidths: [130, 80, 100, 85, 80, 95, 75, 60],
+    locked: (r, c) => !(r >= 1 && c >= 3 && c <= 5),
+  });
+  g.select(1, 3, 1, 3, false);
+  $('fill').addEventListener('click', () => g.fillDown());
+  $('showF').addEventListener('change', (e) => { g.showFormulas = (e.target as HTMLInputElement).checked; g.render(); });
+  const R = [1, 2, 3, 4];
+  const near = (a: unknown, b: number) => typeof a === 'number' && Math.abs(a - b) < 0.01;
+  const rows = (rs: number[]) => rs.map((r) => r + 1).join(', ');
+  const slid = (c: number, ref: string, abs: string) => { const r1 = g.raw(1, c), r2 = g.raw(2, c); return new RegExp(ref, 'i').test(r1) && !new RegExp(abs.replace(/\$/g, '\\$'), 'i').test(r1) && !!r2; };
+  let s3 = 0; const g3 = () => L.goal(3, s3, 2);
+  gridTask($('ex3'), {
+    lessonId: 'D3', exId: 'cm',
+    hints: ['D2: <code>=B2*$H$1</code>; E2: <code>=$H$2</code>; F2: <code>=B2-C2-D2-E2</code>.', 'Выделите D2:F5 и нажмите «Протянуть вниз».'],
+    check: () => {
+      for (const [c, name] of [[3, 'D'], [4, 'E'], [5, 'F']] as const) {
+        if (!g.raw(1, c)) return { ok: false, title: `${name}2 пустая`, body: 'Заполните D2, E2 и F2 формулами.' };
+        if (!g.raw(1, c).startsWith('=')) return { ok: false, title: `В ${name}2 число, а не формула`, body: c === 4 ? 'Сошлитесь на H2: если тариф доставки изменится, таблица пересчитается сама.' : 'Нужна формула.' };
+      }
+      const err = R.flatMap((r) => [3, 4, 5].map((c) => g.value(r, c))).find(isErr);
+      if (err && isErr(err)) return { ok: false, kind: 'bad', title: `Ошибка ${err.err}`, body: esc(err.why) };
+      const badD = wrongRows(R, (r) => g.value(r, 3), (r) => ROWS[r - 1].pr * FEE, near);
+      if (badD.length) {
+        if (!badD.includes(1) && slid(3, 'H1', '$H$1')) return { ok: false, kind: 'bad', title: 'Комиссия «уехала»', body: `В D3 формула <code>${esc(g.raw(2, 3))}</code>: ссылка на ставку сдвинулась. Закрепите: <code>$H$1</code>.` };
+        if (!badD.includes(1)) return { ok: false, title: 'D2 верна', body: 'Протяните до 5-й строки.' };
+        return { ok: false, title: 'Комиссия не сходится', body: `Строки ${rows(badD)}: цена × ставка из H1.` };
+      }
+      const badE = wrongRows(R, (r) => g.value(r, 4), () => DEL, near);
+      if (badE.length) {
+        if (!badE.includes(1) && slid(4, 'H2', '$H$2')) return { ok: false, kind: 'bad', title: 'Доставка «уехала»', body: `В E3 формула <code>${esc(g.raw(2, 4))}</code>. Закрепите: <code>$H$2</code>.` };
+        if (!badE.includes(1)) return { ok: false, title: 'E2 верна', body: 'Протяните до 5-й строки.' };
+        return { ok: false, title: 'Доставка не сходится', body: `Строки ${rows(badE)}: ссылка на H2.` };
+      }
+      if (near(g.value(1, 5), ROWS[0].pr - ROWS[0].c)) return { ok: false, title: 'Это валовая маржа', body: 'Цена − себестоимость — без комиссии и доставки. Вычтите и их: <code>=B2-C2-D2-E2</code>.' };
+      const badF = wrongRows(R, (r) => g.value(r, 5), (r) => cm(ROWS[r - 1]), near);
+      if (!badF.length) return { ok: true };
+      if (!badF.includes(1)) return { ok: false, title: 'F2 верна', body: 'Протяните до 5-й строки.' };
+      return { ok: false, title: 'Маржинальный доход не сходится', body: `Строки ${rows(badF)}: цена − себестоимость − комиссия − доставка.` };
+    },
+    solve: () => { for (const r of R) { g.setRaw(r, 3, `=B${r + 1}*$H$1`, r === 1); g.setRaw(r, 4, '=$H$2', false); g.setRaw(r, 5, `=B${r + 1}-C${r + 1}-D${r + 1}-E${r + 1}`, false); } g.render(); },
+    success: `${ROWS.map((x) => `${x.n}: ${nf(cm(x))} ₸ (${nf(Math.round((cm(x) / x.pr) * 1000) / 10)}%)`).join('; ')}. Свеча с валовой маржой 62,5% в одиночном заказе убыточна: доставка дороже её маржи. Смартфон приносит больше всех в тенге, но всего 3,9% цены — любая скидка уводит его в минус.`,
+    onSolved: () => { s3++; g3(); },
+  });
+  const ts = ROWS[2], BE = Math.ceil(300000 / cm(ts));
+  numberAnswer($('n3'), { lessonId: 'D3', exId: 'be', label: 'Футболок:', unit: 'шт.', answer: BE, tol: 0, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: Math.ceil(300000 / (ts.pr - ts.c)), msg: 'Поделено на валовую маржу (2 700 ₸). Но с каждой футболки ещё платят комиссию и доставку — делите на маржинальный доход.', tol: 0 }, { v: Math.ceil(300000 / ts.pr), msg: 'Поделено на цену. Кампанию окупает не выручка, а то, что остаётся с продажи.', tol: 0 }],
+    fallback: '300 000 / маржинальный доход футболки из F4.',
+    success: `${BE} футболок: 300 000 / ${nf(cm(ts))}. По валовой марже казалось бы — всего 112.` });
+  g3();
+
+  /* ---------- 4. Ассортимент ---------- */
+  pickMany($('pick'), {
+    lessonId: 'D3', exId: 'mix', seed: 4,
+    items: [
+      { q: 'Свечи и кружки продавать в наборах или с минимальной суммой заказа, чтобы доставка делилась на несколько товаров', correct: true, why: 'Переменные расходы на заказ размазываются на большую корзину.' },
+      { q: 'Убрать из каталога все товары с маржинальностью ниже средней', correct: false, why: 'Смартфон даёт мало процентов, но заметные тенге и приводит покупателей, которые берут чехлы и зарядки с маржой 50–60%.' },
+      { q: 'Не давать скидок на смартфоны: при маржинальном доходе 3,9% скидка 5% делает продажу убыточной', correct: true, why: 'Скидку сравнивают с маржинальным доходом, а не с валовой маржой.' },
+      { q: 'Премию категорийным менеджерам считать от маржи, а не от выручки', correct: true, why: 'Что измеряют, то и растят.' },
+      { q: 'Раз электроника даёт больше всего выручки, рекламный бюджет — в первую очередь на неё', correct: false, why: 'Окупаемость рекламы считают по маржинальному доходу (урок B3): у одежды и дома с тенге продаж остаётся больше.' },
+    ],
+    success: 'Решения по ассортименту принимают по маржинальному доходу в тенге и с учётом связей между товарами.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Цена 200 ₸, себестоимость 150 ₸. Маржа?', o: ['33,3%', '25%', '50%', '75%'], a: 1, e: '50 / 200. Наценка была бы 33,3%.' },
+    { q: 'Что такое маржинальный доход?', o: ['Выручка минус налоги', 'Цена минус себестоимость и переменные расходы на продажу', 'Чистая прибыль', 'Наценка'], a: 1, e: 'То, что каждая продажа вносит в покрытие постоянных расходов.' },
+    { q: 'Как правильно посчитать маржинальность категории в SQL?', o: ['AVG от процентов по товарам', 'SUM(маржа) / SUM(выручка)', 'MAX(маржа)', 'COUNT товаров'], a: 1, e: 'Отношение сумм взвешивает товары по продажам.' },
+    { q: 'Товар с валовой маржой 60% убыточен. Как это возможно?', o: ['Никак', 'Переменные расходы на единицу (доставка, комиссия) больше валовой маржи', 'Ошибка округления', 'Из-за налога на прибыль'], a: 1, e: 'Свеча за 2 400 ₸ с доставкой 1 500 ₸.' },
+  ], {
+    lessonId: 'D3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Маржа и наценка</b>Делим на цену или на себестоимость.</div><div><b>SQL</b>qty × (price − unit_cost), без отмен, SUM / SUM.</div><div><b>Маржинальный доход</b>Минус комиссия и доставка.</div><div><b>Решения</b>По тенге маржинального дохода и с учётом связей товаров.</div>`,
+  });
+</script>
+
+<style is:global>
+ .ld3-hc{display:grid;grid-template-columns:repeat(3,auto);gap:10px;justify-content:center;color:#dfe6ff;font-size:12px}
+ .ld3-hc div{display:grid;justify-items:center;gap:4px}
+ .ld3-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 8px;font-size:14px}
+ .ld3-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+</style>

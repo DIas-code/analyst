@@ -3,7 +3,7 @@
  * pd.read_csv('https://…/files/orders_nov.csv'). Всё вымышлено, персональных данных нет.
  */
 import type { APIRoute } from 'astro';
-import { orders, ordersLate, products, orderItems, customers } from '../../data/shop';
+import { orders, ordersLate, products, orderItems, customers, costs } from '../../data/shop';
 import { CLEAN, CSV as DIRTY_CSV } from '../../data/project211';
 import { rng } from '../../lib/stats';
 import { DEC_AMOUNTS } from '../../data/stats';
@@ -20,6 +20,7 @@ const FILES: Record<string, () => string> = {
   'orders_nov.csv': () => csv(['order_id', 'customer_id', 'city', 'category', 'amount', 'status', 'order_date'], [...orders, ...ordersLate]),
   'order_items.csv': () => csv(['item_id', 'order_id', 'product_id', 'qty', 'price'], orderItems),
   'products.csv': () => csv(['product_id', 'product', 'category', 'price'], products),
+  'costs.csv': () => csv(['product_id', 'unit_cost'], costs),
   'customers.csv': () => csv(['customer_id', 'city', 'registered', 'subscribed'], customers),
   'dec_amounts.csv': () => csv(['order_id', 'amount'], DEC_AMOUNTS.map((amount, i) => ({ order_id: 5001 + i, amount }))),
   'orders_month.csv': () => csv(['order_id', 'order_date', 'customer_id', 'city', 'category', 'amount', 'status'], CLEAN),
