@@ -1,0 +1,174 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Бриф и данные', 'Диагноз по группам', 'Насыщение: сколько ещё можно вложить', 'Рекомендация', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="B6" steps={steps} minutes={45}
+  lead="Финал специализации — кейс. Магазин провёл кампанию к «Чёрной пятнице» в четырёх группах объявлений и спрашивает: куда перенести бюджет в декабре? Наивный ответ — «отключить всё с отрицательным ROMI и залить деньги в лучшее» — здесь ошибочен дважды. Вы соберёте всё из специализации: ROMI по прибыли (B3), атрибуцию (B4), долгосрочную ценность (B5) — и напишете рекомендацию, которую можно отправить руководителю. Данные кампании вымышленные.">
+ <Fragment slot="card">
+  <div class="lb6-hc"><b>4</b><span>группы объявлений</span><b>1,9 млн ₸</b><span>бюджет</span></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Бриф и данные" title="Кампания «Чёрная пятница»" goal="посчитайте ROMI общего поиска" next="диагноз по группам">
+  <div slot="intro" class="prose">
+   <p>Две недели, четыре группы объявлений. Покупки — по последнему значимому клику (B4). Маржа — 40%, как в B3.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="scroll" id="tab"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">ROMI группы «Google — общий поиск», %</p><div id="n1"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Диагноз по группам" title="ROMI — не весь ответ" goal="поставьте диагноз каждой группе" next="насыщение">
+  <div slot="intro" class="prose">
+   <p>У двух групп ROMI отрицательный, у двух — положительный. Но у каждой группы есть своя оговорка: кто бы купил и без рекламы, кто — новый покупатель, а кому реклама показалась впервые.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="dx"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Насыщение" title="Удвоить бюджет брендового поиска?" goal="найдите наибольший выгодный бюджет" next="рекомендация">
+  <div slot="intro" class="prose">
+   <p>Брендовый поиск — лучший по ROMI. Но людей, ищущих магазин по названию, ограниченное число: каждый следующий тенге приносит меньше покупок. Ниже — <b>модель</b> насыщения (вымышленная кривая; в жизни её оценивают по истории расходов или экспериментом с бюджетом).</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <label for="bud" class="ph">Бюджет брендового поиска: <b id="budV"></b></label>
+   <input type="range" id="bud" min="50000" max="600000" step="50000" value="150000" style="width:100%">
+   <div id="sat" aria-live="polite"></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Какой наибольший бюджет, при котором последний шаг в 50 000 ₸ ещё окупился прибылью?</p><div id="n3"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Рекомендация" title="Письмо руководителю" goal="напишите рекомендацию и сравните с эталоном" next="проверка">
+  <div slot="intro" class="prose">
+   <p>4–6 предложений: что сделать с каждой группой, сколько денег перенести и что проверить. Самопроверка ниже ищет в тексте ключевые признаки; эталон откроется по кнопке.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <label for="txt" class="ph">Ваша рекомендация</label>
+   <textarea id="txt" class="lb6-ta" rows="7"></textarea>
+   <ul class="lb6-chk" id="chk" aria-live="polite"></ul>
+   <div class="acts"><button type="button" class="btn" id="showEx" aria-expanded="false" aria-controls="example">Показать эталон</button></div>
+   <div id="example" hidden><p class="lb6-ex" id="exText"></p></div>
+  </div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { $, nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const M = 0.4;
+  const G = [
+    { k: 'rt', name: 'Instagram — ретаргетинг', impr: 120000, clicks: 2400, spend: 300000, buys: 60, rev: 900000 },
+    { k: 'new', name: 'Instagram — новая аудитория', impr: 400000, clicks: 4000, spend: 800000, buys: 40, rev: 560000 },
+    { k: 'brand', name: 'Google — поиск по бренду', impr: 30000, clicks: 3000, spend: 150000, buys: 75, rev: 1050000 },
+    { k: 'gen', name: 'Google — общий поиск', impr: 90000, clicks: 2700, spend: 650000, buys: 35, rev: 525000 },
+  ];
+  const romi = (g: (typeof G)[number]) => (g.rev * M - g.spend) / g.spend;
+  const pct = (v: number) => `${v > 0 ? '+' : ''}${nf(Math.round(v * 1000) / 10)}%`;
+
+  /* ---------- 1. Данные ---------- */
+  $('tab').innerHTML = table([
+    { k: 'name', ru: 'группа', t: 'text' }, { k: 'impr', ru: 'показы', t: 'num' }, { k: 'clicks', ru: 'клики', t: 'num' }, { k: 'ctr', ru: 'CTR', t: 'text' },
+    { k: 'spend', ru: 'расходы, ₸', t: 'num' }, { k: 'buys', ru: 'покупки', t: 'num' }, { k: 'cpa', ru: 'CPA, ₸', t: 'num' }, { k: 'rev', ru: 'выручка, ₸', t: 'num' },
+  ], G.map((g) => ({ name: g.name, impr: g.impr, clicks: g.clicks, ctr: `${nf(Math.round((g.clicks / g.impr) * 1000) / 10)}%`, spend: g.spend, buys: g.buys, cpa: Math.round(g.spend / g.buys), rev: g.rev })), { caption: 'Кампания «Чёрная пятница», две недели' })
+    + '<p class="note">CTR — клики / показы; CPA — расходы на одну покупку.</p>';
+  const gen = G[3], r1 = Math.round(romi(gen) * 1000) / 10;
+  numberAnswer($('n1'), { lessonId: 'B6', exId: 'romi', label: 'ROMI:', unit: '%', answer: r1, tol: 0.15, onSolved: () => L.goal(1, 1, 1),
+    wrong: [{ v: Math.round(((gen.rev - gen.spend) / gen.spend) * 1000) / 10, msg: 'Это ROMI по выручке. Возьмите прибыль: выручка × 0,4.', tol: 0.15 }],
+    fallback: '(525 000 × 0,4 − 650 000) / 650 000 × 100.',
+    success: `${pct(romi(gen))}. Для сравнения: ретаргетинг ${pct(romi(G[0]))}, новая аудитория ${pct(romi(G[1]))}, брендовый поиск ${pct(romi(G[2]))}.` });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Диагноз ---------- */
+  const D = [
+    { v: 'limit', l: 'выгодно, но расти почти некуда' },
+    { v: 'incr', l: 'проверить, купили бы и без рекламы' },
+    { v: 'test', l: 'не отключать сразу: оценить новых людей' },
+    { v: 'trim', l: 'сократить и почистить запросы' },
+  ];
+  classify($('dx'), {
+    lessonId: 'B6', exId: 'dx', label: 'Диагноз', options: D,
+    items: [
+      { q: `Google — поиск по бренду: ROMI ${pct(romi(G[2]))}`, a: 'limit', why: { incr: 'Вопрос про «купили бы и так» здесь тоже уместен, но главное ограничение — спрос: брендовых запросов столько, сколько людей уже знают магазин. Это шаг 3.', '*': 'Самый высокий ROMI, но объём ограничен числом людей, ищущих магазин по названию.' }, ok: 'Лучший ROMI, но объём ограничен — шаг 3 покажет, насколько.' },
+      { q: `Instagram — ретаргетинг: ROMI ${pct(romi(G[0]))}`, a: 'incr', why: 'Ретаргетинг показывают тем, кто уже был на сайте и положил товар в корзину. Часть из них купила бы и без рекламы — последний клик приписывает рекламе чужую заслугу.', ok: 'Положительный ROMI может быть завышен: нужен тест с контрольной группой без показов.' },
+      { q: `Instagram — новая аудитория: ROMI ${pct(romi(G[1]))}`, a: 'test', why: 'По последнему клику новая аудитория всегда выглядит плохо: она знакомит с магазином, а покупку «забирают» поиск и ретаргетинг (B4). И LTV новых покупателей копится месяцами (B5).', ok: 'Смотреть первый клик, LTV и прирост, а не только последний клик.' },
+      { q: `Google — общий поиск: ROMI ${pct(romi(G[3]))}`, a: 'trim', why: 'CPA 18 571 ₸ при среднем чеке 15 000 ₸: даже выручка не покрывает расходы. Обычно часть запросов не про магазин — их отключают, остальные оставляют.', ok: 'Убыточен и по выручке: сокращать, оставив работающие запросы.' },
+    ],
+    success: 'Четыре группы — четыре разных решения. ROMI по последнему клику — начало анализа, а не вывод.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. Насыщение ---------- */
+  // модель: покупки(бюджет) = 125 × (1 − e^(−бюджет / 160 000)); при 150 000 ₸ ≈ 76 покупок (в кампании было 75)
+  const AOV = 14000, A = 125, Kk = 160000, STEP = 50000;
+  const buys = (s: number) => A * (1 - Math.exp(-s / Kk));
+  const gain = (s: number) => (buys(s) - buys(s - STEP)) * AOV * M - STEP; // прибыль последнего шага
+  let best = STEP; for (let s = STEP * 2; s <= 600000; s += STEP) if (gain(s) > 0) best = s;
+  const bud = $('bud') as HTMLInputElement;
+  const draw = () => {
+    const s = +bud.value, b = buys(s), r = (b * AOV * M - s) / s, gs = gain(s), gn = gain(s + STEP);
+    $('budV').textContent = `${nf(s)} ₸`;
+    $('sat').innerHTML = `<div class="lb6-kpi"><div><span>покупок</span><b>${nf(Math.round(b))}</b></div><div><span>ROMI всего бюджета</span><b>${pct(r)}</b></div><div><span>последние 50 000 ₸ дали</span><b class="${gs > 0 ? 'ok' : 'bad'}">${s === STEP ? '—' : `покупок: ${nf(Math.round((buys(s) - buys(s - STEP)) * 10) / 10)}, ${gs > 0 ? '+' : '−'}${nf(Math.abs(Math.round(gs)))} ₸`}</b></div></div>
+      <p class="note">Следующие 50 000 ₸ дали бы покупок: ${nf(Math.round((buys(s + STEP) - buys(s)) * 10) / 10)}, прибыль ${gn > 0 ? '+' : '−'}${nf(Math.abs(Math.round(gn)))} ₸ сверх затрат. Средний чек ${nf(AOV)} ₸, маржа 40%: покупка приносит ${nf(AOV * M)} ₸ прибыли.</p>`;
+  };
+  bud.addEventListener('input', draw); draw();
+  numberAnswer($('n3'), { lessonId: 'B6', exId: 'sat', label: 'Бюджет:', unit: '₸', answer: best, tol: 0, onSolved: () => L.goal(3, 1, 1),
+    wrong: [
+      { v: best + STEP, msg: 'При этом бюджете последний шаг уже убыточен: прибыль от добавленных покупок меньше 50 000 ₸. Хотя ROMI всего бюджета ещё положительный — смотрите на последний шаг.', tol: 0 },
+      { v: 600000, msg: 'ROMI всего бюджета положителен и здесь, но последние шаги давно не окупаются. Решение о добавке принимают по последнему шагу, а не по среднему.', tol: 0 },
+    ],
+    fallback: 'Двигайте ползунок и смотрите на «последние 50 000 ₸ дали»: нужен последний бюджет, где это число положительное.',
+    success: `${nf(best)} ₸. Дальше каждый новый шаг убыточен, хотя средний ROMI ещё долго остаётся положительным. Главное правило бюджета: решать по предельной отдаче, а не по средней.` });
+  L.goal(3, 0, 1);
+
+  /* ---------- 4. Рекомендация ---------- */
+  let opened = false;
+  const check = () => {
+    const t = ($('txt') as HTMLTextAreaElement).value.toLowerCase();
+    const C = [
+      { ok: /бренд/.test(t) && /(огранич|предел|насыщ|250)/.test(t), l: 'Брендовый поиск: увеличить, но с пределом (насыщение)' },
+      { ok: /(общ[а-я]* поиск|запрос)/.test(t) && /(сократ|урез|почист|отключ|снизи|уменьш)/.test(t), l: 'Общий поиск: сократить или почистить запросы' },
+      { ok: /(нов[а-я]* аудитор|новых)/.test(t) && /(тест|эксперимент|ltv|перв[а-я]* клик|провер)/.test(t), l: 'Новая аудитория: не отключать вслепую — тест, LTV или первый клик' },
+      { ok: /ретаргет/.test(t) && /(тест|контрол|и так|без рекламы|провер|прирост)/.test(t), l: 'Ретаргетинг: проверить прирост (купили бы и так?)' },
+      { ok: /\d/.test(t), l: 'Есть числа: суммы или ROMI' },
+    ];
+    $('chk').innerHTML = C.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${c.l}</li>`).join('');
+    L.goal(4, (C.every((c) => c.ok) ? 1 : 0) + (opened ? 1 : 0), 2);
+  };
+  $('exText').textContent = `Предлагаю перераспределить декабрьский бюджет. 1) Брендовый поиск (ROMI ${pct(romi(G[2]))}) поднять со 150 до ${nf(best / 1000)} тыс. ₸ — дальше спрос по брендовым запросам насыщается, и каждый новый шаг убыточен. 2) Общий поиск (ROMI ${pct(romi(G[3]))}, CPA выше среднего чека) сократить с 650 до 300 тыс. ₸, отключив запросы без покупок. 3) Новую аудиторию в Instagram не отключать: по последнему клику она убыточна (${pct(romi(G[1]))}), но приводит новых людей, которые покупают позже. Оставить 500 тыс. ₸ и проверить прирост тестом по городам (как в A5), заодно посмотреть LTV этих покупателей за 8 недель. 4) Ретаргетинг (${pct(romi(G[0]))}) оставить, но выделить 10% аудитории без показов, чтобы узнать, сколько из них купили бы и так. Освободившиеся деньги — в резерв до результатов тестов.`;
+  $('txt').addEventListener('input', check);
+  $('showEx').addEventListener('click', () => { const ex = $('example'); ex.hidden = !ex.hidden; opened = true; $('showEx').setAttribute('aria-expanded', String(!ex.hidden)); check(); });
+  check();
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Почему нельзя просто перенести весь бюджет в группу с лучшим ROMI?', o: ['Так запрещено', 'Отдача падает с ростом бюджета: средний ROMI высокий, а предельный быстро уходит в минус', 'ROMI считают неправильно', 'Можно'], a: 1, e: 'Решения о добавке — по предельной отдаче.' },
+    { q: 'Ретаргетинг показывает высокий ROMI. Что проверить?', o: ['Ничего', 'Сколько людей купили бы и без рекламы — тестом с контрольной группой', 'CTR', 'Цену клика'], a: 1, e: 'Последний клик приписывает рекламе покупки, которые случились бы и так.' },
+    { q: 'Новая аудитория убыточна по последнему клику. Почему не отключать сразу?', o: ['Жалко', 'Она знакомит с магазином; заслугу забирают другие каналы, а LTV копится позже', 'Она дешёвая', 'Так советует Instagram'], a: 1, e: 'Первый клик, LTV и тест прироста.' },
+    { q: 'Что должно быть в рекомендации руководителю?', o: ['Только таблица', 'Действие по каждой группе, суммы, причины и что проверить', 'Только ROMI', 'Общие слова'], a: 1, e: 'Решение + цифры + риски + следующий шаг.' },
+  ], {
+    lessonId: 'B6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>ROMI</b>По прибыли — отправная точка.</div><div><b>Оговорки</b>Атрибуция, прирост, LTV.</div><div><b>Насыщение</b>Добавку решают по предельной отдаче.</div><div><b>Рекомендация</b>Действие, суммы, риски, тест.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lb6-hc{display:grid;grid-template-columns:auto auto;gap:6px 10px;justify-content:center;align-items:center;color:#dfe6ff;font-size:13px}
+ .lb6-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:4px 10px;font-size:16px;text-align:center}
+ .lb6-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+ .lb6-kpi div{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:4px}
+ .lb6-kpi span{font-size:12px;color:var(--mute)}
+ .lb6-kpi b{font-size:18px}.lb6-kpi b.ok{color:var(--ok)}.lb6-kpi b.bad{color:#b3261e}
+ .lb6-ta{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box}
+ .lb6-chk{list-style:none;padding:0;margin:10px 0;display:grid;gap:4px;color:var(--mute)}.lb6-chk li.ok{color:var(--ok)}
+ .lb6-ex{background:var(--soft, #f4f6fb);border-radius:8px;padding:12px;line-height:1.6}
+</style>
