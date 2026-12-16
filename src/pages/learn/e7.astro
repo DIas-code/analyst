@@ -1,0 +1,150 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Колоночное хранение', 'Партиции и ключ сортировки', 'Диалект ClickHouse', 'Ловушки', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="E7" steps={steps} minutes={50}
+  lead="Таблица событий приложения за два года — миллиард строк. В PostgreSQL запрос «покупки по месяцам» к ней идёт минуты, в ClickHouse — секунды. Секрет не в магии, а в устройстве: данные хранятся по столбцам, разложены по месяцам и отсортированы по ключу. Чтобы запросы были быстрыми, аналитику нужно понимать, сколько данных прочитает его запрос, и знать диалект: countIf, uniqExact, toStartOfMonth. Настоящий ClickHouse сайт не запускает: расчёты объёма — на условной таблице, а запросы вы переведёте на стандартный SQL и выполните в учебной базе.">
+ <Fragment slot="card">
+  <div class="le7-hc"><div><span>строки</span><b>320 ГБ</b></div><div><span>один столбец</span><b>8 ГБ</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Колоночное хранение" title="Сколько данных прочитает запрос" goal="посчитайте объём чтения" next="партиции и ключ">
+  <div slot="intro" class="prose">
+   <p>PostgreSQL хранит таблицу <b>по строкам</b>: чтобы посчитать что-то по одному столбцу, он читает строки целиком. ClickHouse хранит <b>по столбцам</b>: каждый столбец — отдельный файл, запрос читает только нужные. Плюс столбцы хорошо сжимаются: одинаковые значения лежат рядом.</p>
+   <p>Условная таблица <code class="i">events</code>: 1 000 000 000 строк, 40 столбцов, в среднем 8 байт на значение (без сжатия). Вся таблица — 320 ГБ.</p>
+   <pre class="sql">SELECT event, count() FROM events GROUP BY event</pre>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Сколько ГБ (без сжатия) прочитает ClickHouse?</p><div id="n1"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Партиции и ключ сортировки" title="Как ClickHouse пропускает лишнее" goal="посчитайте объём и оцените четыре запроса" next="диалект">
+  <div slot="intro" class="prose">
+   <pre class="sql">CREATE TABLE events (...)
+ENGINE = MergeTree
+PARTITION BY toYYYYMM(event_date)
+ORDER BY (event_date, user_id)</pre>
+   <ul>
+    <li><b>Партиции</b> — отдельные куски по месяцам. Фильтр по дате отбрасывает ненужные месяцы целиком.</li>
+    <li><b>Ключ сортировки</b> (ORDER BY) — данные внутри партиции отсортированы по нему, а разреженный индекс позволяет пропускать блоки строк. Работает, если фильтр по <b>началу</b> ключа.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Данные за 24 месяца, месяцы равные. Запрос читает 2 столбца за один месяц. Сколько ГБ прочитает (два знака)?</p><div id="n2"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Диалект ClickHouse" title="Переведите на стандартный SQL" goal="решите два задания" next="ловушки">
+  <div slot="intro" class="prose">
+   <p>У ClickHouse свои удобные функции. Их стандартные аналоги:</p>
+   <div class="scroll"><table class="le7-t"><thead><tr><th>ClickHouse</th><th>Стандартный SQL (PostgreSQL)</th></tr></thead><tbody>
+    <tr><td><code>count()</code></td><td><code>COUNT(*)</code></td></tr>
+    <tr><td><code>countIf(условие)</code></td><td><code>COUNT(*) FILTER (WHERE условие)</code> или <code>SUM(CASE WHEN … THEN 1 ELSE 0 END)</code></td></tr>
+    <tr><td><code>sumIf(x, условие)</code></td><td><code>SUM(x) FILTER (WHERE условие)</code></td></tr>
+    <tr><td><code>uniqExact(x)</code></td><td><code>COUNT(DISTINCT x)</code></td></tr>
+    <tr><td><code>uniq(x)</code></td><td>приближённый подсчёт уникальных — точного аналога нет</td></tr>
+    <tr><td><code>toStartOfMonth(d)</code></td><td><code>date_trunc('month', d)</code></td></tr>
+   </tbody></table></div>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ловушки" title="Что верно для ClickHouse?" goal="отметьте верные утверждения" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+  <div class="extool"><h4>Что проверяет сайт</h4><ul><li><span class="yes">Проверяется:</span> ваши запросы на стандартном SQL — в учебной базе SQLite с проверкой синтаксиса PostgreSQL; расчёты объёма чтения — по условной таблице.</li><li><span class="no">Не проверяется:</span> настоящий ClickHouse здесь не запускается. Попробовать бесплатно можно в ClickHouse Playground или локально (clickhouse local).</li></ul></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { sqlTasks } from '../../lib/sqleditor';
+
+  const L = createLesson();
+  const $ = (id: string) => document.getElementById(id)!;
+
+  /* ---------- 1. Колонки ---------- */
+  numberAnswer($('n1'), { lessonId: 'E7', exId: 'col', label: 'Объём:', unit: 'ГБ', answer: 8, tol: 0.01, onSolved: () => L.goal(1, 1, 1),
+    wrong: [{ v: 320, msg: 'Так читала бы строковая база. ClickHouse читает только столбцы из запроса — здесь один: event.', tol: 0.01 }, { v: 16, msg: 'count() не читает отдельный столбец. Нужен только event.', tol: 0.01 }],
+    fallback: '1 000 000 000 строк × 8 байт.',
+    success: '8 ГБ — в 40 раз меньше всей таблицы, а со сжатием ещё в несколько раз меньше. Отсюда главное правило: не пишите SELECT * — каждый лишний столбец читается с диска.' });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Партиции ---------- */
+  let s2 = 0; const g2 = () => L.goal(2, s2, 2);
+  numberAnswer($('n2'), { lessonId: 'E7', exId: 'part', label: 'Объём:', unit: 'ГБ', answer: 0.67, tol: 0.006, onSolved: () => { s2++; g2(); },
+    wrong: [{ v: 16, msg: 'Это 2 столбца за все месяцы. Фильтр по дате оставляет одну партицию из 24.', tol: 0.01 }, { v: 0.33, msg: 'Это один столбец. Запрос читает два.', tol: 0.006 }],
+    fallback: '2 столбца × 8 ГБ / 24 месяца.',
+    success: '≈ 0,67 ГБ: в 480 раз меньше всей таблицы. Без фильтра по дате тот же запрос прочитал бы 16 ГБ.' });
+  classify($('cls'), {
+    lessonId: 'E7', exId: 'key', label: 'Скорость', options: [{ v: 'fast', l: 'быстро: пропустит лишнее' }, { v: 'slow', l: 'медленно: прочитает много' }],
+    items: [
+      { q: "WHERE event_date = '2026-11-15'", a: 'fast', why: 'Партиция ноября и начало ключа сортировки.', ok: 'Одна партиция, нужные блоки.' },
+      { q: "WHERE user_id = 'U0042' (без даты)", a: 'slow', why: 'user_id — второй в ключе: без даты индекс почти не помогает, читаются все партиции.', ok: 'Добавьте фильтр по дате.' },
+      { q: "WHERE event_date >= '2026-11-01' AND user_id = 'U0042'", a: 'fast', why: 'Партиции отброшены по дате, внутри — сортировка помогает.', ok: 'Дата + пользователь.' },
+      { q: "WHERE toString(event_date) LIKE '2026-11%'", a: 'slow', why: 'Функция над столбцом ключа мешает использовать партиции и индекс. Пишите условие на сам столбец.', ok: 'Условие на столбец, а не на выражение.' },
+    ],
+    success: 'Быстрый запрос: фильтр по дате (партиции) и по началу ключа, без функций над ключевыми столбцами.',
+    onSolved: () => { s2++; g2(); },
+  });
+  g2();
+
+  /* ---------- 3. Диалект ---------- */
+  const col = (want: string) => (_q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), 'E7', [
+    { id: 'monthly', title: 'Покупки по месяцам', brief: 'Переведите запрос ClickHouse на стандартный SQL и выполните на учебной таблице <code class="i">events</code>:<pre class="sql">SELECT toStartOfMonth(event_date) AS month,\n       countIf(event = \'purchase\') AS purchases,\n       sumIf(amount, event = \'purchase\') AS revenue,\n       uniqExact(user_id) AS users\nFROM events\nGROUP BY month\nORDER BY month</pre>', need: 'Ожидается: 3 строки × 4 столбца: month, purchases, revenue, users',
+      start: "SELECT date_trunc('month', event_date) AS month,\n       ...\nFROM events\nGROUP BY date_trunc('month', event_date)\nORDER BY month",
+      solution: "SELECT date_trunc('month', event_date) AS month, COUNT(*) FILTER (WHERE event = 'purchase') AS purchases, SUM(amount) FILTER (WHERE event = 'purchase') AS revenue, COUNT(DISTINCT user_id) AS users FROM events GROUP BY date_trunc('month', event_date) ORDER BY month",
+      ordered: true,
+      hints: ["purchases: COUNT(*) FILTER (WHERE event = 'purchase'); revenue: SUM(amount) FILTER (WHERE event = 'purchase').", 'users: COUNT(DISTINCT user_id) — все пользователи с любым событием за месяц.'],
+      why: (q, r) => col('users')(q, r) ?? (r.rows.some((x) => x[1] === 2353 || (typeof x[1] === 'number' && x[1] > 1000)) ? 'В purchases попали все события. countIf считает только строки, где условие верно: FILTER (WHERE event = \'purchase\').' : /WHERE\s+event\s*=/i.test(q) ? 'Похоже, условие стоит в WHERE: тогда и users считается только по покупателям. В оригинале условие — внутри countIf и sumIf, а uniqExact — по всем событиям.' : null),
+      ok: 'Сентябрь 71 покупка, октябрь 220, ноябрь 145. Условие внутри агрегата (countIf / FILTER) позволяет в одном проходе посчитать разное.' },
+    { id: 'buyers', title: 'Покупатели по каналам', brief: 'Аналог <code class="i">uniqExact(e.user_id)</code>: для каждого канала (<code class="i">users.channel</code>) — число покупателей <code class="i">buyers</code> и покупок <code class="i">purchases</code>. Только события purchase.', need: 'Ожидается: 4 строки × 3 столбца: channel, buyers, purchases',
+      start: 'SELECT u.channel,\n       ...\nFROM events AS e\nJOIN users AS u ON u.user_id = e.user_id\n...',
+      solution: "SELECT u.channel, COUNT(DISTINCT e.user_id) AS buyers, COUNT(*) AS purchases FROM events AS e JOIN users AS u ON u.user_id = e.user_id WHERE e.event = 'purchase' GROUP BY u.channel",
+      hints: ["WHERE e.event = 'purchase', GROUP BY u.channel.", 'COUNT(DISTINCT e.user_id) AS buyers, COUNT(*) AS purchases.'],
+      why: (q, r) => col('buyers')(q, r) ?? (r.rows.some((x) => x[0] === 'instagram' && x[1] === 112) ? 'buyers совпадает с покупками: нужен COUNT(DISTINCT e.user_id) — один покупатель может купить несколько раз.' : null),
+      ok: 'Instagram: 80 покупателей и 112 покупок. В ClickHouse на миллиардах строк точный uniqExact дорог по памяти — для дашбордов часто берут uniq: погрешность около 1%, а памяти в разы меньше.' },
+  ], ['SELECT', 'FROM', 'JOIN', 'ON', 'WHERE', 'GROUP BY', 'ORDER BY', 'COUNT(*)', 'COUNT(DISTINCT', 'SUM(', 'FILTER (WHERE', "date_trunc('month', event_date)", "event = 'purchase'", 'AS', ',', '(', ')'], (k) => L.goal(3, k, 2));
+  L.goal(3, 0, 2);
+
+  /* ---------- 4. Ловушки ---------- */
+  pickMany($('pick'), {
+    lessonId: 'E7', exId: 'traps', seed: 5,
+    items: [
+      { q: 'В таблице ReplacingMergeTree дубли по ключу могут быть видны, пока куски не слились: для точного результата нужен FINAL или дедупликация в запросе', correct: true, why: 'Слияние идёт в фоне — до него повторы реальны. Похоже на повторную доставку из урока E6.' },
+      { q: 'SELECT * в ClickHouse так же дёшев, как выбор двух столбцов', correct: false, why: 'Каждый столбец — отдельное чтение с диска.' },
+      { q: 'В JOIN правую таблицу ClickHouse по умолчанию загружает в память — справа ставят меньшую', correct: true, why: 'Большая таблица справа может не поместиться в память.' },
+      { q: 'uniq(user_id) возвращает точное число уникальных пользователей', correct: false, why: 'uniq — приближённый. Точный — uniqExact.' },
+      { q: 'Частые UPDATE отдельных строк — обычная практика в ClickHouse', correct: false, why: 'ClickHouse рассчитан на добавление и чтение больших объёмов; изменения строк дороги и выполняются в фоне.' },
+    ],
+    success: 'Читать только нужные столбцы, фильтровать по партиции и ключу, маленькую таблицу — справа в JOIN, помнить о фоновых слияниях и приближённых функциях.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Почему ClickHouse быстро считает агрегаты по большой таблице?', o: ['Хранит всё в Excel', 'Читает только нужные столбцы, сжатые и отсортированные', 'Не проверяет данные', 'Использует индекс по каждому столбцу'], a: 1, e: 'Колоночное хранение и ключ сортировки.' },
+    { q: 'Какой фильтр быстрее при PARTITION BY toYYYYMM(event_date)?', o: ["WHERE toString(event_date) LIKE '2026-11%'", "WHERE event_date >= '2026-11-01' AND event_date < '2026-12-01'", 'Без фильтра', 'WHERE amount > 0'], a: 1, e: 'Условие на сам столбец позволяет отбросить партиции.' },
+    { q: 'Стандартный аналог countIf(event = \'purchase\')?', o: ['COUNT(event)', "COUNT(*) FILTER (WHERE event = 'purchase')", 'SUM(event)', 'COUNT(DISTINCT event)'], a: 1, e: 'Или SUM(CASE WHEN … THEN 1 ELSE 0 END).', code: true },
+    { q: 'Чем uniq отличается от uniqExact?', o: ['Ничем', 'uniq приближённый и экономнее по памяти', 'uniq медленнее', 'uniqExact приближённый'], a: 1, e: 'Для дашбордов часто достаточно uniq.' },
+  ], {
+    lessonId: 'E7', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Столбцы</b>Читаются только нужные; не пишите SELECT *.</div><div><b>Партиции и ключ</b>Фильтр по дате и началу ключа, без функций над ними.</div><div><b>Диалект</b>countIf, sumIf, uniqExact, toStartOfMonth.</div><div><b>Ловушки</b>FINAL, JOIN с малой таблицей справа, uniq ≈.</div>`,
+  });
+</script>
+
+<style is:global>
+ .le7-hc{display:grid;grid-template-columns:repeat(2,auto);gap:12px;justify-content:center;color:#dfe6ff;font-size:12px}
+ .le7-hc div{display:grid;justify-items:center;gap:4px}
+ .le7-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 8px;font-size:14px}
+ .le7-t{border-collapse:collapse;font-size:14px;margin:8px 0}
+ .le7-t th,.le7-t td{border:1px solid #e3e7ef;padding:6px 8px;text-align:left;vertical-align:top}
+</style>

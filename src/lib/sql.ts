@@ -165,6 +165,7 @@ const REAL_COLS = new Set([...DDL.matchAll(/\(([^;]*)\);/g)].flatMap((m) => m[1]
 
 /** Псевдоним из SELECT в WHERE или HAVING: SQLite его понимает, PostgreSQL — нет (column does not exist). */
 function aliasLint(q: string): string | null {
+  q = q.replace(/\bfilter\s*\(\s*where\b[^()]*\)/gi, 'filter(0)'); // COUNT(*) FILTER (WHERE …) — не WHERE запроса
   const sel = q.match(/^\s*select\s+([\s\S]*?)\s+from\s/i);
   if (!sel) return null;
   const aliases = [...sel[1].matchAll(/\bas\s+(\w+)/gi)].map((m) => m[1]).filter((a) => !REAL_COLS.has(a.toLowerCase()));
