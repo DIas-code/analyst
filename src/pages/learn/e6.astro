@@ -1,0 +1,160 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Событие, топик, раздел', 'Порядок событий', 'Повторная доставка', 'Опоздавшие события', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="E6" steps={steps} minutes={40}
+  lead="Ночной конвейер (урок E5) обновляет данные раз в сутки. Но приложение такси, антифрод или дашборд «продажи прямо сейчас» ждать до утра не могут — события идут потоком, через брокер сообщений, чаще всего Apache Kafka. Аналитик в Kafka не пишет, но читает таблицы, которые из неё собраны. И в этих таблицах свои ловушки: одно событие может прийти дважды, а событие из 23:58 — после полуночи. Урок обзорный: Kafka сайт не запускает, поведение потока вы проверите в симуляторе на вымышленных событиях.">
+ <Fragment slot="card">
+  <div class="le6-hc"><b>producer</b><span>→</span><b>topic</b><span>→</span><b>consumer</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Событие, топик, раздел" title="Словарь потока" goal="сопоставьте пять описаний и терминов" next="порядок событий">
+  <div slot="intro" class="prose">
+   <p>Приложение (<b>producer</b>) пишет события в <b>топик</b> — журнал событий одного вида, например <code class="i">purchases</code>. Топик разбит на <b>разделы</b> (partitions), чтобы читать параллельно. У каждого события в разделе — порядковый номер, <b>смещение</b> (offset). Читатели (<b>consumers</b>) объединяются в <b>группу</b> и запоминают, до какого смещения дочитали.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Порядок событий" title="Что гарантирует Kafka" goal="отметьте верные утверждения" next="повторная доставка">
+  <div slot="intro" class="prose">
+   <p>Порядок гарантирован только <b>внутри одного раздела</b>. В какой раздел попадёт событие, решает <b>ключ</b>: события с одинаковым ключом всегда идут в один раздел. Если ключ — <code class="i">user_id</code>, все события пользователя упорядочены; события разных пользователей между собой — нет.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Повторная доставка" title="Симулятор: читатель упал" goal="включите сбой и дедупликацию и сверьте два числа" next="опоздавшие события">
+  <div slot="intro" class="prose">
+   <p>Читатель обрабатывает событие и время от времени сохраняет (<b>коммитит</b>) смещение. Если он упал между обработкой и коммитом, после перезапуска он прочитает часть событий <b>ещё раз</b>. Это режим «хотя бы один раз» (at-least-once) — самый распространённый. Поэтому у событий есть уникальный <code class="i">event_id</code>, а витрины убирают повторы.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <div class="le6-sw"><label class="sw"><input type="checkbox" id="crash"> Сбой: читатель упал после 6-го события, последний коммит — после 4-го</label><label class="sw"><input type="checkbox" id="dedup"> Дедупликация по event_id в витрине</label></div>
+   <div id="simv" aria-live="polite" style="margin-top:12px"></div>
+  </div>
+  <div class="ld-grid">
+   <div class="panel"><p class="ph">Сбой есть, дедупликации нет: сколько покупок покажет витрина?</p><div id="n31"></div></div>
+   <div class="panel"><p class="ph">Сбой есть, дедупликации нет: выручка в витрине, ₸</p><div id="n32"></div></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Опоздавшие события" title="Время события и время прихода" goal="посчитайте выручку 16 декабря правильно" next="проверка">
+  <div slot="intro" class="prose">
+   <p>У события два времени: <b>event_time</b> — когда покупка случилась на телефоне, и <b>время прихода</b> — когда событие дошло до хранилища. Телефон был без сети, и покупка из 23:55 пришла в 00:02 следующего дня. Если считать день по времени прихода, выручка «переедет» в другой день.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="scroll" id="late"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Выручка за 16 декабря по event_time, ₸</p><div id="n4"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { nf } from '../../lib/dom';
+
+  const L = createLesson();
+  const $ = (id: string) => document.getElementById(id)!;
+
+  /* ---------- 1. Термины ---------- */
+  classify($('cls'), {
+    lessonId: 'E6', exId: 'terms', label: 'Термин', options: [{ v: 'producer', l: 'producer' }, { v: 'topic', l: 'топик' }, { v: 'part', l: 'раздел (partition)' }, { v: 'offset', l: 'смещение (offset)' }, { v: 'group', l: 'группа читателей' }],
+    items: [
+      { q: 'Мобильное приложение отправляет событие «покупка» после оплаты', a: 'producer', why: 'Тот, кто пишет события.', ok: 'Producer.' },
+      { q: 'Журнал всех событий «покупка», которые хранятся 7 дней', a: 'topic', why: 'Поток событий одного вида.', ok: 'Топик.' },
+      { q: 'Одна из 6 частей журнала; внутри неё события строго по порядку', a: 'part', why: 'Топик делится на разделы для параллельного чтения.', ok: 'Раздел.' },
+      { q: 'Номер 18 452 — «до этого места я дочитал»', a: 'offset', why: 'Позиция события в разделе.', ok: 'Смещение.' },
+      { q: 'Три копии сервиса загрузки делят разделы между собой, каждое событие обрабатывает одна копия', a: 'group', why: 'Группа читателей распределяет разделы.', ok: 'Consumer group.' },
+    ],
+    success: 'Producer пишет в топик, топик делится на разделы, читатели группы запоминают смещения.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Порядок ---------- */
+  pickMany($('pick'), {
+    lessonId: 'E6', exId: 'order', seed: 3,
+    items: [
+      { q: 'Если ключ — user_id, «добавил в корзину» и «купил» одного пользователя придут по порядку', correct: true, why: 'Один ключ — один раздел — порядок сохранён.' },
+      { q: 'Kafka гарантирует порядок всех событий топика', correct: false, why: 'Только внутри раздела. События разных разделов могут перемешаться.' },
+      { q: 'Прочитанное событие удаляется из топика', correct: false, why: 'Событие хранится, пока не истечёт срок хранения. Другие группы и повторное чтение его увидят.' },
+      { q: 'Две разные группы (витрина и антифрод) читают один топик независимо', correct: true, why: 'У каждой группы свои смещения.' },
+    ],
+    success: 'Порядок — по ключу внутри раздела; события не удаляются при чтении; группы независимы.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. Симулятор ---------- */
+  const AM = [12000, 8500, 23000, 5400, 15600, 9900, 31000, 7300, 18800, 4200];
+  const EV = AM.map((a, i) => ({ id: `e-${101 + i}`, offset: i, amount: a }));
+  let used = { crash: false, dedup: false, both: false };
+  let s3 = 0; const g3 = () => L.goal(3, s3 + (used.crash && used.dedup && used.both ? 1 : 0), 3);
+  const simulate = () => {
+    const crash = ($('crash') as HTMLInputElement).checked, dedup = ($('dedup') as HTMLInputElement).checked;
+    used = { crash: used.crash || crash, dedup: used.dedup || dedup, both: used.both || (crash && dedup) };
+    const log: { n: number; id: string; offset: number; amount: number; note: string }[] = [];
+    if (!crash) EV.forEach((e) => log.push({ n: log.length + 1, ...e, note: '' }));
+    else {
+      EV.slice(0, 6).forEach((e, i) => log.push({ n: log.length + 1, ...e, note: i === 3 ? 'коммит: следующее смещение 4' : i === 5 ? 'сбой до коммита' : '' }));
+      EV.slice(4).forEach((e, i) => log.push({ n: log.length + 1, ...e, note: i < 2 ? 'повтор после перезапуска' : '' }));
+    }
+    const seen = new Set<string>();
+    const kept = log.filter((r) => (dedup ? (seen.has(r.id) ? false : (seen.add(r.id), true)) : true));
+    const sum = kept.reduce((a, r) => a + r.amount, 0);
+    $('simv').innerHTML = `<div class="scroll">${table([{ k: 'n', ru: '№ обработки', t: 'num' }, { k: 'offset', ru: 'offset', t: 'num' }, { k: 'id', ru: 'event_id', t: 'text' }, { k: 'amount', ru: 'amount, ₸', t: 'num' }, { k: 'note', ru: '', t: 'text' }], log, { caption: 'Что обработал читатель' })}</div>
+      <p class="note">Витрина: покупок <b>${kept.length}</b>, выручка <b>${nf(sum)} ₸</b>${dedup && crash ? ' — повторы с теми же event_id отброшены' : ''}.</p>`;
+    g3();
+  };
+  $('crash').addEventListener('change', simulate); $('dedup').addEventListener('change', simulate);
+  simulate();
+  const total = AM.reduce((a, x) => a + x, 0), dupSum = total + AM[4] + AM[5];
+  numberAnswer($('n31'), { lessonId: 'E6', exId: 'cnt', label: 'Покупок:', unit: '', answer: 12, tol: 0, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: 10, msg: 'Это без сбоя или с дедупликацией. Включите только сбой.', tol: 0 }],
+    fallback: 'Включите сбой и выключите дедупликацию.', success: '12 вместо 10: события 5 и 6 обработаны дважды.' });
+  numberAnswer($('n32'), { lessonId: 'E6', exId: 'sum', label: 'Выручка:', unit: '₸', answer: dupSum, tol: 0, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: total, msg: 'Это настоящая выручка. Без дедупликации повторы попадают в сумму.', tol: 0 }],
+    fallback: 'Смотрите итог под таблицей симулятора.',
+    success: `${nf(dupSum)} ₸ вместо ${nf(total)} ₸ — завышение на ${nf(AM[4] + AM[5])} ₸. С дедупликацией по event_id витрина верна при любом числе повторов. В SQL это ROW_NUMBER() OVER (PARTITION BY event_id) = 1 (урок 4.7) или DISTINCT по ключу.` });
+  g3();
+
+  /* ---------- 4. Опоздавшие ---------- */
+  const LATE = [
+    { id: 'e-201', et: '2026-12-16 23:41', ar: '2026-12-16 23:41', amount: 14000 },
+    { id: 'e-202', et: '2026-12-16 23:50', ar: '2026-12-16 23:51', amount: 11000 },
+    { id: 'e-203', et: '2026-12-16 23:55', ar: '2026-12-17 00:02', amount: 22000 },
+    { id: 'e-204', et: '2026-12-16 23:58', ar: '2026-12-17 00:07', amount: 6500 },
+    { id: 'e-205', et: '2026-12-17 00:01', ar: '2026-12-17 00:01', amount: 9000 },
+  ];
+  $('late').innerHTML = table([{ k: 'id', ru: 'event_id', t: 'text' }, { k: 'et', ru: 'event_time', t: 'text' }, { k: 'ar', ru: 'пришло в хранилище', t: 'text' }, { k: 'amount', ru: 'amount, ₸', t: 'num' }], LATE, { caption: 'Покупки около полуночи (вымышленные)' });
+  const byEt = LATE.filter((e) => e.et.startsWith('2026-12-16')).reduce((a, e) => a + e.amount, 0), byAr = LATE.filter((e) => e.ar.startsWith('2026-12-16')).reduce((a, e) => a + e.amount, 0);
+  numberAnswer($('n4'), { lessonId: 'E6', exId: 'late', label: 'Выручка:', unit: '₸', answer: byEt, tol: 0, onSolved: () => L.goal(4, 1, 1),
+    wrong: [{ v: byAr, msg: 'Это по времени прихода. Покупки из 23:55 и 23:58 сделаны 16-го — считайте по event_time.', tol: 0 }],
+    fallback: 'Сложите amount строк, у которых event_time — 16 декабря.',
+    success: `${nf(byEt)} ₸ (по времени прихода было бы ${nf(byAr)} ₸). Но опоздавшие события приходят и через час, и через сутки — поэтому вчерашний день в потоковых витринах пересчитывают ещё какое-то время (окно ожидания, watermark), а цифры «за сегодня» помечают как предварительные.` });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Что значит доставка «хотя бы один раз»?', o: ['Событие может потеряться', 'Событие не потеряется, но может прийти повторно', 'Ровно один раз всегда', 'Только по запросу'], a: 1, e: 'Поэтому нужна дедупликация по event_id.' },
+    { q: 'В каком случае порядок событий гарантирован?', o: ['Всегда', 'Внутри одного раздела, например для одного ключа user_id', 'Никогда', 'Только для групп'], a: 1, e: 'Ключ определяет раздел.' },
+    { q: 'По какому времени считать выручку дня?', o: ['По времени прихода', 'По времени события (event_time)', 'По времени коммита', 'По времени отчёта'], a: 1, e: 'Иначе опоздавшие события переедут в другой день.' },
+    { q: 'Почему цифры потокового дашборда «за сегодня» могут измениться завтра?', o: ['Ошибка', 'Опоздавшие события досчитываются в свой день', 'Kafka удаляет события', 'Меняется часовой пояс'], a: 1, e: 'Свежие цифры — предварительные.' },
+  ], {
+    lessonId: 'E6', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Словарь</b>Producer, топик, раздел, offset, группа.</div><div><b>Порядок</b>Только внутри раздела, по ключу.</div><div><b>Повторы</b>At-least-once → дедупликация по event_id.</div><div><b>Время</b>Считать по event_time; свежие дни — предварительные.</div>`,
+  });
+</script>
+
+<style is:global>
+ .le6-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;color:#dfe6ff;font-size:14px}
+ .le6-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 8px}
+ .le6-sw{display:grid;gap:8px}
+ .ld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+</style>
