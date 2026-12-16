@@ -1,0 +1,190 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['ROAS, ДРР, ROMI', 'Считаем в таблице', 'Считаем в SQL', 'Ловушки окупаемости', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="B3" steps={steps} minutes={45}
+  lead="В уроке 9.6 мы считали CAC — сколько стоит один пользователь. Маркетинг чаще говорит другими словами: «ДРР 15%», «ROAS 6», «ROMI минус 50%». Все три сравнивают расходы на рекламу с тем, что она принесла, но по-разному — и одна и та же реклама может выглядеть прибыльной по одной метрике и убыточной по другой. В уроке — три метрики на настоящих данных учебного приложения: расходы из таблицы marketing и выручка из events.">
+ <Fragment slot="card">
+  <div class="lb3-hc"><div><span>ROAS</span><b>выручка / расходы</b></div><div><span>ДРР</span><b>расходы / выручка</b></div><div><span>ROMI</span><b>(прибыль − расходы) / расходы</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="ROAS, ДРР, ROMI" title="Три способа сравнить расходы и результат" goal="сопоставьте пять описаний" next="считаем в таблице">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>ROAS</b> (return on ad spend) = выручка / расходы на рекламу. ROAS 3 — на каждый тенге рекламы пришло 3 ₸ выручки.</li>
+    <li><b>ДРР</b> (доля рекламных расходов) = расходы / выручка × 100%. Это обратное к ROAS: ROAS 4 = ДРР 25%. Так считают в Казахстане и России, особенно маркетплейсы.</li>
+    <li><b>ROMI</b> (return on marketing investment) = (валовая прибыль − расходы) / расходы × 100%. Валовая прибыль — выручка × маржа: то, что остаётся после оплаты товара и доставки. ROMI ниже 0 — реклама не окупила себя.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Считаем в таблице" title="ДРР и ROMI по каналам" goal="посчитайте ДРР и ROMI для трёх каналов" next="считаем в SQL">
+  <div slot="intro" class="prose">
+   <p>Расходы — сентябрь и октябрь из таблицы marketing; выручка — все покупки пользователей канала до 29 ноября. Маржа учебного магазина — 40% (условное допущение; в H1).</p>
+   <p><b>Задание.</b> В D2 — ДРР: <code class="i">=B2/C2</code>. В E2 — ROMI по прибыли, с маржой из H1. Протяните до 4-й строки.</p>
+  </div>
+  <div id="gnote" style="margin-top:12px"></div>
+  <div class="gtools">
+   <button type="button" class="btn" id="fill">Протянуть вниз <kbd>Ctrl D</kbd></button>
+   <label class="sw"><input type="checkbox" id="showF"> Показать формулы</label>
+  </div>
+  <div id="grid"></div>
+  <div id="ex2" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Считаем в SQL" title="ДРР из базы" goal="решите два задания" next="ловушки">
+  <p slot="intro" class="intro">Таблицы: <code class="i">marketing(channel, month, spend)</code>, <code class="i">users(user_id, signup_date, channel, city)</code>, <code class="i">events(user_id, event_date, event, amount)</code>. Выручка — строки с <code class="i">event = 'purchase'</code>.</p>
+  <div id="tasks"></div>
+  <div id="monthNote" style="margin-top:12px"></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Ловушки окупаемости" title="Что верно?" goal="отметьте верные утверждения" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, gridTask, pickMany, wrongRows } from '../../lib/exercises';
+  import { createGrid, GRID_NOTE } from '../../lib/grid';
+  import { isErr } from '../../lib/formula';
+  import { sqlTasks } from '../../lib/sqleditor';
+  import { USERS, EVENTS, SPEND } from '../../data/events';
+  import { $, esc, msg, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Метрики ---------- */
+  const O = [{ v: 'roas', l: 'ROAS' }, { v: 'drr', l: 'ДРР' }, { v: 'romi', l: 'ROMI' }];
+  const W = { roas: 'ROAS — выручка на тенге рекламы, без учёта себестоимости.', drr: 'ДРР — какую долю выручки съела реклама.', romi: 'ROMI учитывает маржу: прибыль за вычетом расходов, на тенге расходов.' };
+  classify($('cls'), {
+    lessonId: 'B3', exId: 'm', label: 'Метрика', options: O,
+    items: [
+      { q: 'Потратили 100 000 ₸, получили 500 000 ₸ выручки → 5', a: 'roas', why: W, ok: 'ROAS 5.' },
+      { q: 'Та же реклама → 20%', a: 'drr', why: W, ok: 'ДРР 20% = 1 / 5.' },
+      { q: 'Маржа 30%: прибыль 150 000 ₸ − 100 000 ₸ расходов, делённое на расходы → 50%', a: 'romi', why: W, ok: 'ROMI 50%: окупилось с запасом.' },
+      { q: 'Чем ниже, тем лучше', a: 'drr', why: { roas: 'ROAS чем выше, тем лучше.', romi: 'ROMI чем выше, тем лучше.' }, ok: 'Единственная из трёх, где меньше — лучше.' },
+      { q: 'Единственная, которая отвечает «заработали ли мы на рекламе»', a: 'romi', why: { roas: 'ROAS не знает себестоимость: при марже 10% и ROAS 5 реклама убыточна.', drr: 'ДРР тоже не знает себестоимость.' }, ok: 'Только ROMI учитывает маржу.' },
+    ],
+    success: 'ROAS и ДРР — про выручку, ROMI — про прибыль. Точка безубыточности: ДРР = маржа.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- данные по каналам ---------- */
+  const PAID = ['instagram', 'google', 'referral'];
+  const U = new Map(USERS.map((u) => [u.user_id, u]));
+  const rev = new Map<string, number>(), sp = new Map<string, number>();
+  for (const e of EVENTS) if (e.event === 'purchase') { const c = U.get(e.user_id)!.channel; rev.set(c, (rev.get(c) ?? 0) + (e.amount ?? 0)); }
+  for (const s of SPEND) sp.set(s.channel, (sp.get(s.channel) ?? 0) + s.spend);
+  const M = 0.4;
+  const ROWS = PAID.map((c) => ({ c, s: sp.get(c)!, r: rev.get(c)! }));
+
+  /* ---------- 2. Таблица ---------- */
+  $('gnote').innerHTML = msg('hint', 'Учебная таблица', `${GRID_NOTE} Аргументы функций разделяются точкой с запятой, как в русском Excel.`);
+  const g = createGrid($('grid'), {
+    rows: 4, cols: 8, header: true, label: 'Окупаемость рекламы по каналам',
+    data: [['канал', 'расходы', 'выручка', 'ДРР', 'ROMI', '', 'маржа', 0.4], ...ROWS.map((x) => [x.c, x.s, x.r, '', '', '', '', ''])],
+    fmt: { 'B2:C4': 'cur', 'D2:E4': 'pct', 'H1': 'pct' }, colWidths: [90, 110, 110, 80, 80, 20, 60, 60],
+    locked: (r, c) => !(r >= 1 && (c === 3 || c === 4)),
+  });
+  g.select(1, 3, 1, 3, false);
+  $('fill').addEventListener('click', () => g.fillDown());
+  $('showF').addEventListener('change', (e) => { g.showFormulas = (e.target as HTMLInputElement).checked; g.render(); });
+  const R = [1, 2, 3];
+  const near = (a: unknown, b: number) => typeof a === 'number' && Math.abs(a - b) < 1e-4;
+  const rows = (rs: number[]) => rs.map((r) => r + 1).join(', ');
+  gridTask($('ex2'), {
+    lessonId: 'B3', exId: 'grid',
+    hints: ['D2: <code>=B2/C2</code> — расходы делить на выручку.', 'E2: <code>=(C2*$H$1-B2)/B2</code> — прибыль минус расходы, делить на расходы. Маржу закрепите знаками $.'],
+    check: () => {
+      if (!g.raw(1, 3)) return { ok: false, title: 'D2 пустая', body: 'Начните с ДРР в D2: <code>=B2/C2</code>.' };
+      const x = ROWS[0];
+      if (near(g.value(1, 3), x.r / x.s)) return { ok: false, title: 'В D2 — ROAS', body: 'Вы поделили выручку на расходы. ДРР — наоборот: расходы / выручка.' };
+      const badD = wrongRows(R, (r) => g.value(r, 3), (r) => ROWS[r - 1].s / ROWS[r - 1].r, near);
+      if (badD.length) {
+        if (!badD.includes(1) && !g.raw(2, 3)) return { ok: false, title: 'D2 верна', body: 'Протяните её до D4.' };
+        return { ok: false, title: 'ДРР не сходится', body: `Строки ${rows(badD)}. Включите показ формул.` };
+      }
+      if (!g.raw(1, 4)) return { ok: false, title: 'ДРР готов, теперь ROMI', body: 'E2: прибыль (выручка × маржа из H1) минус расходы, делённое на расходы.' };
+      const e1 = g.value(1, 4);
+      if (isErr(e1)) return { ok: false, kind: 'bad', title: `Ошибка ${e1.err}`, body: esc(e1.why) };
+      if (near(e1, (x.r - x.s) / x.s)) return { ok: false, title: 'ROMI по выручке', body: `Получилось +${nf(Math.round(((x.r - x.s) / x.s) * 1000) / 10)}% — будто Instagram прибылен. Но из выручки ещё платят за товар: умножьте выручку на маржу из H1.` };
+      if (near(e1, (x.r * M) / x.s)) return { ok: false, title: 'Не вычтены расходы', body: 'Это прибыль на тенге расходов. ROMI — (прибыль − расходы) / расходы.' };
+      const want = (r: number) => (ROWS[r - 1].r * M - ROWS[r - 1].s) / ROWS[r - 1].s;
+      const badE = wrongRows(R, (r) => g.value(r, 4), want, near);
+      if (!badE.length) return { ok: true };
+      if (!badE.includes(1) && !g.raw(2, 4)) return { ok: false, title: 'E2 верна', body: 'Протяните её до E4.' };
+      if (!badE.includes(1) && /H1/i.test(g.raw(1, 4)) && !/\$H\$1/i.test(g.raw(1, 4))) return { ok: false, kind: 'bad', title: 'Маржа «уехала»', body: `В E3 формула <code>${esc(g.raw(2, 4))}</code>: ссылка на маржу сдвинулась на пустую ячейку. Закрепите её: <code>$H$1</code>.` };
+      return { ok: false, title: 'ROMI не сходится', body: `Строки ${rows(badE)}. Включите показ формул.` };
+    },
+    solve: () => { for (const r of R) { g.setRaw(r, 3, `=B${r + 1}/C${r + 1}`, r === 1); g.setRaw(r, 4, `=(C${r + 1}*$H$1-B${r + 1})/B${r + 1}`, false); } g.render(); },
+    success: (() => { const f = (v: number) => `${v > 0 ? '+' : ''}${nf(Math.round(v * 1000) / 10)}%`; const s = ROWS.map((x) => `${x.c}: ДРР ${nf(Math.round((x.s / x.r) * 1000) / 10)}%, ROMI ${f((x.r * M - x.s) / x.s)}`).join('; '); return `${s}. Безубыточность — ДРР = марже (40%): Instagram и Google пока выше неё. Но это выручка всего за 1–3 месяца жизни пользователей — урок B5 продолжит.`; })(),
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. SQL ---------- */
+  const col = (want: string) => (_q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  const REV = `r AS (\n  SELECT u.channel, SUM(e.amount) AS revenue\n  FROM events AS e JOIN users AS u ON u.user_id = e.user_id\n  WHERE e.event = 'purchase'\n  GROUP BY u.channel\n)`;
+  let monthShown = false;
+  sqlTasks($('tasks'), 'B3', [
+    { id: 'drr', title: 'ДРР по каналам', brief: 'Для каналов с расходами (spend > 0) — ДРР в процентах, округлённый до 0,1: столбцы <code class="i">channel</code>, <code class="i">drr</code>. Расходы — сумма за все месяцы.', need: 'Ожидается: 3 строки × 2 столбца: channel, drr',
+      start: `WITH s AS (\n  SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel\n),\n${REV}\nSELECT ...`,
+      solution: `WITH s AS (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel),\n${REV}\nSELECT s.channel, ROUND(100.0 * s.spend / r.revenue, 1) AS drr FROM s JOIN r ON r.channel = s.channel WHERE s.spend > 0`,
+      hints: ['Соедините s и r по channel и оставьте spend > 0.', 'ROUND(100.0 * s.spend / r.revenue, 1) AS drr. 100.0, а не 100 — иначе деление будет целочисленным.'],
+      why: (q, r) => col('drr')(q, r) ?? (r.rows.length === 4 ? 'Есть лишняя строка: у organic расходов нет — ДРР 0% ничего не говорит. Оставьте spend > 0.' : r.rows.some((x) => typeof x[1] === 'number' && x[1] > 100 && x[1] < 700 && x[0] === 'referral') ? 'Похоже на ROAS × 100: выручка / расходы. ДРР — расходы / выручка.' : null),
+      ok: 'Instagram 84,6%, Google 71,6%, referral 16,4%.' },
+    { id: 'month', title: 'ДРР по месяцам', brief: 'ДРР платных каналов по месяцам: расходы месяца против выручки пользователей, <b>зарегистрированных</b> в этом месяце (месяц — <code class="i">substr(signup_date, 1, 7)</code>). Столбцы <code class="i">month</code>, <code class="i">drr</code> (до 0,1), только месяцы, где есть расходы.', need: 'Ожидается: 2 строки × 2 столбца: month, drr',
+      start: `WITH s AS (\n  SELECT month, SUM(spend) AS spend FROM marketing GROUP BY month\n),\nr AS (\n  SELECT substr(u.signup_date, 1, 7) AS month, SUM(e.amount) AS revenue\n  FROM events AS e JOIN users AS u ON u.user_id = e.user_id\n  WHERE e.event = 'purchase' AND u.channel <> 'organic'\n  GROUP BY 1\n)\nSELECT ...`,
+      solution: `WITH s AS (SELECT month, SUM(spend) AS spend FROM marketing GROUP BY month),\nr AS (SELECT substr(u.signup_date, 1, 7) AS month, SUM(e.amount) AS revenue FROM events AS e JOIN users AS u ON u.user_id = e.user_id WHERE e.event = 'purchase' AND u.channel <> 'organic' GROUP BY 1)\nSELECT s.month, ROUND(100.0 * s.spend / r.revenue, 1) AS drr FROM s JOIN r ON r.month = s.month`,
+      hints: ['Заготовка уже считает расходы и выручку по месяцам. Осталось соединить по month.', 'SELECT s.month, ROUND(100.0 * s.spend / r.revenue, 1) AS drr FROM s JOIN r ON r.month = s.month.'],
+      why: (q, r) => col('drr')(q, r) ?? col('month')(q, r) ?? (r.rows.length === 3 ? 'Ноябрь лишний: расходов за ноябрь нет. Используйте JOIN, а не LEFT JOIN от r.' : null),
+      ok: 'Сентябрь 50,8%, октябрь 68,2%. Октябрь хуже?' },
+  ], ['SELECT', 'ROUND(', '100.0 *', '/', 'AS', 'FROM', 'JOIN', 'ON', 'WHERE', 'spend > 0', 's.channel', 'r.channel', 's.month', 'r.month', ',', ')', ';'], (k) => {
+    L.goal(3, k, 2);
+    if (k >= 2 && !monthShown) { monthShown = true; $('monthNote').innerHTML = msg('hint', 'Октябрь не обязательно хуже', 'Пользователи сентября покупали 2–3 месяца, октября — 1–2. У октябрьских просто было меньше времени, поэтому их выручка ниже, а ДРР выше. Сравнивают месяцы на одинаковом горизонте: выручка за первые 30 дней после регистрации (как LTV за 30 дней в уроке 9.6).'); }
+  });
+  L.goal(3, 0, 2);
+
+  /* ---------- 4. Ловушки ---------- */
+  pickMany($('pick'), {
+    lessonId: 'B3', exId: 'traps', seed: 8,
+    items: [
+      { q: 'ДРР 20% хорош для магазина с маржой 50% и убыточен для магазина с маржой 15%', correct: true, why: 'Безубыточность — ДРР = маржа. Одно и то же число ДРР бывает и прибыльным, и убыточным.' },
+      { q: 'ROAS 1,2 у Instagram значит, что реклама окупилась: выручки больше, чем расходов', correct: false, why: 'Выручка — не прибыль. При марже 40% ROMI Instagram −53%.' },
+      { q: 'Выручку referral нельзя целиком приписывать бонусам за приглашения: часть этих людей пришла бы и так', correct: true, why: 'Метрики окупаемости показывают связь, а не причину. Причину проверяют экспериментом (A5, раздел 10).' },
+      { q: 'Чтобы ДРР выглядел лучше, можно добавить в выручку органику', correct: false, why: 'Органика пришла без рекламы. Смешивать её с платными каналами — подгонка.' },
+      { q: 'Высокий ДРР в последнем месяце может быть просто из-за короткого горизонта', correct: true, why: 'Новые пользователи ещё не успели купить. Сравнивают на одинаковом горизонте.' },
+    ],
+    success: 'Окупаемость зависит от маржи, горизонта и того, кому приписали покупку. Последнее — тема урока B4.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'ROAS = 4. Чему равен ДРР?', o: ['4%', '25%', '40%', '400%'], a: 1, e: 'ДРР = 1 / ROAS = 25%.' },
+    { q: 'Маржа 30%, ДРР 35%. Окупается ли реклама?', o: ['Да', 'Нет: ДРР выше маржи', 'Нельзя сказать', 'Да, если ROAS > 1'], a: 1, e: 'Реклама забирает больше, чем остаётся от продажи.' },
+    { q: 'Чем ROMI отличается от ROAS?', o: ['Ничем', 'Учитывает маржу и вычитает расходы', 'Считается в днях', 'Только для email'], a: 1, e: '(прибыль − расходы) / расходы.' },
+    { q: 'Почему ДРР по последнему месяцу почти всегда хуже?', o: ['Реклама дорожает', 'У новых пользователей было меньше времени на покупки', 'Ошибка в данных', 'Из-за сезона'], a: 1, e: 'Сравнивайте одинаковые горизонты.' },
+  ], {
+    lessonId: 'B3', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>ROAS</b>Выручка / расходы.</div><div><b>ДРР</b>Расходы / выручка; безубыточно, пока ДРР ниже маржи.</div><div><b>ROMI</b>(Прибыль − расходы) / расходы.</div><div><b>Горизонт</b>Сравнивать месяцы и каналы на одинаковом сроке.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lb3-hc{display:grid;gap:8px;color:#dfe6ff;font-size:13px}
+ .lb3-hc div{display:flex;gap:10px;align-items:center}
+ .lb3-hc span{background:#fff;color:#1240e0;border-radius:8px;padding:4px 8px;font-weight:700;min-width:54px;text-align:center}
+</style>
