@@ -1,0 +1,156 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Три слоя', 'Путь данных', 'Один заказ в трёх слоях', 'Правила слоёв', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="E1" steps={steps} minutes={40}
+  lead="В хранилище компании сотни таблиц: orders, orders_new, orders_final_v2, stg_orders, fct_orders… Какая из них правильная? Порядок наводят слоями. Сырые данные кладут как есть (raw), затем очищают и приводят к единому виду (staging), и только потом собирают витрины для отчётов (marts). Аналитик берёт цифры из витрин — там уже учтены отмены, дубли и правила расчёта. В уроке — слои, путь данных и один и тот же заказ на каждом слое (пример вымышленный).">
+ <Fragment slot="card">
+  <div class="le1-hc"><b>raw</b><span>→</span><b>staging</b><span>→</span><b>marts</b><span>→</span><b>отчёт</b></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Три слоя" title="К какому слою относится таблица?" goal="разложите шесть таблиц" next="путь данных">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>raw</b> (сырой слой, иногда landing или bronze) — точная копия источника: как выгрузили, так и лежит. Ничего не исправляют — чтобы всегда можно было пересчитать.</li>
+    <li><b>staging</b> (stg, silver) — один к одному с источником, но очищено: понятные имена столбцов, правильные типы, без дублей, единый формат дат и статусов.</li>
+    <li><b>marts</b> (витрины, gold) — таблицы под задачи бизнеса: факты и измерения (урок E2), агрегаты для дашбордов. Здесь живут бизнес-правила: что считать выручкой, кого — активным клиентом.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Путь данных" title="От источника до дашборда" goal="расставьте шаги по порядку" next="один заказ">
+  <div class="panel"><div id="ord"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Один заказ в трёх слоях" title="Почему цифры в raw и в витрине расходятся" goal="посмотрите все три слоя и посчитайте выручку дня" next="правила слоёв">
+  <div slot="intro" class="prose">
+   <p>Выгрузка из магазина за 2 ноября 2026 пришла дважды (повторная загрузка), а заказ 5003 потом отменили. Нажимайте на слой — увидите, что с данными происходит на каждом шаге.</p>
+  </div>
+  <div class="panel" style="margin-top:14px">
+   <div class="le1-flow" id="flow" role="group" aria-label="Слой хранилища"></div>
+   <div id="layer" aria-live="polite" style="margin-top:12px"></div>
+  </div>
+  <div class="ld-grid">
+   <div class="panel"><p class="ph">Сумма amount в raw «как есть» (все строки), ₸</p><div id="n31"></div></div>
+   <div class="panel"><p class="ph">Выручка 2 ноября в витрине, ₸</p><div id="n32"></div></div>
+  </div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Правила слоёв" title="Что верно?" goal="отметьте верные правила" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, orderItems, pickMany } from '../../lib/exercises';
+  import { table } from '../../lib/table';
+  import { $, esc, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- 1. Слои ---------- */
+  classify($('cls'), {
+    lessonId: 'E1', exId: 'layers', label: 'Слой', options: [{ v: 'raw', l: 'raw' }, { v: 'stg', l: 'staging' }, { v: 'mart', l: 'marts' }],
+    items: [
+      { q: 'raw.shop_orders — JSON из API магазина, как пришёл, с полем _loaded_at', a: 'raw', why: 'Копия источника без изменений плюс время загрузки.', ok: 'Сырой слой.' },
+      { q: 'stg_orders — те же заказы: order_date как дата, amount как число, без дублей', a: 'stg', why: 'Очистка один к одному с источником, без бизнес-логики.', ok: 'Staging.' },
+      { q: 'mart_sales_daily — выручка по дням и городам без отменённых заказов', a: 'mart', why: 'Агрегат под отчёт с бизнес-правилом «без отмен».', ok: 'Витрина.' },
+      { q: 'raw.ads_google_2026_11 — выгрузка расходов из рекламного кабинета', a: 'raw', why: 'Данные как в источнике.', ok: 'Сырой слой.' },
+      { q: 'stg_ads — расходы всех кабинетов: единые имена столбцов, валюта приведена к тенге', a: 'stg', why: 'Приведение к единому виду — работа staging.', ok: 'Staging.' },
+      { q: 'mart_channel_romi — ROMI по каналам и месяцам (урок B3)', a: 'mart', why: 'Бизнес-метрика для отчёта.', ok: 'Витрина.' },
+    ],
+    success: 'raw — как пришло; staging — чисто, но без бизнес-правил; marts — под вопросы бизнеса.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Путь ---------- */
+  orderItems($('ord'), {
+    lessonId: 'E1', exId: 'path', seed: 5,
+    items: ['Источник: база магазина, API рекламы', 'Загрузка (EL) в raw — как есть, по расписанию', 'Staging: типы, имена, дубли', 'Витрины: соединения, бизнес-правила, агрегаты', 'BI: дашборд читает витрину'],
+    why: ['Всё начинается в системах, где данные рождаются.', 'Сначала сохранить копию: если ошибёмся дальше, всегда можно пересчитать.', 'Очистка до бизнес-логики: на чистых данных правила проще.', 'Здесь появляются метрики. Это шаг T (transform) — урок E3 про dbt.', 'Отчёт ничего не считает заново — только показывает витрину.'],
+    success: 'Сначала загрузить, потом преобразовать в хранилище — подход ELT. Раньше преобразовывали до загрузки (ETL), но тогда сырые данные терялись.',
+    onSolved: () => L.goal(2, 1, 1),
+  });
+  L.goal(2, 0, 1);
+
+  /* ---------- 3. Заказ в слоях ---------- */
+  const RAW = [
+    { order_id: '5001', created: '02.11.2026 10:14', city: 'Алматы', amount: '48 900', status: 'delivered', _loaded_at: '2026-11-03 02:00' },
+    { order_id: '5002', created: '02.11.2026 12:40', city: 'алматы ', amount: '15600', status: 'DELIVERED', _loaded_at: '2026-11-03 02:00' },
+    { order_id: '5003', created: '02.11.2026 18:05', city: 'Астана', amount: '62000', status: 'cancelled', _loaded_at: '2026-11-03 02:00' },
+    { order_id: '5001', created: '02.11.2026 10:14', city: 'Алматы', amount: '48 900', status: 'delivered', _loaded_at: '2026-11-03 09:30' },
+    { order_id: '5002', created: '02.11.2026 12:40', city: 'алматы ', amount: '15600', status: 'DELIVERED', _loaded_at: '2026-11-03 09:30' },
+  ];
+  const num = (s: string) => Number(s.replace(/\s/g, ''));
+  const STG = [...new Map(RAW.map((r) => [r.order_id, r])).values()].map((r) => ({ order_id: Number(r.order_id), order_date: '2026-11-02', city: r.city.trim().replace(/^./, (c) => c.toUpperCase()), amount: num(r.amount), status: r.status.toLowerCase() }));
+  const MART = Object.values(STG.filter((r) => r.status !== 'cancelled').reduce<Record<string, { day: string; city: string; orders: number; revenue: number }>>((a, r) => { (a[r.city] ??= { day: r.order_date, city: r.city, orders: 0, revenue: 0 }); a[r.city].orders++; a[r.city].revenue += r.amount; return a; }, {}));
+  const rawSum = RAW.reduce((a, r) => a + num(r.amount), 0), martSum = MART.reduce((a, r) => a + r.revenue, 0);
+  const LAY = [
+    { k: 'raw', t: 'raw.shop_orders', body: () => table(Object.keys(RAW[0]).map((k) => ({ k, ru: k, t: 'text' as const })), RAW, { caption: 'raw: как пришло' }) + `<p class="note">Всё — текст: даты в формате ДД.ММ, сумма с пробелом, город с маленькой буквы и пробелом в конце. Две загрузки — каждая строка дважды. Это нормально: raw хранит историю загрузок.</p>` },
+    { k: 'stg', t: 'stg_orders', body: () => table([{ k: 'order_id', ru: 'order_id', t: 'num' }, { k: 'order_date', ru: 'order_date', t: 'text' }, { k: 'city', ru: 'city', t: 'text' }, { k: 'amount', ru: 'amount', t: 'num' }, { k: 'status', ru: 'status', t: 'text' }], STG, { caption: 'staging: очищено' }) + `<p class="note">Дубли загрузок убраны (оставлена последняя загрузка), типы исправлены, город и статус приведены к одному виду. Отменённый заказ остался: staging не решает, что считать выручкой.</p>` },
+    { k: 'mart', t: 'mart_sales_daily', body: () => table([{ k: 'day', ru: 'day', t: 'text' }, { k: 'city', ru: 'city', t: 'text' }, { k: 'orders', ru: 'orders', t: 'num' }, { k: 'revenue', ru: 'revenue', t: 'num' }], MART, { caption: 'витрина: выручка по дням и городам' }) + `<p class="note">Бизнес-правило витрины: выручка — без отменённых заказов. Дашборд берёт числа отсюда.</p>` },
+  ];
+  const seen = new Set<string>();
+  let s3 = 0; const g3 = () => L.goal(3, s3 + (seen.size >= 3 ? 1 : 0), 3);
+  $('flow').innerHTML = LAY.map((l, i) => `${i ? '<span class="le1-arr" aria-hidden="true">→</span>' : ''}<button type="button" class="chip" data-k="${l.k}" aria-pressed="false">${esc(l.t)}</button>`).join('');
+  const show = (k: string) => {
+    seen.add(k);
+    document.querySelectorAll<HTMLButtonElement>('#flow .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    $('layer').innerHTML = `<div class="scroll">${LAY.find((l) => l.k === k)!.body()}</div>`; g3();
+  };
+  $('flow').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip'); if (b) show(b.dataset.k!); });
+  numberAnswer($('n31'), { lessonId: 'E1', exId: 'raw', label: 'Сумма:', unit: '₸', answer: rawSum, tol: 0, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: rawSum - 48900 - 15600, msg: 'Это без дублей. Здесь нужна сумма всех строк raw как есть — то, что получит отчёт, построенный прямо на raw.', tol: 0 }],
+    fallback: 'Сложите amount всех пяти строк raw (пробел в «48 900» — разделитель тысяч).',
+    success: `${nf(rawSum)} ₸ — вот что покажет дашборд, если читать raw напрямую.` });
+  numberAnswer($('n32'), { lessonId: 'E1', exId: 'mart', label: 'Выручка:', unit: '₸', answer: martSum, tol: 0, onSolved: () => { s3++; g3(); },
+    wrong: [{ v: martSum + 62000, msg: 'Сюда вошёл отменённый заказ 5003. В витрине выручка — без отмен.', tol: 0 }, { v: rawSum, msg: 'Это сумма raw с дублями и отменой.', tol: 0 }],
+    fallback: 'Откройте mart_sales_daily и сложите revenue.',
+    success: `${nf(martSum)} ₸ против ${nf(rawSum)} ₸ в raw — в ${nf(Math.round((rawSum / martSum) * 10) / 10)} раза меньше. Одна и та же «выручка за 2 ноября» — разные числа на разных слоях. Поэтому договариваются: метрики — только из витрин.` });
+  g3();
+
+  /* ---------- 4. Правила ---------- */
+  pickMany($('pick'), {
+    lessonId: 'E1', exId: 'rules', seed: 2,
+    items: [
+      { q: 'Данные в raw не правят руками — даже если в них ошибка', correct: true, why: 'Ошибку исправляют в staging правилом. Тогда исправление повторится при каждой загрузке, а исходник останется для проверки.' },
+      { q: 'Бизнес-правила (что считать выручкой) задают в витринах, а не в staging', correct: true, why: 'Staging — про чистоту, витрины — про смысл. Так правило живёт в одном месте.' },
+      { q: 'Если в дашборде нужна новая метрика, проще посчитать её прямо в BI из raw', correct: false, why: 'Тогда в разных отчётах появятся разные версии метрики. Новую метрику добавляют в витрину.' },
+      { q: 'Каждая таблица staging соответствует одной таблице источника', correct: true, why: 'Один к одному: так легко найти, откуда пришла строка.' },
+      { q: 'Чтобы сэкономить место, raw можно удалять сразу после загрузки в staging', correct: false, why: 'Без raw нельзя пересчитать staging, если в правилах очистки нашли ошибку.' },
+    ],
+    success: 'raw неприкосновенен, staging чистит, витрины держат бизнес-правила, отчёты читают витрины.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Откуда дашборд должен брать выручку?', o: ['Из raw', 'Из витрины (marts)', 'Из staging', 'Из выгрузки в Excel'], a: 1, e: 'Там учтены отмены, дубли и правила расчёта.' },
+    { q: 'Что делают в staging?', o: ['Считают ROMI', 'Приводят типы, имена и форматы, убирают технические дубли', 'Удаляют отменённые заказы', 'Строят графики'], a: 1, e: 'Очистка без бизнес-логики.' },
+    { q: 'Что значит ELT?', o: ['Excel, Looker, Tableau', 'Сначала загрузить данные как есть, потом преобразовать в хранилище', 'Сначала преобразовать, потом загрузить', 'Название базы'], a: 1, e: 'Extract — Load — Transform.' },
+    { q: 'Цифры в двух отчётах не совпадают. Что проверить первым?', o: ['Шрифты', 'Из какого слоя и какой таблицы каждый отчёт берёт данные', 'Цвета графиков', 'Версию браузера'], a: 1, e: 'Частая причина — один отчёт читает raw или старую таблицу.' },
+  ], {
+    lessonId: 'E1', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>raw</b>Как пришло; не правят и не удаляют.</div><div><b>staging</b>Типы, имена, дубли; один к одному с источником.</div><div><b>marts</b>Бизнес-правила и метрики.</div><div><b>Отчёты</b>Только из витрин.</div>`,
+  });
+</script>
+
+<style is:global>
+ .le1-hc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;color:#dfe6ff;font-size:14px}
+ .le1-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 8px}
+ .le1-flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ .le1-arr{color:var(--muted,#667);font-weight:700}
+ .ld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+</style>
