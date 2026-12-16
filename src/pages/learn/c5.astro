@@ -1,0 +1,193 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Что не так с дашбордом', 'Исправьте по одному', 'Тема отчёта', 'Стайлгайд команды', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="C5" steps={steps} minutes={40}
+  lead="В уроке 8.5 вы решали, что положить на дашборд. Этот урок — о том, как это выглядит. Один и тот же набор цифр можно показать так, что руководитель за десять секунд поймёт главное, — или так, что он закроет вкладку. А когда отчётов у команды двадцать, важно ещё, чтобы они были похожи: одни цвета, одни форматы, одно расположение. Кейс урока — дашборд продаж за ноябрь 2026 (данные orders_2y.csv, вымышленные): найдите шесть проблем, исправьте их и соберите стайлгайд команды.">
+ <Fragment slot="card">
+  <div class="lc5-hc"><div><b>KPI</b></div><div><i></i><i></i><i></i></div><div><u></u><u></u></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Что не так с дашбордом" title="Найдите проблемы" goal="отметьте все настоящие проблемы" next="исправьте по одному">
+  <div class="panel"><div id="dash1"></div></div>
+  <div class="panel" style="margin-top:14px"><div id="pick1"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Исправьте по одному" title="Шесть исправлений" goal="примените все шесть исправлений" next="тема отчёта">
+  <p slot="intro" class="intro">Включайте исправления и смотрите, как меняется дашборд. Цифры не меняются — меняется только то, как быстро их прочитать.</p>
+  <div class="panel"><fieldset class="lc5-fix" id="fix"><legend class="sr">Исправления</legend></fieldset><p class="note" id="fixNote" aria-live="polite"></p></div>
+  <div class="panel" style="margin-top:14px"><div id="dash2"></div></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Тема отчёта" title="Один файл — один стиль" goal="сопоставьте ключи темы" next="стайлгайд">
+  <div slot="intro" class="prose">
+   <p>В Power BI стиль задают <b>темой</b> — файлом JSON (Вид → Темы → Обзор тем). Одна тема на все отчёты команды — и цвета, шрифты и фон везде одинаковые. Пример:</p>
+   <pre class="sql">{`{
+  "name": "Магазин — отчёты",
+  "dataColors": ["#1240E0", "#0A7D4F", "#B8326B", "#E08A00", "#6B7280"],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#1240E0",
+  "textClasses": { "title": { "fontFace": "Segoe UI Semibold", "fontSize": 14 } }
+}`}</pre>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="theme"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Стайлгайд команды" title="Что фиксировать для всех отчётов" goal="разделите правила" next="проверка">
+  <div slot="intro" class="prose">
+   <p>Стайлгайд — короткий документ: что одинаково во всех отчётах, а что решают под задачу. Слишком жёсткий стайлгайд мешает, слишком мягкий — ничего не даёт.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="guide"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, pickMany } from '../../lib/exercises';
+  import { ORDERS_2Y } from '../../data/orders2y';
+  import { $, esc, nf } from '../../lib/dom';
+
+  const L = createLesson();
+
+  /* ---------- данные ---------- */
+  const OK = ORDERS_2Y.filter((o) => o.status !== 'Отменён');
+  const S = (f: (o: (typeof OK)[number]) => boolean) => OK.filter(f).reduce((a, o) => a + o.amount, 0);
+  const N = (f: (o: (typeof OK)[number]) => boolean) => OK.filter(f).length;
+  const nov = (o: { order_date: string }) => o.order_date.startsWith('2026-11'), nov25 = (o: { order_date: string }) => o.order_date.startsWith('2025-11');
+  const rev = S(nov), rev25 = S(nov25), cnt = N(nov), cnt25 = N(nov25), avg = rev / cnt, avg25 = rev25 / cnt25;
+  const CITIES = ['Алматы', 'Астана', 'Шымкент', 'Караганда'];
+  const city = CITIES.map((c) => ({ c, v: S((o) => nov(o) && o.city === c) }));
+  const CATS = ['Электроника', 'Одежда', 'Дом', 'Книги'];
+  const cats = CATS.map((c) => ({ c, v: S((o) => nov(o) && o.category === c) }));
+  const months = Array.from({ length: 11 }, (_, i) => S((o) => o.order_date.startsWith(`2026-${String(i + 1).padStart(2, '0')}`)));
+  const pct = (a: number, b: number) => `${a >= b ? '+' : '−'}${nf(Math.abs(Math.round((a / b - 1) * 1000) / 10))}%`;
+
+  /* ---------- дашборд по флагам ---------- */
+  type F = { order: boolean; compare: boolean; format: boolean; colors: boolean; titles: boolean; bars: boolean };
+  const PAL = ['#1240e0', '#0a7d4f', '#b8326b', '#e08a00'], RAND = ['#e63946', '#2a9d8f', '#f4a261', '#8338ec', '#ffbe0b', '#3a86ff', '#fb5607', '#06d6a0'];
+  const money = (v: number, f: F) => (f.format ? (v >= 1e6 ? `${nf(Math.round(v / 1e5) / 10)} млн ₸` : `${nf(Math.round(v / 1000))} тыс. ₸`) : v.toFixed(2));
+  const dash = (f: F) => {
+    const kpi = `<div class="lc5-kpis">${[['Выручка', money(rev, f), pct(rev, rev25)], ['Заказы', f.format ? nf(cnt) : cnt.toFixed(2), pct(cnt, cnt25)], ['Средний чек', money(avg, f), pct(avg, avg25)]]
+      .map(([l, v, d]) => `<div class="lc5-kpi"><span>${l}</span><b>${v}</b>${f.compare ? `<em class="${d.startsWith('+') ? 'up' : 'dn'}">${d} к ноябрю 2025</em>` : ''}</div>`).join('')}</div>`;
+    const cityCol = (i: number) => (f.colors ? PAL[0] : RAND[i]);
+    const mx = Math.max(...city.map((x) => x.v));
+    const bars = `<div class="lc5-card"><p class="lc5-t">${f.titles ? `Алматы — ${nf(Math.round((city[0].v / rev) * 100))}% выручки ноября` : 'Chart 1'}</p>${[...city].sort((a, b) => (f.bars ? b.v - a.v : 0)).map((x, i) => `<div class="lc5-bar"><span>${x.c}</span><i style="width:${(x.v / mx) * 100}%;background:${cityCol(i)}"></i><b>${money(x.v, f)}</b></div>`).join('')}</div>`;
+    // категории: «до» — круговая с цветами, «после» — отсортированные полосы
+    const tot = cats.reduce((a, x) => a + x.v, 0);
+    let a0 = 0;
+    const pie = `<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">${cats.map((x, i) => { const a1 = a0 + (x.v / tot) * Math.PI * 2; const p = `M60,60 L${60 + 55 * Math.sin(a0)},${60 - 55 * Math.cos(a0)} A55,55 0 ${a1 - a0 > Math.PI ? 1 : 0},1 ${60 + 55 * Math.sin(a1)},${60 - 55 * Math.cos(a1)} Z`; a0 = a1; return `<path d="${p}" fill="${f.colors ? PAL[i] : RAND[i + 4]}"/>`; }).join('')}</svg>`;
+    const cmx = Math.max(...cats.map((x) => x.v));
+    const catsBox = `<div class="lc5-card"><p class="lc5-t">${f.titles ? `Электроника — ${nf(Math.round((cats[0].v / tot) * 100))}% выручки` : 'Chart 2'}</p>${f.bars
+      ? [...cats].sort((a, b) => b.v - a.v).map((x) => `<div class="lc5-bar"><span>${x.c}</span><i style="width:${(x.v / cmx) * 100}%;background:${f.colors ? PAL[0] : RAND[CATS.indexOf(x.c) + 4]}"></i><b>${money(x.v, f)}</b></div>`).join('')
+      : `<div class="lc5-pie">${pie}<ul>${cats.map((x, i) => `<li><i style="background:${f.colors ? PAL[i] : RAND[i + 4]}"></i>${x.c}</li>`).join('')}</ul></div>`}</div>`;
+    const mmx = Math.max(...months), W = 300, H = 90;
+    const line = `<div class="lc5-card"><p class="lc5-t">${f.titles ? 'Ноябрь — лучший месяц года' : 'Chart 3'}</p><svg viewBox="0 0 ${W} ${H + 16}" style="width:100%;height:auto" aria-hidden="true"><polyline fill="none" stroke="${f.colors ? PAL[0] : RAND[7]}" stroke-width="2.5" points="${months.map((v, i) => `${10 + (i / 10) * (W - 20)},${H - (v / mmx) * (H - 10)}`).join(' ')}"/>${f.titles ? `<circle cx="${W - 10}" cy="${H - (months[10] / mmx) * (H - 10)}" r="4" fill="${PAL[0]}"/>` : ''}<text x="10" y="${H + 14}" font-size="10" fill="#667">янв</text><text x="${W - 10}" y="${H + 14}" font-size="10" fill="#667" text-anchor="end">ноя</text></svg></div>`;
+    const charts = `<div class="lc5-charts">${bars}${catsBox}${line}</div>`;
+    return `<div class="lc5-dash" role="img" aria-label="Макет дашборда продаж: ${f.order ? 'KPI сверху' : 'KPI внизу'}, ${f.compare ? 'с сравнением к прошлому году' : 'без сравнения'}">${f.order ? kpi + charts : charts + kpi}</div>`;
+  };
+  const NONE: F = { order: false, compare: false, format: false, colors: false, titles: false, bars: false };
+
+  /* ---------- 1. Найти проблемы ---------- */
+  $('dash1').innerHTML = dash(NONE);
+  pickMany($('pick1'), {
+    lessonId: 'C5', exId: 'find', seed: 2,
+    items: [
+      { q: 'Главные цифры (KPI) внизу: взгляд начинается сверху слева', correct: true, why: 'Самое важное — в левом верхнем углу; детали — ниже и правее.' },
+      { q: 'У KPI нет сравнения: 5 073 000 — это хорошо или плохо?', correct: true, why: 'Число без базы не отвечает на вопрос. Добавьте «к прошлому году» или «к плану».' },
+      { q: 'Числа с копейками и без разделителей разрядов', correct: true, why: '«5,1 млн ₸» читается мгновенно; «5073000.00» — нет.' },
+      { q: 'Каждый график раскрашен по-своему: цвет ничего не значит', correct: true, why: 'Цвет должен кодировать смысл — один цвет для одного значения во всех визуалах (урок 8.3).' },
+      { q: 'Заголовки «Chart 1», «Chart 2» ничего не говорят', correct: true, why: 'Заголовок-вывод (урок 8.4) говорит главное за читателя.' },
+      { q: 'Круговая диаграмма вместо отсортированных полос: доли трудно сравнить', correct: true, why: 'Углы сравниваются хуже длин (урок 8.2).' },
+      { q: 'На дашборде нет 3D-эффектов и теней', correct: false, why: 'Это не проблема: украшения отвлекают от данных.' },
+    ],
+    success: 'Шесть проблем: порядок, сравнение, формат, цвет, заголовки, тип графика.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. Исправления ---------- */
+  const FIX: [keyof F, string][] = [['order', 'KPI наверх'], ['compare', 'Сравнение с прошлым годом'], ['format', 'Формат: млн ₸, разделители'], ['colors', 'Один цвет на одно значение'], ['titles', 'Заголовки-выводы'], ['bars', 'Полосы вместо круговой']];
+  const st: F = { ...NONE };
+  $('fix').insertAdjacentHTML('beforeend', FIX.map(([k, l]) => `<label class="lc5-sw"><input type="checkbox" data-k="${k}"> ${esc(l)}</label>`).join(''));
+  const re = () => {
+    $('dash2').innerHTML = dash(st);
+    const n = FIX.filter(([k]) => st[k]).length;
+    $('fixNote').textContent = n === FIX.length ? 'Все шесть исправлений применены. Сравните с дашбордом из шага 1 — цифры те же.' : `Применено ${n} из ${FIX.length}.`;
+    L.goal(2, n, FIX.length);
+  };
+  $('fix').addEventListener('change', (e) => { const i = e.target as HTMLInputElement; st[i.dataset.k as keyof F] = i.checked; re(); });
+  re();
+
+  /* ---------- 3. Тема ---------- */
+  classify($('theme'), {
+    lessonId: 'C5', exId: 'theme', label: 'Ключ', options: [{ v: 'dataColors', l: 'dataColors' }, { v: 'background', l: 'background' }, { v: 'foreground', l: 'foreground' }, { v: 'textClasses', l: 'textClasses' }],
+    items: [
+      { q: 'Цвета рядов данных по порядку: первый ряд, второй…', a: 'dataColors', why: 'Палитра визуалов.', ok: 'dataColors — палитра.' },
+      { q: 'Цвет фона страниц и визуалов', a: 'background', why: 'Фон.', ok: 'background.' },
+      { q: 'Основной цвет текста', a: 'foreground', why: 'Цвет текста и подписей.', ok: 'foreground.' },
+      { q: 'Шрифт и размер заголовков', a: 'textClasses', why: 'Классы текста: title, label, callout…', ok: 'textClasses.' },
+    ],
+    success: 'Тему кладут в общую папку команды и применяют к каждому новому отчёту. Цвет «Алматы» тогда одинаков везде — если город всегда идёт первым рядом или цвет задан явно.',
+    onSolved: () => L.goal(3, 1, 1),
+  });
+  L.goal(3, 0, 1);
+
+  /* ---------- 4. Стайлгайд ---------- */
+  classify($('guide'), {
+    lessonId: 'C5', exId: 'guide', label: 'Куда', options: [{ v: 'all', l: 'одинаково во всех отчётах' }, { v: 'task', l: 'решают под задачу' }],
+    items: [
+      { q: 'Тема: палитра, шрифты, фон', a: 'all', why: 'Это и есть единый стиль.', ok: 'Общее.' },
+      { q: 'Формат денег: «млн ₸» с одним знаком, разделители разрядов', a: 'all', why: 'Одинаковый формат — цифры из разных отчётов сравнимы.', ok: 'Общее.' },
+      { q: 'Где фильтры: слева или сверху, всегда в одном месте', a: 'all', why: 'Пользователь не ищет фильтры заново в каждом отчёте.', ok: 'Общее.' },
+      { q: 'Какие именно графики на странице', a: 'task', why: 'График выбирают под вопрос (урок 8.1) — стайлгайд тут не помощник.', ok: 'Под задачу.' },
+      { q: 'Какие KPI в верхней строке', a: 'task', why: 'Зависит от того, для кого дашборд (урок 8.5).', ok: 'Под задачу.' },
+      { q: 'Подпись «Данные на: дата обновления» в углу каждой страницы', a: 'all', why: 'Читатель всегда должен знать свежесть цифр (урок C4).', ok: 'Общее.' },
+    ],
+    success: 'Стайлгайд фиксирует оформление и расположение; содержание остаётся за задачей.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Где разместить главные KPI?', o: ['Внизу справа', 'Сверху слева', 'В отдельной вкладке', 'Где больше места'], a: 1, e: 'Взгляд начинается сверху слева.' },
+    { q: 'Что делает KPI полезным?', o: ['Крупный шрифт', 'Сравнение с базой: прошлый год, план', 'Анимация', 'Иконка'], a: 1, e: 'Число без базы не отвечает «хорошо или плохо».' },
+    { q: 'Зачем команде одна тема Power BI?', o: ['Чтобы было красиво', 'Одинаковые цвета и форматы во всех отчётах — меньше путаницы', 'Так требует лицензия', 'Чтобы отчёт быстрее работал'], a: 1, e: 'Цвет «Алматы» везде один и тот же.' },
+    { q: 'Что не стоит фиксировать в стайлгайде?', o: ['Палитру', 'Какие графики использовать для каждого вопроса', 'Формат денег', 'Место фильтров'], a: 1, e: 'Тип графика выбирают под вопрос.' },
+  ], {
+    lessonId: 'C5', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Порядок</b>KPI сверху слева, детали ниже.</div><div><b>Сравнение</b>Каждый KPI — с базой.</div><div><b>Цвет и формат</b>Один цвет — одно значение; «млн ₸».</div><div><b>Единый стиль</b>Тема JSON и короткий стайлгайд.</div>`,
+  });
+</script>
+
+<style is:global>
+ .lc5-hc{display:grid;gap:6px;width:150px;margin:0 auto}
+ .lc5-hc div{display:flex;gap:6px}
+ .lc5-hc b{flex:1;background:#fff;color:#1240e0;border-radius:6px;text-align:center;font-size:12px;padding:3px}
+ .lc5-hc i{flex:1;height:22px;background:#9fb4ff;border-radius:5px}
+ .lc5-hc u{flex:1;height:34px;background:#dfe6ff;border-radius:5px}
+ .lc5-dash{display:grid;gap:12px;background:#f6f7fb;border-radius:10px;padding:12px}
+ .lc5-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+ .lc5-kpi{background:#fff;border-radius:8px;padding:10px;display:grid;gap:2px}
+ .lc5-kpi span{font-size:12px;color:#667}.lc5-kpi b{font-size:20px}
+ .lc5-kpi em{font-style:normal;font-size:12px}.lc5-kpi em.up{color:#0a7d4f}.lc5-kpi em.dn{color:#b3261e}
+ .lc5-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+ .lc5-card{background:#fff;border-radius:8px;padding:10px;min-width:0}
+ .lc5-t{font-weight:700;font-size:13px;margin:0 0 8px}
+ .lc5-bar{display:grid;grid-template-columns:84px 1fr auto;gap:6px;align-items:center;font-size:12px;margin:4px 0}
+ .lc5-bar i{display:block;height:12px;border-radius:4px}
+ .lc5-bar b{font-weight:600;font-variant-numeric:tabular-nums}
+ .lc5-pie{display:flex;gap:10px;align-items:center}.lc5-pie ul{list-style:none;padding:0;margin:0;font-size:12px}
+ .lc5-pie li{display:flex;gap:6px;align-items:center}.lc5-pie li i{width:10px;height:10px;border-radius:2px;display:inline-block}
+ .lc5-fix{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+ .lc5-sw{display:flex;gap:8px;align-items:center}
+</style>
