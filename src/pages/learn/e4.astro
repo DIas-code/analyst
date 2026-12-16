@@ -1,0 +1,152 @@
+---
+import Lesson from '../../layouts/Lesson.astro';
+import Step from '../../components/Step.astro';
+const steps = ['Шесть свойств качества', 'Тесты запросами', 'Ложная тревога', 'Тест упал — что дальше', 'Проверка'];
+const T = steps.length;
+---
+<Lesson id="E4" steps={steps} minutes={50}
+  lead="Худший способ узнать о проблеме в данных — от директора: «почему в отчёте выручка удвоилась?». Лучший — от теста, который упал ночью, до того как кто-то открыл дашборд. Тест качества — это запрос, который ищет «плохие» строки: пустые ключи, дубли, ссылки в никуда, расхождения между таблицами. Ноль строк — тест прошёл. В уроке — шесть свойств качества, тесты на SQL в учебной базе и разбор ложной тревоги.">
+ <Fragment slot="card">
+  <div class="le4-hc"><div><span>0 строк</span><b>прошёл</b></div><div><span>&gt; 0 строк</span><b>упал</b></div></div>
+ </Fragment>
+
+ <Step n={1} total={T} kicker="Шесть свойств качества" title="Какое свойство нарушено?" goal="разложите шесть проблем" next="тесты запросами">
+  <div slot="intro" class="prose">
+   <ul>
+    <li><b>Полнота</b> — нет пропусков там, где их быть не должно.</li>
+    <li><b>Уникальность</b> — ключ не повторяется.</li>
+    <li><b>Ссылочная целостность</b> — каждая ссылка ведёт на существующую строку.</li>
+    <li><b>Допустимые значения</b> — значения в ожидаемом списке или диапазоне.</li>
+    <li><b>Свежесть</b> — данные обновились вовремя.</li>
+    <li><b>Согласованность</b> (сверка) — одно и то же число из двух мест совпадает.</li>
+   </ul>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="cls"></div></div>
+ </Step>
+
+ <Step n={2} total={T} kicker="Тесты запросами" title="Найдите плохие строки" goal="напишите три теста" next="ложная тревога">
+  <div slot="intro" class="prose">
+   <p>Каждый тест возвращает строки-нарушения. В dbt такие запросы кладут в папку tests (урок E3) — они падают, если вернули хоть одну строку. Тест на полноту устроен иначе: он считает долю пропусков, а порог (например, «не больше 10%») задают рядом.</p>
+  </div>
+  <div id="tasks" style="margin-top:14px"></div>
+ </Step>
+
+ <Step n={3} total={T} kicker="Ложная тревога" title="Дубли покупок в events?" goal="посчитайте и разберитесь" next="что дальше">
+  <div slot="intro" class="prose">
+   <p>Коллега добавил тест уникальности на покупки: «у пользователя не может быть двух покупок в один день». Запустите оба варианта — запрос выполняется в учебной базе.</p>
+  </div>
+  <div class="panel" style="margin-top:14px"><div id="demo"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Сколько строк вернёт тест?</p><div id="n31"></div></div>
+  <div class="panel" style="margin-top:14px"><p class="ph">Добавьте amount в GROUP BY и SELECT. Сколько строк теперь?</p><div id="n32"></div></div>
+ </Step>
+
+ <Step n={4} total={T} kicker="Тест упал — что дальше" title="Хорошие правила" goal="отметьте верные правила" next="проверка">
+  <div class="panel"><div id="pick"></div></div>
+ </Step>
+
+ <Step n={5} total={T} kicker="Проверка" title="Проверьте себя" goal="ответьте на четыре вопроса">
+  <p slot="intro" class="intro">После каждого ответа — короткий разбор.</p>
+  <div class="quiz" id="quiz"></div>
+ </Step>
+</Lesson>
+
+<script>
+  import { createLesson } from '../../lib/lesson';
+  import { mountQuiz } from '../../lib/quiz';
+  import { classify, numberAnswer, pickMany } from '../../lib/exercises';
+  import { sqlTasks, demo } from '../../lib/sqleditor';
+  import { EVENTS } from '../../data/events';
+
+  const L = createLesson();
+  const $ = (id: string) => document.getElementById(id)!;
+
+  /* ---------- 1. Свойства ---------- */
+  classify($('cls'), {
+    lessonId: 'E4', exId: 'dims', label: 'Свойство', options: [{ v: 'full', l: 'полнота' }, { v: 'uniq', l: 'уникальность' }, { v: 'ref', l: 'ссылочная целостность' }, { v: 'val', l: 'допустимые значения' }, { v: 'fresh', l: 'свежесть' }, { v: 'cons', l: 'согласованность' }],
+    items: [
+      { q: 'Последний заказ в витрине — позавчерашний, хотя магазин работает каждый день', a: 'fresh', why: 'Данные не обновились: загрузка упала или задержалась (урок E5).', ok: 'Свежесть.' },
+      { q: 'У 40% заказов пустой город', a: 'full', why: 'Пропуски там, где значение обязательно.', ok: 'Полнота.' },
+      { q: 'Оценка доставки равна 7 при шкале 1–5', a: 'val', why: 'Значение вне диапазона.', ok: 'Допустимые значения.' },
+      { q: 'Позиция заказа ссылается на товар P99, которого нет в products', a: 'ref', why: 'Ссылка в никуда.', ok: 'Ссылочная целостность.' },
+      { q: 'Сумма заказа в orders не равна сумме его позиций в order_items', a: 'cons', why: 'Одно число из двух мест расходится.', ok: 'Согласованность.' },
+      { q: 'Заказ 1001 встречается в витрине дважды', a: 'uniq', why: 'Повтор ключа.', ok: 'Уникальность.' },
+    ],
+    success: 'У каждого свойства — свой тест. Свежесть проверяют по максимальной дате, остальное — запросами к строкам.',
+    onSolved: () => L.goal(1, 1, 1),
+  });
+  L.goal(1, 0, 1);
+
+  /* ---------- 2. SQL ---------- */
+  const col = (want: string) => (_q: string, r: { columns: string[] }) => (!r.columns.map((c) => c.toLowerCase()).includes(want) ? `Нет столбца <code>${want}</code>. Назовите его через <code>AS ${want}</code>.` : null);
+  sqlTasks($('tasks'), 'E4', [
+    { id: 'uniq', title: 'Уникальность имени', brief: 'Отдел рассылок хочет искать клиентов по имени. Проверьте: есть ли в <code class="i">customers</code> повторяющиеся имена? Выведите <code class="i">name</code> и число повторов <code class="i">n</code> только для повторяющихся.', need: 'Ожидается: строки-нарушения × 2 столбца: name, n',
+      start: 'SELECT name, COUNT(*) AS n\nFROM customers\nGROUP BY name\n...',
+      solution: 'SELECT name, COUNT(*) AS n FROM customers GROUP BY name HAVING COUNT(*) > 1',
+      hints: ['Условие на группы — HAVING (урок 3.11), не WHERE.', 'HAVING COUNT(*) > 1.'],
+      why: (q, r) => col('n')(q, r) ?? (r.rows.length > 1 ? 'Выведены все имена. Тест должен вернуть только нарушения: HAVING COUNT(*) > 1.' : null),
+      ok: 'Тест упал: «Асель Б.» — два разных клиента (C007 и C011). Имя не годится в ключ — ищут по customer_id. Тест уникальности customer_id прошёл бы.' },
+    { id: 'cons', title: 'Сверка заказов с позициями', brief: 'Для заказов из <code class="i">orders</code> сравните <code class="i">amount</code> с суммой позиций <code class="i">SUM(qty * price)</code> из <code class="i">order_items</code>. Выведите <code class="i">order_id, amount, items_sum</code> только для расходящихся. Заказ без позиций — тоже нарушение: его сумма позиций 0.', need: 'Ожидается: строки-нарушения × 3 столбца: order_id, amount, items_sum',
+      start: 'SELECT o.order_id, o.amount, COALESCE(SUM(i.qty * i.price), 0) AS items_sum\nFROM orders AS o\nLEFT JOIN order_items AS i ON i.order_id = o.order_id\nGROUP BY o.order_id, o.amount\n...',
+      solution: 'SELECT o.order_id, o.amount, COALESCE(SUM(i.qty * i.price), 0) AS items_sum FROM orders AS o LEFT JOIN order_items AS i ON i.order_id = o.order_id GROUP BY o.order_id, o.amount HAVING o.amount <> COALESCE(SUM(i.qty * i.price), 0)',
+      hints: ['Условие после группировки: HAVING o.amount <> COALESCE(SUM(i.qty * i.price), 0).', 'LEFT JOIN, а не JOIN: иначе заказ без позиций выпадет и тест его не увидит.'],
+      why: (q, r) => col('items_sum')(q, r) ?? (r.rows.length === 10 ? 'Выведены все заказы. Оставьте только те, где суммы расходятся.' : null),
+      ok: 'Ноль строк — тест прошёл: суммы всех десяти заказов сходятся с позициями. Пустой результат здесь — хорошая новость.' },
+    { id: 'full', title: 'Полнота оценок и доставки', brief: 'В <code class="i">orders_dec</code> посчитайте всего строк <code class="i">total</code>, долю пустых rating <code class="i">rating_null_pct</code> и долю пустых delivery_days <code class="i">delivery_null_pct</code> — в процентах до 0,1.', need: 'Ожидается: 1 строка × 3 столбца',
+      start: 'SELECT COUNT(*) AS total,\n       ROUND(100.0 * (COUNT(*) - COUNT(rating)) / COUNT(*), 1) AS rating_null_pct,\n       ...\nFROM orders_dec',
+      solution: 'SELECT COUNT(*) AS total, ROUND(100.0 * (COUNT(*) - COUNT(rating)) / COUNT(*), 1) AS rating_null_pct, ROUND(100.0 * (COUNT(*) - COUNT(delivery_days)) / COUNT(*), 1) AS delivery_null_pct FROM orders_dec',
+      hints: ['COUNT(столбец) не считает NULL (урок 3.5): пустых = COUNT(*) − COUNT(столбец).', 'ROUND(100.0 * (COUNT(*) - COUNT(delivery_days)) / COUNT(*), 1) AS delivery_null_pct.'],
+      why: (q, r) => col('delivery_null_pct')(q, r) ?? (r.rows[0]?.some((v) => v === 50 || v === 25) ? null : r.rows[0]?.some((v) => v === 4 || v === 2) ? 'Получилось число пустых, а нужна доля в процентах.' : null),
+      ok: 'Оценок нет у 50% заказов, срока доставки — у 25%. Это не обязательно ошибка: заказ в пути ещё не доставлен, оценку ставят не все. Порог полноты выбирают под смысл столбца.' },
+  ], ['SELECT', 'FROM', 'LEFT JOIN', 'ON', 'GROUP BY', 'HAVING', 'COUNT(*)', 'COUNT(', 'SUM(', 'COALESCE(', 'ROUND(', '100.0 *', '<>', '> 1', 'AS', ',', '(', ')'], (k) => L.goal(2, k, 3));
+  L.goal(2, 0, 3);
+
+  /* ---------- 3. Ложная тревога ---------- */
+  const P = EVENTS.filter((e) => e.event === 'purchase');
+  const grp = (key: (e: typeof P[0]) => string) => { const m = new Map<string, number>(); for (const e of P) m.set(key(e), (m.get(key(e)) ?? 0) + 1); return [...m.values()].filter((n) => n > 1).length; };
+  const g1 = grp((e) => `${e.user_id}|${e.event_date}`), g2 = grp((e) => `${e.user_id}|${e.event_date}|${e.amount}`);
+  let s3 = 0, d3 = 0; const gg3 = () => L.goal(3, s3 + (d3 >= 2 ? 1 : 0), 3);
+  demo($('demo'), [
+    { k: 'a', l: 'Тест коллеги', q: "SELECT user_id, event_date, COUNT(*) AS n\nFROM events\nWHERE event = 'purchase'\nGROUP BY user_id, event_date\nHAVING COUNT(*) > 1", say: (r) => `Тест упал: ${r.rows.length} нарушения.` },
+    { k: 'b', l: 'С суммой покупки', q: "SELECT user_id, event_date, amount, COUNT(*) AS n\nFROM events\nWHERE event = 'purchase'\nGROUP BY user_id, event_date, amount\nHAVING COUNT(*) > 1", say: (r) => `Строк: ${r.rows.length}.` },
+  ], (n) => { d3 = n; gg3(); }, 'Вариант теста');
+  numberAnswer($('n31'), { lessonId: 'E4', exId: 'dup1', label: 'Строк:', unit: '', answer: g1, tol: 0, onSolved: () => { s3++; gg3(); },
+    wrong: [{ v: g1 * 2, msg: 'Это число покупок в повторяющихся группах. Тест возвращает по строке на группу.', tol: 0 }],
+    fallback: 'Запустите «Тест коллеги» выше.', success: `${g1} строки — тест упал.` });
+  numberAnswer($('n32'), { lessonId: 'E4', exId: 'dup2', label: 'Строк:', unit: '', answer: g2, tol: 0, onSolved: () => { s3++; gg3(); },
+    wrong: [{ v: g1, msg: 'С amount в группировке групп с повторами меньше. Запустите запрос с amount.', tol: 0 }],
+    fallback: 'GROUP BY user_id, event_date, amount.',
+    success: `${g2} строк: во всех ${g1} случаях суммы разные — это две настоящие покупки в один день, а не повторная загрузка. Тест был построен на неверном правиле: у events нет ключа и нет времени события. Ложная тревога учит главному — сначала понять, что такое одна строка (зерно), потом писать тест уникальности.` });
+  gg3();
+
+  /* ---------- 4. Правила ---------- */
+  pickMany($('pick'), {
+    lessonId: 'E4', exId: 'rules', seed: 8,
+    items: [
+      { q: 'У теста есть уровень: error останавливает сборку витрин, warn только предупреждает', correct: true, why: 'Дубли ключа — error; рост пропусков в необязательном столбце — warn.' },
+      { q: 'Если тест упал, проще всего удалить плохие строки прямо в витрине', correct: false, why: 'Тихая правка прячет проблему: завтра она повторится. Причину чинят в источнике или в staging, правилом.' },
+      { q: 'О падении теста автоматически сообщают владельцу данных (в мессенджер или почту)', correct: true, why: 'Тест, о котором никто не узнал, бесполезен.' },
+      { q: 'Тест, который часто падает без причины, нужно поправить или удалить', correct: true, why: 'Иначе к падениям привыкнут и пропустят настоящее.' },
+      { q: 'Чем больше тестов, тем лучше — даже если никто не знает, что они проверяют', correct: false, why: 'Тест без понятного правила и владельца — шум.' },
+    ],
+    success: 'Тест: понятное правило, уровень, владелец, оповещение. Причины чинят у источника.',
+    onSolved: () => L.goal(4, 1, 1),
+  });
+  L.goal(4, 0, 1);
+
+  /* ---------- 5. Проверка ---------- */
+  mountQuiz($('quiz'), [
+    { q: 'Тест вернул 0 строк. Это значит…', o: ['Тест сломан', 'Нарушений не найдено — тест прошёл', 'Нет данных', 'Нужно перезапустить'], a: 1, e: 'Тест ищет плохие строки.' },
+    { q: 'Почему в тесте сверки нужен LEFT JOIN?', o: ['Он быстрее', 'Чтобы заказ без позиций не выпал и попал в нарушения', 'Так короче', 'Иначе ошибка синтаксиса'], a: 1, e: 'Внутреннее соединение спрятало бы такие заказы.' },
+    { q: 'Как проверить свежесть витрины?', o: ['Посчитать строки', 'Сравнить максимальную дату данных с текущей датой', 'Проверить уникальность', 'Никак'], a: 1, e: 'Например: последний заказ не старше суток.' },
+    { q: 'Тест уникальности на events падает. Что сделать сначала?', o: ['Удалить дубли', 'Понять зерно таблицы: что такое одна строка', 'Отключить тест', 'Перезагрузить данные'], a: 1, e: 'Без зерна непонятно, что считать дублем.' },
+  ], {
+    lessonId: 'E4', onProgress: (a, t) => L.goal(5, a, t),
+    learn: `<div><b>Свойства</b>Полнота, уникальность, ссылки, значения, свежесть, сверка.</div><div><b>Тест</b>Запрос, возвращающий нарушения.</div><div><b>Зерно</b>Сначала понять строку — потом тест уникальности.</div><div><b>Падение</b>Уровень, владелец, оповещение, причина у источника.</div>`,
+  });
+</script>
+
+<style is:global>
+ .le4-hc{display:grid;grid-template-columns:repeat(2,auto);gap:12px;justify-content:center;color:#dfe6ff;font-size:12px}
+ .le4-hc div{display:grid;justify-items:center;gap:4px}
+ .le4-hc b{background:#fff;color:#1240e0;border-radius:8px;padding:6px 8px;font-size:14px}
+</style>
